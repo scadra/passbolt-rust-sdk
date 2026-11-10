@@ -16,6 +16,7 @@ mod crypto;
 mod folder;
 mod generator;
 mod resource;
+mod user;
 
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
@@ -104,6 +105,20 @@ fn on_session(op: &str, client: &Client, args: Value) -> Option<Result<Value, Fa
         }
         "getFolderTree" => Some(folder::get_folder_tree(client)),
         "shareFolder" => with(|client, args| folder::share_folder(client, arguments(args)?)),
+        "listUsers" => with(|client, args| user::list_users(client, arguments(args)?)),
+        "getUser" => with(|client, args| user::get_user(client, arguments(args)?)),
+        "createUser" => with(|client, args| user::create_user(client, arguments(args)?)),
+        "updateUser" => with(|client, args| user::update_user(client, arguments(args)?)),
+        "deleteUser" => with(|client, args| user::delete_user(client, arguments(args)?)),
+        "deleteUserDryRun" => {
+            with(|client, args| user::delete_user_dry_run(client, arguments(args)?))
+        }
+        "userDeleteBlockers" => {
+            with(|client, args| user::user_delete_blockers(client, arguments(args)?))
+        }
+        "deleteUserWithTransfer" => {
+            with(|client, args| user::delete_user_with_transfer(client, arguments(args)?))
+        }
         _ => None,
     }
 }
