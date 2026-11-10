@@ -12,6 +12,7 @@
 
 //! The operations of the PHP package, by name: those of the JavaScript package.
 
+mod annotation;
 mod crypto;
 mod folder;
 mod generator;
@@ -57,6 +58,7 @@ pub fn run(op: &str, session: Option<u64>, args: Value) -> Result<Value, Failure
 fn on_session(op: &str, client: &Client, args: &Value) -> Option<Result<Value, Failure>> {
     session::run(op, client)
         .or_else(|| resource::run(op, client, args))
+        .or_else(|| annotation::run(op, client, args))
         .or_else(|| folder::run(op, client, args))
         .or_else(|| user::run(op, client, args))
         .or_else(|| group::run(op, client, args))
