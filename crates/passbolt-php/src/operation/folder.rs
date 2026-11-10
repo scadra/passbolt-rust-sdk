@@ -15,6 +15,7 @@
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::with;
 use super::{Filter, Id};
 use crate::runtime::block_on;
 use crate::session::{to_value, Client};
@@ -129,4 +130,23 @@ pub fn share_folder(client: &Client, args: Share) -> Result<Value, Failure> {
         args.with_content,
     ))?;
     Ok(Value::Null)
+}
+
+/// The operations of this module, by name; `None` for another one.
+pub fn run(op: &str, client: &Client, args: &Value) -> Option<Result<Value, Failure>> {
+    match op {
+        "listFolders" => Some(with(args, |args| list_folders(client, args))),
+        "getFolder" => Some(with(args, |args| get_folder(client, args))),
+        "createFolder" => Some(with(args, |args| create_folder(client, args))),
+        "renameFolder" => Some(with(args, |args| rename_folder(client, args))),
+        "moveFolder" => Some(with(args, |args| move_folder(client, args))),
+        "deleteFolder" => Some(with(args, |args| delete_folder(client, args))),
+        "deleteFolderWithContent" => {
+            Some(with(args, |args| delete_folder_with_content(client, args)))
+        }
+        "getFolderPermissions" => Some(with(args, |args| get_folder_permissions(client, args))),
+        "shareFolder" => Some(with(args, |args| share_folder(client, args))),
+        "getFolderTree" => Some(get_folder_tree(client)),
+        _ => None,
+    }
 }

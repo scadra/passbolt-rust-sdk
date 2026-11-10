@@ -18,6 +18,7 @@ use passbolt_sdk::types::{SecretData, TotpData};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::with;
 use super::{Filter, Id, Ids};
 use crate::runtime::block_on;
 use crate::session::{to_value, Client};
@@ -206,4 +207,25 @@ pub fn share_resource(client: &Client, args: Share) -> Result<Value, Failure> {
 /// The resource types of the server, with the JSON Schemas of their `definition`.
 pub fn list_resource_types(client: &Client) -> Result<Value, Failure> {
     to_value(&*block_on(client.resource_types())?)
+}
+
+/// The operations of this module, by name; `None` for another one.
+pub fn run(op: &str, client: &Client, args: &Value) -> Option<Result<Value, Failure>> {
+    match op {
+        "listResources" => Some(with(args, |args| list_resources(client, args))),
+        "getResource" => Some(with(args, |args| get_resource(client, args))),
+        "getResourcesByIds" => Some(with(args, |args| get_resources_by_ids(client, args))),
+        "getResourcePermissions" => Some(with(args, |args| get_resource_permissions(client, args))),
+        "decryptResourceSecret" => Some(with(args, |args| decrypt_resource_secret(client, args))),
+        "getResourceView" => Some(with(args, |args| get_resource_view(client, args))),
+        "listResourceViews" => Some(with(args, |args| list_resource_views(client, args))),
+        "createResource" => Some(with(args, |args| create_resource(client, args))),
+        "updateResource" => Some(with(args, |args| update_resource(client, args))),
+        "moveResource" => Some(with(args, |args| move_resource(client, args))),
+        "deleteResource" => Some(with(args, |args| delete_resource(client, args))),
+        "deleteResources" => Some(with(args, |args| delete_resources(client, args))),
+        "shareResource" => Some(with(args, |args| share_resource(client, args))),
+        "listResourceTypes" => Some(list_resource_types(client)),
+        _ => None,
+    }
 }

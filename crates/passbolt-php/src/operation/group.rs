@@ -16,6 +16,7 @@ use passbolt_sdk::group::update::update_group as update;
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::with;
 use super::Id;
 use crate::runtime::block_on;
 use crate::session::{to_value, Client};
@@ -136,4 +137,21 @@ pub fn delete_group_with_transfer(client: &Client, args: Transfer) -> Result<Val
         client.delete_group_with_transfer(&args.id, &transfer).await
     })?;
     Ok(Value::Null)
+}
+
+/// The operations of this module, by name; `None` for another one.
+pub fn run(op: &str, client: &Client, args: &Value) -> Option<Result<Value, Failure>> {
+    match op {
+        "getGroup" => Some(with(args, |args| get_group(client, args))),
+        "createGroup" => Some(with(args, |args| create_group(client, args))),
+        "updateGroup" => Some(with(args, |args| update_group(client, args))),
+        "deleteGroup" => Some(with(args, |args| delete_group(client, args))),
+        "deleteGroupDryRun" => Some(with(args, |args| delete_group_dry_run(client, args))),
+        "groupDeleteBlockers" => Some(with(args, |args| group_delete_blockers(client, args))),
+        "deleteGroupWithTransfer" => {
+            Some(with(args, |args| delete_group_with_transfer(client, args)))
+        }
+        "listGroups" => Some(list_groups(client)),
+        _ => None,
+    }
 }

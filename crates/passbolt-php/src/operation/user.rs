@@ -15,6 +15,7 @@
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::with;
 use super::{Filter, Id};
 use crate::runtime::block_on;
 use crate::session::{to_value, Client};
@@ -134,4 +135,21 @@ pub fn delete_user_with_transfer(client: &Client, args: Transfer) -> Result<Valu
         client.delete_user_with_transfer(&args.id, &transfer).await
     })?;
     Ok(Value::Null)
+}
+
+/// The operations of this module, by name; `None` for another one.
+pub fn run(op: &str, client: &Client, args: &Value) -> Option<Result<Value, Failure>> {
+    match op {
+        "listUsers" => Some(with(args, |args| list_users(client, args))),
+        "getUser" => Some(with(args, |args| get_user(client, args))),
+        "createUser" => Some(with(args, |args| create_user(client, args))),
+        "updateUser" => Some(with(args, |args| update_user(client, args))),
+        "deleteUser" => Some(with(args, |args| delete_user(client, args))),
+        "deleteUserDryRun" => Some(with(args, |args| delete_user_dry_run(client, args))),
+        "userDeleteBlockers" => Some(with(args, |args| user_delete_blockers(client, args))),
+        "deleteUserWithTransfer" => {
+            Some(with(args, |args| delete_user_with_transfer(client, args)))
+        }
+        _ => None,
+    }
 }
