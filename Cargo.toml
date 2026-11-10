@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/passbolt-sdk", "crates/passbolt-cli", "crates/passbolt-wasm", "crates/passbolt-ffi"]
+members = ["crates/passbolt-sdk", "crates/passbolt-cli", "crates/passbolt-wasm", "crates/passbolt-ffi", "crates/passbolt-php"]
 resolver = "2"
 
 [workspace.lints.rust]

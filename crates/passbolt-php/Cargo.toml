@@ -1,0 +1,24 @@
+[package]
+name = "passbolt-php"
+version = "0.1.1"
+edition = "2021"
+rust-version = "1.88"
+description = "Passbolt SDK — the native library of the PHP package, called through PHP's FFI"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "passbolt_php"
+
+[dependencies]
+passbolt-sdk = { path = "../passbolt-sdk", features = ["native", "totp"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zeroize = "1"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+rstest = "0.28"

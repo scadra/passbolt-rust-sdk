@@ -3043,6 +3043,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "passbolt-php"
+version = "0.1.1"
+dependencies = [
+ "passbolt-sdk",
+ "rstest",
+ "serde",
+ "serde_json",
+ "zeroize",
+]
+
+[[package]]
 name = "passbolt-sdk"
 version = "0.1.1"
 dependencies = [

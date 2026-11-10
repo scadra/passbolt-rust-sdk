@@ -1,0 +1,45 @@
+// Passbolt ~ Open source password manager for teams
+// Copyright (c) Passbolt SA (https://www.passbolt.com)
+//
+// Licensed under GNU Affero General Public License version 3 of the or any later version.
+// For full copyright and license information, please see the LICENSE
+// Redistributions of files must retain the above copyright notice.
+//
+// @copyright     Copyright (c) Passbolt SA (https://www.passbolt.com)
+// @license       https://opensource.org/licenses/AGPL-3.0 AGPL License
+// @link          https://www.passbolt.com Passbolt(tm)
+// @since         0.1.1
+
+//! The operations of the PHP package, by name: those of the JavaScript package.
+
+// Each operation owns the arguments read for it from JSON.
+#![allow(clippy::needless_pass_by_value)]
+
+mod crypto;
+
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+
+use crate::Failure;
+
+/// Run the operation `op` with `args`.
+pub fn run(op: &str, args: Value) -> Result<Value, Failure> {
+    match op {
+        "openpgpEngine" => Ok(Value::from(passbolt_sdk::OpenPgp::default().name())),
+        "getKeyFingerprint" => crypto::get_key_fingerprint(arguments(args)?),
+        _ => Err(Failure::invalid_argument(format!(
+            "Unknown operation {op:?}"
+        ))),
+    }
+}
+
+/// The arguments of an operation, read from its `args` object: a missing or misspelled one is
+/// refused.
+pub fn arguments<T: DeserializeOwned>(args: Value) -> Result<T, Failure> {
+    let args = if args.is_null() {
+        Value::Object(serde_json::Map::new())
+    } else {
+        args
+    };
+    serde_json::from_value(args).map_err(|error| Failure::invalid_argument(error.to_string()))
+}
