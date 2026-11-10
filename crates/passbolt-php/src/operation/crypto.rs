@@ -95,12 +95,14 @@ mod tests {
     fn test_what_is_encrypted_is_decrypted() {
         let message = run(
             "encryptMessage",
+            None,
             json!({ "plaintext": "c2VjcmV0", "publicKeysArmored": [ADA_PUBLIC] }),
         )
         .unwrap();
 
         let plaintext = run(
             "decryptMessage",
+            None,
             json!({
                 "armoredMessage": message,
                 "privateKeyArmored": ADA_PRIVATE,
@@ -116,12 +118,14 @@ mod tests {
     fn test_a_wrong_passphrase_is_a_decryption_failure() {
         let message = run(
             "encryptMessage",
+            None,
             json!({ "plaintext": "c2VjcmV0", "publicKeysArmored": [ADA_PUBLIC] }),
         )
         .unwrap();
 
         let failure = run(
             "decryptMessage",
+            None,
             json!({
                 "armoredMessage": message,
                 "privateKeyArmored": ADA_PRIVATE,
@@ -137,6 +141,7 @@ mod tests {
     fn test_a_plaintext_that_is_not_base64_is_an_invalid_argument() {
         let failure = run(
             "encryptMessage",
+            None,
             json!({ "plaintext": "not base64!", "publicKeysArmored": [ADA_PUBLIC] }),
         )
         .unwrap_err();
@@ -148,6 +153,7 @@ mod tests {
     fn test_the_fingerprint_of_a_private_key_is_upper_case_hex() {
         let fingerprint = run(
             "getKeyFingerprint",
+            None,
             json!({ "privateKeyArmored": ADA_PRIVATE }),
         )
         .unwrap();
@@ -161,6 +167,7 @@ mod tests {
     fn test_a_key_that_is_not_one_is_an_invalid_key() {
         let failure = run(
             "getKeyFingerprint",
+            None,
             json!({ "privateKeyArmored": "no key" }),
         )
         .unwrap_err();
@@ -170,7 +177,7 @@ mod tests {
 
     #[test]
     fn test_a_missing_argument_is_an_invalid_argument() {
-        let failure = run("getKeyFingerprint", json!({})).unwrap_err();
+        let failure = run("getKeyFingerprint", None, json!({})).unwrap_err();
 
         assert_eq!(failure.code, "INVALID_ARGUMENT");
     }

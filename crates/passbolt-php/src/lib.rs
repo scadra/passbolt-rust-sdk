@@ -13,7 +13,8 @@
 //! The native library of the PHP package (`packaging/php`), called through PHP's FFI.
 //!
 //! One C function runs one operation: [`passbolt_php_call`] reads a JSON request,
-//! `{"op": "...", "args": {...}}`, and gives a JSON response, `{"ok": <value>}` or
+//! `{"op": "...", "session": <number>, "args": {...}}` (`session` for the operations of a
+//! session, the number `login` gives), and gives a JSON response, `{"ok": <value>}` or
 //! `{"error": {"code": "...", "message": "...", "status": <HTTP status>}}`. The error codes are
 //! those of the JavaScript package. [`passbolt_php_free`] frees the response.
 //!
@@ -22,9 +23,13 @@
 //! void passbolt_php_free(char *output, size_t length);
 //! ```
 
+// Each operation owns the arguments read for it from JSON.
+#![allow(clippy::needless_pass_by_value)]
+
 mod error;
 mod operation;
 mod runtime;
+mod session;
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -38,6 +43,8 @@ pub use error::Failure;
 struct Request {
     op: String,
     #[serde(default)]
+    session: Option<u64>,
+    #[serde(default)]
     args: Value,
 }
 
@@ -45,7 +52,7 @@ struct Request {
 #[must_use]
 pub fn call(input: &[u8]) -> Vec<u8> {
     let response = match serde_json::from_slice::<Request>(input) {
-        Ok(request) => operation::run(&request.op, request.args),
+        Ok(request) => operation::run(&request.op, request.session, request.args),
         Err(error) => Err(Failure::invalid_argument(format!(
             "Invalid request: {error}"
         ))),

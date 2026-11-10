@@ -12,19 +12,16 @@
 
 //! The operations of the PHP package, by name: those of the JavaScript package.
 
-// Each operation owns the arguments read for it from JSON.
-#![allow(clippy::needless_pass_by_value)]
-
 mod crypto;
 mod generator;
 
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::Failure;
+use crate::{session, Failure};
 
-/// Run the operation `op` with `args`.
-pub fn run(op: &str, args: Value) -> Result<Value, Failure> {
+/// Run the operation `op` with `args`, on the session `session` for those of a session.
+pub fn run(op: &str, session: Option<u64>, args: Value) -> Result<Value, Failure> {
     match op {
         "openpgpEngine" => Ok(Value::from(passbolt_sdk::OpenPgp::default().name())),
         "getKeyFingerprint" => crypto::get_key_fingerprint(arguments(args)?),
@@ -36,9 +33,17 @@ pub fn run(op: &str, args: Value) -> Result<Value, Failure> {
         "generatePinCode" => Ok(generator::generate_pin_code(arguments(args)?)),
         "secretEntropy" => Ok(generator::secret_entropy(arguments(args)?)),
         "secretStrength" => generator::secret_strength(arguments(args)?),
-        _ => Err(Failure::invalid_argument(format!(
-            "Unknown operation {op:?}"
-        ))),
+        "login" => session::login(arguments(args)?),
+        "fetchServerKey" => session::fetch_server_key(arguments(args)?),
+        "close" => session::close(session),
+        _ => {
+            let unknown = || Failure::invalid_argument(format!("Unknown operation {op:?}"));
+            if session.is_none() {
+                return Err(unknown());
+            }
+            let client = session::client(session)?;
+            session::run(op, &client).unwrap_or_else(|| Err(unknown()))
+        }
     }
 }
 

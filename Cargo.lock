@@ -3047,11 +3047,16 @@ name = "passbolt-php"
 version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
+ "futures-executor",
  "passbolt-sdk",
  "rstest",
+ "secrecy",
  "serde",
  "serde_json",
  "tokio",
+ "url",
+ "uuid",
+ "wiremock",
  "zeroize",
 ]
 

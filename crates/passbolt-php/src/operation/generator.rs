@@ -98,28 +98,33 @@ mod tests {
 
     #[test]
     fn test_a_password_has_18_characters_by_default() {
-        let password = run("generatePassword", json!({})).unwrap();
+        let password = run("generatePassword", None, json!({})).unwrap();
 
         assert_eq!(password.as_str().unwrap().chars().count(), 18);
     }
 
     #[test]
     fn test_a_password_follows_its_settings() {
-        let password = run("generatePassword", json!({ "settings": { "length": 32 } })).unwrap();
+        let password = run(
+            "generatePassword",
+            None,
+            json!({ "settings": { "length": 32 } }),
+        )
+        .unwrap();
 
         assert_eq!(password.as_str().unwrap().chars().count(), 32);
     }
 
     #[test]
     fn test_a_passphrase_has_9_words_by_default() {
-        let passphrase = run("generatePassphrase", json!({})).unwrap();
+        let passphrase = run("generatePassphrase", None, json!({})).unwrap();
 
         assert_eq!(passphrase.as_str().unwrap().split(' ').count(), 9);
     }
 
     #[test]
     fn test_a_pin_code_has_the_length_asked() {
-        let pin = run("generatePinCode", json!({ "length": 6 })).unwrap();
+        let pin = run("generatePinCode", None, json!({ "length": 6 })).unwrap();
 
         assert_eq!(pin.as_str().unwrap().len(), 6);
     }
@@ -128,6 +133,7 @@ mod tests {
     fn test_a_long_random_password_is_very_strong() {
         let strength = run(
             "secretStrength",
+            None,
             json!({ "secret": "q7#Lw9!xR2$vN5@kT8&mZ3^pB6*hJ4" }),
         )
         .unwrap();

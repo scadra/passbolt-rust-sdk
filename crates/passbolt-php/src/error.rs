@@ -30,6 +30,16 @@ pub struct Failure {
 }
 
 impl Failure {
+    /// A setting refused before any request, such as a proxy URL.
+    pub fn config(error: impl std::fmt::Display) -> Self {
+        Self {
+            code: "CONFIG",
+            message: error.to_string(),
+            status: None,
+            validation_errors: None,
+        }
+    }
+
     pub fn invalid_argument(message: impl Into<String>) -> Self {
         Self {
             code: "INVALID_ARGUMENT",

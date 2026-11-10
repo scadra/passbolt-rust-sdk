@@ -18,6 +18,7 @@ serde_json = "1"
 # Binary data in JSON: plaintexts and decrypted messages.
 base64 = "0.22"
 tokio = { version = "1", features = ["rt-multi-thread"] }
+secrecy = "0.10"
 zeroize = { version = "1", features = ["serde"] }
 
 [lints]
@@ -25,3 +26,8 @@ workspace = true
 
 [dev-dependencies]
 rstest = "0.28"
+futures-executor = "0.3"
+wiremock = "0.6"
+uuid = { version = "1", features = ["v4"] }
+url = "2"
+tokio = { version = "1", features = ["rt-multi-thread"] }
