@@ -137,6 +137,17 @@ pub fn delete_user_with_transfer(client: &Client, args: Transfer) -> Result<Valu
     Ok(Value::Null)
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Search {
+    search: String,
+}
+
+/// `searchAros(search)`: the users and groups a resource or folder can be shared with.
+pub fn search_aros(client: &Client, args: Search) -> Result<Value, Failure> {
+    to_value(block_on(client.search_aros(&args.search))?)
+}
+
 /// The operations of this module, by name; `None` for another one.
 pub fn run(op: &str, client: &Client, args: &Value) -> Option<Result<Value, Failure>> {
     match op {
@@ -150,6 +161,7 @@ pub fn run(op: &str, client: &Client, args: &Value) -> Option<Result<Value, Fail
         "deleteUserWithTransfer" => {
             Some(with(args, |args| delete_user_with_transfer(client, args)))
         }
+        "searchAros" => Some(with(args, |args| search_aros(client, args))),
         _ => None,
     }
 }

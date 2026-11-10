@@ -125,3 +125,25 @@ fn test_users_are_listed_by_group() {
     assert!(url::form_urlencoded::parse(query.as_bytes())
         .any(|(name, value)| name == "filter[has-groups]" && value == GROUP_ID));
 }
+
+#[test]
+fn test_the_aros_are_searched_by_name() {
+    let passbolt = Passbolt::new();
+    passbolt.on(
+        "GET",
+        "/share/search-aros.json",
+        &json!([fixture(USERS)["betty"]]),
+    );
+    let session = passbolt.session();
+
+    let aros = ok(call(
+        "searchAros",
+        Some(session),
+        json!({ "search": "bet" }),
+    ));
+
+    assert_eq!(aros[0]["username"], "betty@passbolt.test");
+    let query = &passbolt.queries("GET", "/share/search-aros.json")[0];
+    assert!(url::form_urlencoded::parse(query.as_bytes())
+        .any(|(name, value)| name == "filter[search]" && value == "bet"));
+}
