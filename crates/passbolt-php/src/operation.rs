@@ -15,6 +15,7 @@
 mod crypto;
 mod folder;
 mod generator;
+mod group;
 mod resource;
 mod user;
 
@@ -115,6 +116,20 @@ fn on_session(op: &str, client: &Client, args: Value) -> Option<Result<Value, Fa
         }
         "userDeleteBlockers" => {
             with(|client, args| user::user_delete_blockers(client, arguments(args)?))
+        }
+        "listGroups" => Some(group::list_groups(client)),
+        "getGroup" => with(|client, args| group::get_group(client, arguments(args)?)),
+        "createGroup" => with(|client, args| group::create_group(client, arguments(args)?)),
+        "updateGroup" => with(|client, args| group::update_group(client, arguments(args)?)),
+        "deleteGroup" => with(|client, args| group::delete_group(client, arguments(args)?)),
+        "deleteGroupDryRun" => {
+            with(|client, args| group::delete_group_dry_run(client, arguments(args)?))
+        }
+        "groupDeleteBlockers" => {
+            with(|client, args| group::group_delete_blockers(client, arguments(args)?))
+        }
+        "deleteGroupWithTransfer" => {
+            with(|client, args| group::delete_group_with_transfer(client, arguments(args)?))
         }
         "deleteUserWithTransfer" => {
             with(|client, args| user::delete_user_with_transfer(client, arguments(args)?))
