@@ -91,8 +91,7 @@ impl Passbolt {
         self.runtime.block_on(mock.mount(&self.server));
     }
 
-    /// The bodies the server received for `http_method` on `url_path`.
-    pub fn requests(&self, http_method: &str, url_path: &str) -> Vec<Value> {
+    fn received_requests(&self, http_method: &str, url_path: &str) -> Vec<Request> {
         self.runtime
             .block_on(self.server.received_requests())
             .unwrap_or_default()
@@ -100,7 +99,22 @@ impl Passbolt {
             .filter(|request| {
                 request.method.as_str() == http_method && request.url.path() == url_path
             })
+            .collect()
+    }
+
+    /// The bodies the server received for `http_method` on `url_path`.
+    pub fn requests(&self, http_method: &str, url_path: &str) -> Vec<Value> {
+        self.received_requests(http_method, url_path)
+            .into_iter()
             .map(|request| serde_json::from_slice(&request.body).unwrap_or(Value::Null))
+            .collect()
+    }
+
+    /// The query strings the server received for `http_method` on `url_path`.
+    pub fn queries(&self, http_method: &str, url_path: &str) -> Vec<String> {
+        self.received_requests(http_method, url_path)
+            .into_iter()
+            .map(|request| request.url.query().unwrap_or_default().to_owned())
             .collect()
     }
 

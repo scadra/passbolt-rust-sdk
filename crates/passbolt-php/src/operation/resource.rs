@@ -18,21 +18,10 @@ use passbolt_sdk::types::{SecretData, TotpData};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::{Filter, Id, Ids};
 use crate::runtime::block_on;
 use crate::session::{to_value, Client};
 use crate::Failure;
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Id {
-    id: String,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Ids {
-    ids: Vec<String>,
-}
 
 /// `listResources(filter?)`.
 #[derive(Deserialize, Default)]
@@ -43,13 +32,6 @@ pub struct ResourceFilter {
     favorites_only: bool,
     #[serde(default)]
     owned_by_me: bool,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(deny_unknown_fields)]
-pub struct Filter<T> {
-    #[serde(default)]
-    filter: Option<T>,
 }
 
 /// All resources, or those whose name holds `search`, among the favorites with

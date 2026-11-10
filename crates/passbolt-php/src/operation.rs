@@ -13,10 +13,12 @@
 //! The operations of the PHP package, by name: those of the JavaScript package.
 
 mod crypto;
+mod folder;
 mod generator;
 mod resource;
 
 use serde::de::DeserializeOwned;
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::session::{self, Client};
@@ -88,8 +90,44 @@ fn on_session(op: &str, client: &Client, args: Value) -> Option<Result<Value, Fa
         }
         "shareResource" => with(|client, args| resource::share_resource(client, arguments(args)?)),
         "listResourceTypes" => Some(resource::list_resource_types(client)),
+        "listFolders" => with(|client, args| folder::list_folders(client, arguments(args)?)),
+        "getFolder" => with(|client, args| folder::get_folder(client, arguments(args)?)),
+        "createFolder" => with(|client, args| folder::create_folder(client, arguments(args)?)),
+        "renameFolder" => with(|client, args| folder::rename_folder(client, arguments(args)?)),
+        "moveFolder" => with(|client, args| folder::move_folder(client, arguments(args)?)),
+        "deleteFolder" => with(|client, args| folder::delete_folder(client, arguments(args)?)),
+        "deleteFolderWithContent" => {
+            with(|client, args| folder::delete_folder_with_content(client, arguments(args)?))
+        }
+        "getFolderPermissions" => {
+            with(|client, args| folder::get_folder_permissions(client, arguments(args)?))
+        }
+        "getFolderTree" => Some(folder::get_folder_tree(client)),
+        "shareFolder" => with(|client, args| folder::share_folder(client, arguments(args)?)),
         _ => None,
     }
+}
+
+/// The `id` of what an operation reads or changes.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Id {
+    id: String,
+}
+
+/// The `ids` of what an operation reads or deletes.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ids {
+    ids: Vec<String>,
+}
+
+/// The optional `filter` of a list.
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct Filter<T> {
+    #[serde(default)]
+    filter: Option<T>,
 }
 
 /// The arguments of an operation, read from its `args` object: a missing or misspelled one is
