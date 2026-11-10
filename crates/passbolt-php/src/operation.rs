@@ -14,11 +14,13 @@
 
 mod crypto;
 mod generator;
+mod resource;
 
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::{session, Failure};
+use crate::session::{self, Client};
+use crate::Failure;
 
 /// Run the operation `op` with `args`, on the session `session` for those of a session.
 pub fn run(op: &str, session: Option<u64>, args: Value) -> Result<Value, Failure> {
@@ -42,8 +44,51 @@ pub fn run(op: &str, session: Option<u64>, args: Value) -> Result<Value, Failure
                 return Err(unknown());
             }
             let client = session::client(session)?;
-            session::run(op, &client).unwrap_or_else(|| Err(unknown()))
+            on_session(op, &client, args).unwrap_or_else(|| Err(unknown()))
         }
+    }
+}
+
+/// Run `op`, an operation of the session of `client`; `None` for an unknown one.
+fn on_session(op: &str, client: &Client, args: Value) -> Option<Result<Value, Failure>> {
+    let with = |run: fn(&Client, Value) -> Result<Value, Failure>| Some(run(client, args.clone()));
+    match op {
+        "logout" | "keepAlive" | "checkAuth" | "getMe" | "metadataKeyFingerprint" => {
+            session::run(op, client)
+        }
+        "listResources" => with(|client, args| resource::list_resources(client, arguments(args)?)),
+        "getResource" => with(|client, args| resource::get_resource(client, arguments(args)?)),
+        "getResourcesByIds" => {
+            with(|client, args| resource::get_resources_by_ids(client, arguments(args)?))
+        }
+        "getResourcePermissions" => {
+            with(|client, args| resource::get_resource_permissions(client, arguments(args)?))
+        }
+        "decryptResourceSecret" => {
+            with(|client, args| resource::decrypt_resource_secret(client, arguments(args)?))
+        }
+        "getResourceView" => {
+            with(|client, args| resource::get_resource_view(client, arguments(args)?))
+        }
+        "listResourceViews" => {
+            with(|client, args| resource::list_resource_views(client, arguments(args)?))
+        }
+        "createResource" => {
+            with(|client, args| resource::create_resource(client, arguments(args)?))
+        }
+        "updateResource" => {
+            with(|client, args| resource::update_resource(client, arguments(args)?))
+        }
+        "moveResource" => with(|client, args| resource::move_resource(client, arguments(args)?)),
+        "deleteResource" => {
+            with(|client, args| resource::delete_resource(client, arguments(args)?))
+        }
+        "deleteResources" => {
+            with(|client, args| resource::delete_resources(client, arguments(args)?))
+        }
+        "shareResource" => with(|client, args| resource::share_resource(client, arguments(args)?)),
+        "listResourceTypes" => Some(resource::list_resource_types(client)),
+        _ => None,
     }
 }
 

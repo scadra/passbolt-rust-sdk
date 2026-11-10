@@ -70,9 +70,13 @@ impl Passbolt {
     }
 
     pub fn on(&self, http_method: &str, url_path: &str, body: &Value) {
+        self.on_status(http_method, url_path, 200, body);
+    }
+
+    pub fn on_status(&self, http_method: &str, url_path: &str, status: u16, body: &Value) {
         let mock = Mock::given(method(http_method))
             .and(path(url_path))
-            .respond_with(ResponseTemplate::new(200).set_body_json(envelope(body)));
+            .respond_with(ResponseTemplate::new(status).set_body_json(envelope(body)));
         self.runtime.block_on(mock.mount(&self.server));
     }
 
