@@ -16,6 +16,7 @@
 #![allow(clippy::needless_pass_by_value)]
 
 mod crypto;
+mod generator;
 
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -29,6 +30,12 @@ pub fn run(op: &str, args: Value) -> Result<Value, Failure> {
         "getKeyFingerprint" => crypto::get_key_fingerprint(arguments(args)?),
         "encryptMessage" => crypto::encrypt_message(arguments(args)?),
         "decryptMessage" => crypto::decrypt_message(arguments(args)?),
+        "generatePassword" => generator::generate_password(arguments(args)?),
+        "generatePassphrase" => generator::generate_passphrase(arguments(args)?),
+        "generateSecret" => generator::generate_secret(arguments(args)?),
+        "generatePinCode" => Ok(generator::generate_pin_code(arguments(args)?)),
+        "secretEntropy" => Ok(generator::secret_entropy(arguments(args)?)),
+        "secretStrength" => generator::secret_strength(arguments(args)?),
         _ => Err(Failure::invalid_argument(format!(
             "Unknown operation {op:?}"
         ))),
