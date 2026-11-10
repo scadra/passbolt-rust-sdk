@@ -27,6 +27,8 @@ pub fn run(op: &str, args: Value) -> Result<Value, Failure> {
     match op {
         "openpgpEngine" => Ok(Value::from(passbolt_sdk::OpenPgp::default().name())),
         "getKeyFingerprint" => crypto::get_key_fingerprint(arguments(args)?),
+        "encryptMessage" => crypto::encrypt_message(arguments(args)?),
+        "decryptMessage" => crypto::decrypt_message(arguments(args)?),
         _ => Err(Failure::invalid_argument(format!(
             "Unknown operation {op:?}"
         ))),
