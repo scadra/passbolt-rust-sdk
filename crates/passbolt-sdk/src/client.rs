@@ -475,6 +475,21 @@ impl<H: HttpClient> PassboltSdk<H> {
         self.parse_response(&response)
     }
 
+    /// Read one item by its id: the server answers 404 both when it does not exist and when the
+    /// user cannot see it, which is `NotFound` here rather than an API error.
+    async fn get_by_id<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        missing: impl FnOnce() -> String,
+    ) -> Result<T, PassboltError> {
+        match self.get(path).await {
+            Err(PassboltError::Api(ApiError { status: 404, .. })) => {
+                Err(PassboltError::NotFound(missing()))
+            }
+            result => result,
+        }
+    }
+
     async fn get_with_query<T, K, V>(
         &self,
         path: &str,
@@ -1098,11 +1113,17 @@ impl<H: HttpClient> PassboltSdk<H> {
         Ok(found)
     }
 
+    /// The resource with the user's permission and secret.
+    ///
+    /// # Errors
+    ///
+    /// `NotFound` when the resource does not exist or the user cannot see it.
     pub async fn get_resource(&self, id: &str) -> Result<Resource, PassboltError> {
         let id = uuid_segment(id)?;
-        self.get(&format!(
-            "/resources/{id}.json?contain[permission]=1&contain[secret]=1"
-        ))
+        self.get_by_id(
+            &format!("/resources/{id}.json?contain[permission]=1&contain[secret]=1"),
+            || format!("resource {id}"),
+        )
         .await
     }
 
