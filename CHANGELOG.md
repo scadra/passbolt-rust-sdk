@@ -37,6 +37,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   blocking client. The Android AAR now depends on kotlinx-coroutines
 
 ### Changed
+- A read by id of a resource, folder, user or group that does not exist, or that the user
+  cannot see, gives `NotFound` (`NotFoundError` in Python and Ruby, `NOT_FOUND` in JavaScript)
+  naming what is missing, instead of an API error with status 404. `NotFound` messages read
+  `Not found: <what>`
 - `Rpgp` is a struct with a mode: `Rpgp::default()` is the engine as it was
 - The rPGP engine unlocks a private key once per passphrase, until its last handle is dropped,
   instead of running its S2K again for each decryption and signature: about 600 times faster

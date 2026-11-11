@@ -144,6 +144,9 @@ Every call returns `PassboltError`. Its variants are `Transport`, `Auth`, `Crypt
 `ApiError` with the HTTP `status`), `Json`, `NotFound`, `Config`, `InvalidArgument` and `Other`.
 The enum is `#[non_exhaustive]`: end a `match` with a wildcard.
 
+`get_resource`, `get_folder`, `get_user` and `get_group` return `NotFound` for an id that does
+not exist or that the user cannot see; other server failures are `Api` with their status.
+
 ## Modules
 
 | Module | Description |
