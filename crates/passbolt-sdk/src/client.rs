@@ -1522,7 +1522,7 @@ impl<H: HttpClient> PassboltSdk<H> {
             .find(|role| role["name"].as_str() == Some(role_name))
             .and_then(|role| role["id"].as_str())
             .map(str::to_owned)
-            .ok_or_else(|| PassboltError::NotFound(format!("Role not found: {role_name}")))
+            .ok_or_else(|| PassboltError::NotFound(format!("role {role_name}")))
     }
 
     // ── Resource types ────────────────────────────────────────────────────────

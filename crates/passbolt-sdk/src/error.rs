@@ -117,7 +117,8 @@ pub enum PassboltError {
     #[error("JSON error: {0}")]
     Json(#[from] serde_json::Error),
 
-    #[error("Resource not found: {0}")]
+    /// What was asked for does not exist, or the user cannot see it.
+    #[error("Not found: {0}")]
     NotFound(String),
 
     #[error("Configuration error: {0}")]
@@ -148,7 +149,7 @@ mod tests {
         ApiError { status: 404, message: "Not found".into(), validation_errors: None }.into(),
         "API error (404): Not found"
     )]
-    #[case::not_found(PassboltError::NotFound("r1".into()), "Resource not found: r1")]
+    #[case::not_found(PassboltError::NotFound("resource r1".into()), "Not found: resource r1")]
     #[case::config(PassboltError::Config("no url".into()), "Configuration error: no url")]
     #[case::invalid_argument(PassboltError::InvalidArgument("--name".into()), "Invalid argument: --name")]
     #[case::other(PassboltError::Other("as is".into()), "as is")]
