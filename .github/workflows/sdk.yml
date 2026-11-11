@@ -599,6 +599,58 @@ jobs:
           name: sdk-ruby
           path: dist/*.gem
 
+  # The Composer package: the PHP sources and the native library of each platform, under
+  # lib/native/<os>-<arch> as src/Native.php looks it up.
+  php:
+    name: PHP
+    needs: [version, native]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: ffi
+          ini-values: ffi.enable=true
+          tools: composer
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: native
+      - name: Package
+        run: |
+          pkg=build/passbolt-sdk-php
+          mkdir -p "$pkg" dist
+          cp -r packaging/php/composer.json packaging/php/src packaging/php/README.md LICENSE "$pkg/"
+          declare -A platform=(
+            [x86_64-unknown-linux-gnu]=linux-x86_64 [aarch64-unknown-linux-gnu]=linux-aarch64
+            [x86_64-apple-darwin]=darwin-x86_64 [aarch64-apple-darwin]=darwin-aarch64
+            [x86_64-pc-windows-gnu]=windows-x86_64
+          )
+          for target in "${!platform[@]}"; do
+            mkdir -p "$pkg/lib/native/${platform[$target]}"
+            find "native/native-$target" -name '*passbolt_php*' ! -name '*.a' \
+              -exec cp {} "$pkg/lib/native/${platform[$target]}/" \;
+            ls "$pkg/lib/native/${platform[$target]}"/*passbolt_php*
+          done
+          composer validate --strict "$pkg/composer.json"
+          (cd build && tar czf "../dist/passbolt-sdk-php-${{ needs.version.outputs.sdk }}.tar.gz" passbolt-sdk-php)
+      # Installed by Composer from the package, as an application requires it.
+      - name: Smoke test
+        env:
+          PASSBOLT_EXPECTED_ENGINE: gopenpgp
+        run: |
+          mkdir -p smoke-app
+          cd smoke-app
+          composer config repositories.passbolt path ../build/passbolt-sdk-php
+          composer require --no-interaction "switch-case/passbolt-sdk:*@dev"
+          cd ..
+          php packaging/smoke/smoke.php smoke-app/vendor/autoload.php
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-php
+          path: dist/*
+
   # One XCFramework for iOS devices, iOS simulators and macOS, under the Swift package PassboltSDK.
   ios:
     name: iOS and macOS
@@ -802,7 +854,7 @@ jobs:
 
   payload:
     name: Payload
-    needs: [version, native, python, js, java, dotnet, go, ruby, ios, android, windows]
+    needs: [version, native, python, js, java, dotnet, go, ruby, php, ios, android, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
