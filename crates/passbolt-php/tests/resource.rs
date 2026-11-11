@@ -164,3 +164,13 @@ fn test_the_resource_types_are_listed() {
 
     assert_eq!(types[0]["slug"], "password-and-description");
 }
+
+#[test]
+fn test_the_pwned_check_needs_a_password() {
+    let passbolt = Passbolt::new();
+    let session = passbolt.session();
+
+    let failure = error(call("checkPasswordPwned", Some(session), json!({})));
+
+    assert_eq!(failure["code"], "INVALID_ARGUMENT");
+}

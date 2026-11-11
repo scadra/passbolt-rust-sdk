@@ -209,6 +209,20 @@ pub fn list_resource_types(client: &Client) -> Result<Value, Failure> {
     to_value(&*block_on(client.resource_types())?)
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Password {
+    password: zeroize::Zeroizing<String>,
+}
+
+/// `checkPasswordPwned(password)`: how many times the password appears in known breaches,
+/// asked to Have I Been Pwned with the first 5 characters of its SHA-1 only (k-anonymity).
+pub fn check_password_pwned(client: &Client, args: Password) -> Result<Value, Failure> {
+    Ok(Value::from(block_on(
+        client.check_password_pwned(&args.password),
+    )?))
+}
+
 /// The operations of this module, by name; `None` for another one.
 pub fn run(op: &str, client: &Client, args: &Value) -> Option<Result<Value, Failure>> {
     match op {
@@ -226,6 +240,7 @@ pub fn run(op: &str, client: &Client, args: &Value) -> Option<Result<Value, Fail
         "deleteResources" => Some(with(args, |args| delete_resources(client, args))),
         "shareResource" => Some(with(args, |args| share_resource(client, args))),
         "listResourceTypes" => Some(list_resource_types(client)),
+        "checkPasswordPwned" => Some(with(args, |args| check_password_pwned(client, args))),
         _ => None,
     }
 }
