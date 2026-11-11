@@ -11,6 +11,10 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 name = "passbolt_php"
 
+[features]
+# The gopenpgp engine as the default one, as the released packages are built: needs Go.
+gopenpgp = ["passbolt-sdk/gopenpgp"]
+
 [dependencies]
 passbolt-sdk = { path = "../passbolt-sdk", features = ["native", "totp"] }
 serde = { version = "1", features = ["derive"] }
