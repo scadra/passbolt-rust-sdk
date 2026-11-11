@@ -12,7 +12,7 @@ Generate the language bindings, build and test the packages, and know what each 
 | Workflow | Runs on | What it does |
 |---|---|---|
 | `.github/workflows/ci.yml` | Each push to `master` and each pull request | Formatting, clippy, tests (workspace, wasm32, OpenPGP.js interop), a build with the minimum Rust version, and a gitleaks scan. |
-| `.github/workflows/sdk.yml` | Each push to `master`, each `v*` tag, a manual run, and the pull requests that change it (see below) | The CLI for each platform and the SDK packages (JS/TS, Python, Java, Go, .NET, Ruby, iOS, Android), each with a smoke test, in one `passbolt-<version>` artifact with a `SHA256SUMS`. |
+| `.github/workflows/sdk.yml` | Each push to `master`, each `v*` tag, a manual run, and the pull requests that change it (see below) | The CLI for each platform and the SDK packages (JS/TS, Python, Java, Go, .NET, Ruby, PHP, iOS, Android), each with a smoke test, in one `passbolt-<version>` artifact with a `SHA256SUMS`. |
 | `.github/workflows/docs.yml` | Each push to `master` and each pull request that changes `docs/`, `website/` or the workflow, and a manual run | Builds the documentation site and publishes it from `master`. See [development](development.md#preview-the-documentation). |
 
 On a pull request, `sdk.yml` runs when it changes `passbolt-ffi`, `passbolt-wasm`, `packaging/`,
@@ -74,6 +74,7 @@ Two languages drop the async client:
 | Android AAR | `packaging/android/` (Gradle), the libraries of `cargo ndk` |
 | NuGet | `packaging/dotnet/`, the libraries under `runtimes/<rid>/native` |
 | Ruby gem | `packaging/ruby/`, the libraries under `lib/native/<os>-<arch>/` |
+| Composer package (PHP) | `packaging/php/`, the `passbolt-php` libraries under `lib/native/<os>-<arch>/`, loaded with PHP's FFI |
 | Go module | The Go bindings as package `passbolt`, given Go names by `packaging/go/rename`, the hand-written `packaging/go/*.go`, the static libraries and their cgo link flags |
 | Swift package | `packaging/swift/Package.swift`, an XCFramework for devices and simulators |
 

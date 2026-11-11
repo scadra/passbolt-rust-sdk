@@ -55,6 +55,7 @@ A fast, secure CLI and SDK for [Passbolt](https://www.passbolt.com/) — written
 | Android | [![Maven Central](https://img.shields.io/maven-central/v/io.github.scadra/passbolt-sdk-android?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.scadra/passbolt-sdk-android) |
 | .NET | [![NuGet](https://img.shields.io/nuget/v/SwitchCase.Passbolt.Sdk?label=NuGet)](https://www.nuget.org/packages/SwitchCase.Passbolt.Sdk) |
 | Ruby | [![RubyGems](https://img.shields.io/gem/v/switch-case-passbolt-sdk?label=RubyGems)](https://rubygems.org/gems/switch-case-passbolt-sdk) |
+| PHP | [![Packagist](https://img.shields.io/packagist/v/switch-case/passbolt-sdk?label=Packagist)](https://packagist.org/packages/switch-case/passbolt-sdk) |
 | Go | [![Go Reference](https://pkg.go.dev/badge/github.com/scadra/passbolt-sdk-go.svg)](https://pkg.go.dev/github.com/scadra/passbolt-sdk-go) |
 | Swift (iOS, macOS) | [![Swift Package](https://img.shields.io/github/v/tag/scadra/passbolt-sdk-swift?label=Swift%20Package)](https://github.com/scadra/passbolt-sdk-swift) |
 
@@ -101,7 +102,8 @@ The documentation is in [`docs/`](docs/README.md), also published as a site on
   [troubleshooting](docs/cli/troubleshooting.md)
 - [SDK](docs/sdk/README.md): [Rust](docs/sdk/rust.md), [JavaScript/TypeScript](docs/sdk/javascript.md),
   [Python](docs/sdk/python.md), [Java](docs/sdk/java.md), [Android](docs/sdk/android.md),
-  [.NET](docs/sdk/dotnet.md), [Go](docs/sdk/go.md), [Ruby](docs/sdk/ruby.md), [Swift](docs/sdk/swift.md),
+  [.NET](docs/sdk/dotnet.md), [Go](docs/sdk/go.md), [Ruby](docs/sdk/ruby.md), [PHP](docs/sdk/php.md),
+  [Swift](docs/sdk/swift.md),
   [API reference](docs/sdk/api.md), [upgrading](docs/sdk/upgrading.md)
 - [Guides](docs/guides/README.md): CI, scripting, `exec`, rotation, backups, migration, sharing
 - [Security](docs/security.md)
