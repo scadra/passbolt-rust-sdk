@@ -1297,11 +1297,16 @@ impl<H: HttpClient> PassboltSdk<H> {
     }
 
     /// The folder with its permissions and the user's own one.
+    ///
+    /// # Errors
+    ///
+    /// `NotFound` when the folder does not exist or the user cannot see it.
     pub async fn get_folder(&self, id: &str) -> Result<Folder, PassboltError> {
         let id = uuid_segment(id)?;
-        self.get(&format!(
-            "/folders/{id}.json?contain[permission]=1&contain[permissions]=1"
-        ))
+        self.get_by_id(
+            &format!("/folders/{id}.json?contain[permission]=1&contain[permissions]=1"),
+            || format!("folder {id}"),
+        )
         .await
     }
 
@@ -1372,11 +1377,17 @@ impl<H: HttpClient> PassboltSdk<H> {
             .await
     }
 
+    /// The user with their role and public key; `me` is the logged-in user.
+    ///
+    /// # Errors
+    ///
+    /// `NotFound` when the user does not exist.
     pub async fn get_user(&self, id: &str) -> Result<User, PassboltError> {
         let id = if id == "me" { id } else { uuid_segment(id)? };
-        self.get(&format!(
-            "/users/{id}.json?contain[role]=1&contain[gpgkey]=1"
-        ))
+        self.get_by_id(
+            &format!("/users/{id}.json?contain[role]=1&contain[gpgkey]=1"),
+            || format!("user {id}"),
+        )
         .await
     }
 
@@ -1421,11 +1432,19 @@ impl<H: HttpClient> PassboltSdk<H> {
             .await
     }
 
+    /// The group with its members.
+    ///
+    /// # Errors
+    ///
+    /// `NotFound` when the group does not exist.
     pub async fn get_group(&self, id: &str) -> Result<Group, PassboltError> {
         let id = uuid_segment(id)?;
-        self.get(&format!(
-            "/groups/{id}.json?contain[groups_users]=1&contain[groups_users.user.profile]=1"
-        ))
+        self.get_by_id(
+            &format!(
+                "/groups/{id}.json?contain[groups_users]=1&contain[groups_users.user.profile]=1"
+            ),
+            || format!("group {id}"),
+        )
         .await
     }
 

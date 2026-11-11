@@ -25,6 +25,7 @@ mod login_errors;
 mod metadata;
 mod metadata_keys;
 mod mfa;
+mod not_found;
 mod pagination;
 mod password_policies;
 mod payloads;
