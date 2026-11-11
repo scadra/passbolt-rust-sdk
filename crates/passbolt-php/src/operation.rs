@@ -18,6 +18,7 @@ mod folder;
 mod generator;
 mod group;
 mod resource;
+mod settings;
 mod user;
 
 use serde::de::DeserializeOwned;
@@ -62,6 +63,7 @@ fn on_session(op: &str, client: &Client, args: &Value) -> Option<Result<Value, F
         .or_else(|| folder::run(op, client, args))
         .or_else(|| user::run(op, client, args))
         .or_else(|| group::run(op, client, args))
+        .or_else(|| settings::run(op, client, args))
 }
 
 /// Run `run` with the arguments `args` gives.
