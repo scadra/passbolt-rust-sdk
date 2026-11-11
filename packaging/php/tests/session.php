@@ -19,9 +19,7 @@
 
 declare(strict_types=1);
 
-foreach (['PassboltException', 'Native', 'Passbolt', 'Session'] as $class) {
-    require __DIR__ . "/../src/$class.php";
-}
+require __DIR__ . '/autoload.php';
 
 use Passbolt\PassboltException;
 use Passbolt\Session;
