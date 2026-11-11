@@ -45,6 +45,7 @@ env:
   # The repositories Go and SwiftPM install from; the Go module path is the Go one's.
   GO_REPOSITORY: ${{ vars.GO_REPOSITORY || 'scadra/passbolt-sdk-go' }}
   SWIFT_REPOSITORY: ${{ vars.SWIFT_REPOSITORY || 'scadra/passbolt-sdk-swift' }}
+  PHP_REPOSITORY: ${{ vars.PHP_REPOSITORY || 'scadra/passbolt-sdk-php' }}
 
 jobs:
   version:
@@ -1109,3 +1110,32 @@ jobs:
           git commit -m "PassboltSDK ${VERSION}, from ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
           git tag "${VERSION}"
           git push origin main "${VERSION}"
+
+  # Packagist serves a Git repository with composer.json at its root: each release commits the
+  # package, native libraries included, to PHP_REPOSITORY and tags it; Packagist follows its tags.
+  publish-php:
+    name: Publish PHP package
+    needs: [version, release-check]
+    if: vars.PUBLISH_PHP == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-php
+          path: dist
+      - name: Commit and tag the package
+        env:
+          TOKEN: ${{ secrets.SDK_REPOSITORIES_TOKEN }}
+          VERSION: ${{ needs.version.outputs.sdk }}
+        run: |
+          git clone "https://x-access-token:${TOKEN}@github.com/${PHP_REPOSITORY}.git" package
+          find package -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          tar xzf "dist/passbolt-sdk-php-${VERSION}.tar.gz" -C package --strip-components=1
+          cd package
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B main
+          git add -A
+          git commit -m "passbolt-sdk-php v${VERSION}, from ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
+          git tag "v${VERSION}"
+          git push origin main "v${VERSION}"
