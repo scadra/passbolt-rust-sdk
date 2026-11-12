@@ -144,6 +144,10 @@ Every call returns `PassboltError`. Its variants are `Transport`, `Auth`, `Crypt
 `ApiError` with the HTTP `status`), `Json`, `NotFound`, `Config`, `InvalidArgument` and `Other`.
 The enum is `#[non_exhaustive]`: end a `match` with a wildcard.
 
+The message of an `ApiError` names the invalid fields of a 400, and `field_errors()` gives them as
+`(path, message)` pairs, such as `("secrets.0.data", "The message should be a valid OpenPGP
+message.")`.
+
 ## Modules
 
 | Module | Description |

@@ -138,6 +138,9 @@ characters of every set but emoji. `generate_passphrase` gives 9 lowercase words
 `passbolt.PassboltError` is the base of `TransportError`, `AuthError`, `CryptoError`, `ApiError`
 (with the HTTP `status`), `NotFoundError`, `ConfigError` and `InvalidArgumentError`.
 
+The message of an `ApiError` for a refused request (400) names each invalid field:
+`Could not validate folder data. name: The name should not be empty. (HTTP 400)`.
+
 ### Catch a crypto error and an API error
 
 ```python

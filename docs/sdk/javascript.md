@@ -229,7 +229,8 @@ secretEntropy(password); // in bits
 
 Every failure rejects the promise, or throws for the synchronous helpers, with an `Error` named
 `PassboltError`. Its `code` says what failed; an API error also has the HTTP `status` and the
-`validationErrors` of the server. `isPassboltError` narrows an unknown error to it.
+`validationErrors` of the server, and its message names each invalid field. `isPassboltError`
+narrows an unknown error to it.
 
 ### Handle a missing resource and an expired session
 
