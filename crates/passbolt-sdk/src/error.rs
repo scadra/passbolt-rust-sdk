@@ -86,7 +86,7 @@ pub enum CryptoError {
 
 /// Structured API error with optional validation details.
 #[derive(Debug, Error)]
-#[error("API error ({status}): {message}")]
+#[error("API error ({status}): {}", self.detailed_message())]
 pub struct ApiError {
     pub status: u16,
     pub message: String,
@@ -94,6 +94,22 @@ pub struct ApiError {
 }
 
 impl ApiError {
+    /// The server's message followed by each invalid field and why, so that the error says what
+    /// to fix: `Could not validate resource data. name: The name should not be empty.`
+    #[must_use]
+    pub fn detailed_message(&self) -> String {
+        let fields: Vec<String> = self
+            .field_errors()
+            .into_iter()
+            .map(|(path, message)| format!("{path}: {message}"))
+            .collect();
+        if fields.is_empty() {
+            self.message.clone()
+        } else {
+            format!("{} {}", self.message, fields.join(" "))
+        }
+    }
+
     /// The invalid fields of a validation error, as `(path, message)` pairs.
     ///
     /// Passbolt nests its validation body as field, then rule, then message, with
@@ -212,6 +228,23 @@ mod tests {
                     "The message should be a valid OpenPGP message.".to_owned()
                 ),
             ]
+        );
+    }
+
+    #[test]
+    fn test_a_validation_error_names_its_fields() {
+        let error: PassboltError = ApiError {
+            status: 400,
+            message: "Could not validate folder data.".into(),
+            validation_errors: Some(serde_json::json!({
+                "name": {"_empty": "The name should not be empty."},
+            })),
+        }
+        .into();
+
+        assert_eq!(
+            error.to_string(),
+            "API error (400): Could not validate folder data. name: The name should not be empty."
         );
     }
 
