@@ -12,7 +12,7 @@
 
 use std::fmt;
 
-use passbolt_sdk::error::{ApiError, PassboltError as SdkError};
+use passbolt_sdk::error::PassboltError as SdkError;
 
 /// FFI-safe error type exposed to all target languages.
 #[derive(Debug, uniffi::Error)]
@@ -54,11 +54,9 @@ impl From<SdkError> for PassboltError {
             SdkError::Crypto(crypto_error) => Self::Crypto {
                 reason: crypto_error.to_string(),
             },
-            SdkError::Api(ApiError {
-                status, message, ..
-            }) => Self::Api {
-                status,
-                reason: message,
+            SdkError::Api(api_error) => Self::Api {
+                status: api_error.status,
+                reason: api_error.detailed_message(),
             },
             SdkError::NotFound(message) => Self::NotFound { reason: message },
             SdkError::Config(message) => Self::Config { reason: message },
@@ -72,7 +70,7 @@ impl From<SdkError> for PassboltError {
 
 #[cfg(test)]
 mod tests {
-    use passbolt_sdk::error::{AuthError, CryptoError, TransportError};
+    use passbolt_sdk::error::{ApiError, AuthError, CryptoError, TransportError};
     use rstest::rstest;
 
     use super::*;
@@ -124,6 +122,28 @@ mod tests {
         assert_eq!(
             variant_and_reason(&ffi_error),
             (expected_variant, expected_reason)
+        );
+    }
+
+    #[test]
+    fn test_an_api_error_reason_names_the_invalid_fields() {
+        let error = SdkError::Api(ApiError {
+            status: 400,
+            message: "Could not validate resource data.".into(),
+            validation_errors: Some(serde_json::json!({
+                "name": {"_empty": "The name should not be empty."},
+            })),
+        });
+
+        let ffi_error = PassboltError::from(error);
+
+        assert!(
+            matches!(
+                &ffi_error,
+                PassboltError::Api { status: 400, reason }
+                    if reason == "Could not validate resource data. name: The name should not be empty."
+            ),
+            "{ffi_error}"
         );
     }
 
