@@ -24,7 +24,8 @@ pub struct SdkConfig {
     pub server_url: String,
     pub private_key_armored: String,
     pub passphrase: SecretString,
-    /// "interactive-totp" | "non-interactive-totp" | "none"
+    /// How a TOTP challenge is answered: read it with [`SdkConfig::mfa`], which rejects a mode
+    /// it does not know. See [`MfaMode`] for the accepted spellings.
     pub mfa_mode: String,
     pub mfa_totp_token: String,
     pub mfa_totp_offset: i64,
@@ -45,6 +46,18 @@ pub struct SdkConfig {
     /// The `OpenPGP` engine keys are read and messages written with.
     #[zeroize(skip)]
     pub openpgp: OpenPgp,
+}
+
+impl SdkConfig {
+    /// The MFA mode of `mfa_mode`.
+    ///
+    /// # Errors
+    ///
+    /// `Config` for a mode that is not one of [`MfaMode`]'s spellings, rather than answering no
+    /// MFA challenge and failing later at login with `MfaRequired`.
+    pub fn mfa(&self) -> Result<MfaMode, crate::PassboltError> {
+        self.mfa_mode.parse()
+    }
 }
 
 /// How a TOTP challenge at login is answered.
@@ -110,6 +123,30 @@ mod mfa_mode_tests {
             error.to_string(),
             "Configuration error: unknown MFA mode \"totp\": none, interactive-totp or noninteractive-totp"
         );
+    }
+
+    #[test]
+    fn test_the_config_reads_its_mode() {
+        let config = super::SdkConfig {
+            server_url: String::new(),
+            private_key_armored: String::new(),
+            passphrase: String::new().into(),
+            mfa_mode: "noninteractive-totp".into(),
+            mfa_totp_token: String::new(),
+            mfa_totp_offset: 0,
+            mfa_retrys: 3,
+            tls_skip_verify: false,
+            tls_client_cert: String::new(),
+            tls_client_private_key: String::new(),
+            proxy: String::new(),
+            server_public_key: String::new(),
+            metadata_key_fingerprint: String::new(),
+            server_verify_enc_token: String::new(),
+            server_verify_token: String::new(),
+            openpgp: crate::OpenPgp::default(),
+        };
+
+        assert_eq!(config.mfa().unwrap(), MfaMode::NonInteractiveTotp);
     }
 
     #[rstest]
