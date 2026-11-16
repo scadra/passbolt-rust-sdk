@@ -64,7 +64,7 @@ pub mod user;
 // ── Public re-exports ──────────────────────────────────────────────────────────
 
 pub use client::{FolderQuery, GroupQuery, PassboltSdk, ResourceQuery, UserQuery};
-pub use config::SdkConfig;
+pub use config::{MfaMode, SdkConfig};
 pub use crypto::OpenPgp;
 pub use duration::{format_go_duration, parse_go_duration};
 pub use error::{ApiError, AuthError, CryptoError, PassboltError, TransportError};

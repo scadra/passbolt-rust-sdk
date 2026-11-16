@@ -46,3 +46,77 @@ pub struct SdkConfig {
     #[zeroize(skip)]
     pub openpgp: OpenPgp,
 }
+
+/// How a TOTP challenge at login is answered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MfaMode {
+    /// No answer: an account with MFA fails with `MfaRequired`. Written `none`, or left empty.
+    None,
+    /// The user types the codes. Written `interactive-totp`.
+    InteractiveTotp,
+    /// Codes generated from `mfa_totp_token`. Written `noninteractive-totp`, as go-passbolt-cli
+    /// does, or `non-interactive-totp`.
+    NonInteractiveTotp,
+}
+
+impl MfaMode {
+    /// The spelling go-passbolt-cli writes in its configuration.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::InteractiveTotp => "interactive-totp",
+            Self::NonInteractiveTotp => "noninteractive-totp",
+        }
+    }
+}
+
+impl std::str::FromStr for MfaMode {
+    type Err = crate::PassboltError;
+
+    fn from_str(mode: &str) -> Result<Self, Self::Err> {
+        match mode {
+            "" | "none" => Ok(Self::None),
+            "interactive-totp" => Ok(Self::InteractiveTotp),
+            "noninteractive-totp" | "non-interactive-totp" => Ok(Self::NonInteractiveTotp),
+            other => Err(crate::PassboltError::Config(format!(
+                "unknown MFA mode {other:?}: none, interactive-totp or noninteractive-totp"
+            ))),
+        }
+    }
+}
+
+#[cfg(test)]
+mod mfa_mode_tests {
+    use rstest::rstest;
+
+    use super::MfaMode;
+
+    #[rstest]
+    #[case::empty("", MfaMode::None)]
+    #[case::none("none", MfaMode::None)]
+    #[case::interactive("interactive-totp", MfaMode::InteractiveTotp)]
+    #[case::go_spelling("noninteractive-totp", MfaMode::NonInteractiveTotp)]
+    #[case::former_spelling("non-interactive-totp", MfaMode::NonInteractiveTotp)]
+    fn test_reads_each_spelling(#[case] spelling: &str, #[case] expected: MfaMode) {
+        assert_eq!(spelling.parse::<MfaMode>().unwrap(), expected);
+    }
+
+    #[test]
+    fn test_an_unknown_mode_is_an_error() {
+        let error = "totp".parse::<MfaMode>().unwrap_err();
+
+        assert_eq!(
+            error.to_string(),
+            "Configuration error: unknown MFA mode \"totp\": none, interactive-totp or noninteractive-totp"
+        );
+    }
+
+    #[rstest]
+    #[case(MfaMode::None)]
+    #[case(MfaMode::InteractiveTotp)]
+    #[case(MfaMode::NonInteractiveTotp)]
+    fn test_as_str_reads_back(#[case] mode: MfaMode) {
+        assert_eq!(mode.as_str().parse::<MfaMode>().unwrap(), mode);
+    }
+}
