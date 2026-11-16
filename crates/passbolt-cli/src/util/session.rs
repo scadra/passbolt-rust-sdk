@@ -11,7 +11,7 @@
 // @since         0.1.0
 
 use anyhow::{Context, Result};
-use passbolt_sdk::{AuthError, PassboltError};
+use passbolt_sdk::{AuthError, MfaMode, PassboltError};
 
 use crate::config::Config;
 use crate::util::mfa::{TerminalMfaProvider, INTERACTIVE_ATTEMPTS};
@@ -41,26 +41,31 @@ pub fn http_client(config: &Config) -> Result<passbolt_sdk::NativeHttpClient> {
 
 /// Log in. The MFA modes are go-passbolt-cli's: `interactive-totp` asks for 3 codes,
 /// `noninteractive-totp` generates up to `mfa_retrys` codes (at most 3: the server disables
-/// the account after 4 wrong codes), and any other mode answers no MFA challenge.
+/// the account after 4 wrong codes), and any other mode answers no MFA challenge, after a
+/// warning.
 pub async fn get_client(config: &Config) -> Result<Client> {
     let sdk_config = config.to_sdk_config()?;
     let http = http_client(config)?;
 
-    let interactive = sdk_config.mfa_mode == "interactive-totp";
-    let (mfa_provider, max_attempts): (Option<Box<dyn passbolt_sdk::MfaProvider>>, u32) =
-        match sdk_config.mfa_mode.as_str() {
-            "interactive-totp" => (Some(Box::new(TerminalMfaProvider)), INTERACTIVE_ATTEMPTS),
-            // `non-interactive-totp` is this CLI's former spelling.
-            "noninteractive-totp" | "non-interactive-totp" => (
-                Some(Box::new(passbolt_sdk::mfa::TotpProvider::new(
-                    &sdk_config.mfa_totp_token,
-                    sdk_config.mfa_totp_offset,
-                    config.mfa_retry_delay()?,
-                )?)),
-                sdk_config.mfa_retrys.max(1),
-            ),
-            _ => (None, 1),
-        };
+    // An unknown mode answers no MFA challenge, as in go-passbolt-cli, but says so first.
+    let mode = sdk_config.mfa().unwrap_or_else(|error| {
+        eprintln!("warning: {error}; no MFA challenge will be answered");
+        MfaMode::None
+    });
+    let interactive = mode == MfaMode::InteractiveTotp;
+    let (mfa_provider, max_attempts): (Option<Box<dyn passbolt_sdk::MfaProvider>>, u32) = match mode
+    {
+        MfaMode::InteractiveTotp => (Some(Box::new(TerminalMfaProvider)), INTERACTIVE_ATTEMPTS),
+        MfaMode::NonInteractiveTotp => (
+            Some(Box::new(passbolt_sdk::mfa::TotpProvider::new(
+                &sdk_config.mfa_totp_token,
+                sdk_config.mfa_totp_offset,
+                config.mfa_retry_delay()?,
+            )?)),
+            sdk_config.mfa_retrys.max(1),
+        ),
+        MfaMode::None => (None, 1),
+    };
 
     passbolt_sdk::PassboltSdk::login(http, &sdk_config, mfa_provider, max_attempts)
         .await
