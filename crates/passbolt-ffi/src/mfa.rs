@@ -10,16 +10,16 @@
 // @link          https://www.passbolt.com Passbolt(tm)
 // @since         0.1.0
 
-use passbolt_sdk::config::SdkConfig;
+use passbolt_sdk::config::{MfaMode, SdkConfig};
 use passbolt_sdk::error::PassboltError as SdkError;
 use passbolt_sdk::mfa::TotpProvider;
 
-pub const NON_INTERACTIVE_TOTP: &str = "non-interactive-totp";
+pub const NON_INTERACTIVE_TOTP: &str = MfaMode::NonInteractiveTotp.as_str();
 
-/// The TOTP provider of the `non-interactive-totp` mode, `None` for any other mode. A retry
-/// waits for the next TOTP window: the same code is never sent twice.
+/// The TOTP provider of the non-interactive TOTP mode, `None` for no MFA. A retry waits for the
+/// next TOTP window: the same code is never sent twice. The bindings have no interactive mode.
 pub fn totp_provider(config: &SdkConfig) -> Result<Option<TotpProvider>, SdkError> {
-    if config.mfa_mode != NON_INTERACTIVE_TOTP {
+    if config.mfa()? != MfaMode::NonInteractiveTotp {
         return Ok(None);
     }
     TotpProvider::new(
