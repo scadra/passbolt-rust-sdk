@@ -281,7 +281,8 @@ an account without MFA.
 Error: logging in: MFA required
 ```
 
-The account has MFA, and `mfa_mode` is `none` (or a mode not known). Set
+The account has MFA, and `mfa_mode` is `none`, or a mode not known: the CLI then printed
+`warning: Configuration error: unknown MFA mode` before logging in. Set
 `--mfa-mode interactive-totp` or `noninteractive-totp`. See
 [authentication](authentication.md#mfa).
 

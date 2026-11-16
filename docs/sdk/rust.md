@@ -94,7 +94,7 @@ The fields of `SdkConfig` beyond the credentials:
 
 | Field | Description |
 |---|---|
-| `mfa_mode` | `"interactive-totp"`, `"non-interactive-totp"` or `"none"`. |
+| `mfa_mode` | `"interactive-totp"`, `"noninteractive-totp"` (also spelt `"non-interactive-totp"`) or `"none"`. `config.mfa()` reads it as an `MfaMode`, and fails for any other value. |
 | `mfa_totp_token`, `mfa_totp_offset`, `mfa_retrys` | The TOTP secret, its time offset and the number of retries. |
 | `tls_skip_verify`, `tls_client_cert`, `tls_client_private_key`, `proxy` | TLS and proxy settings. |
 | `server_public_key`, `metadata_key_fingerprint` | The keys pinned with `auth::fetch_server_key`; empty for none. |

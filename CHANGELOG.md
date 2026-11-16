@@ -4,6 +4,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- `MfaMode` and `SdkConfig::mfa()`: the MFA mode read from its spellings, an unknown one being
+  a `Config` error
 - Post-quantum OpenPGP ([RFC 9980](https://www.rfc-editor.org/rfc/rfc9980)), `pqc` feature: rPGP
   reads and writes ML-KEM and ML-DSA keys, v4 subkeys and v6 keys. `OpenPgp::rpgp_post_quantum()`
   writes messages for the ML-KEM subkey of each recipient that has one; by default, messages
@@ -37,6 +39,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   blocking client. The Android AAR now depends on kotlinx-coroutines
 
 ### Changed
+- CLI: an unknown `mfa_mode` still answers no MFA challenge, as in go-passbolt-cli, but prints a
+  warning with the accepted modes first
 - `Rpgp` is a struct with a mode: `Rpgp::default()` is the engine as it was
 - The rPGP engine unlocks a private key once per passphrase, until its last handle is dropped,
   instead of running its S2K again for each decryption and signature: about 600 times faster
