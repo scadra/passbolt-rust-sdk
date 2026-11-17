@@ -298,9 +298,10 @@ class AsyncClient(AsyncPassboltClient):
     async def login(  # type: ignore[override]
         cls,
         server_url: str,
-        private_key_armored: Union[str, bytes],
-        passphrase: str,
+        private_key_armored: Union[str, bytes, None] = None,
+        passphrase: Optional[str] = None,
         *,
+        private_key_file: Union[str, os.PathLike[str], None] = None,
         server_public_key: Optional[str] = None,
         metadata_key_fingerprint: Optional[str] = None,
         mfa_totp_token: Optional[str] = None,
@@ -322,7 +323,10 @@ class AsyncClient(AsyncPassboltClient):
             client_key_pem=client_key_pem,
         )
         client = await AsyncPassboltClient.login_with_config(
-            server_url, _armored_key(private_key_armored, None), passphrase, options
+            server_url,
+            _armored_key(private_key_armored, private_key_file),
+            _required_passphrase(passphrase),
+            options,
         )
         # The generated constructor makes an AsyncPassboltClient, whatever the class.
         client.__class__ = cls
