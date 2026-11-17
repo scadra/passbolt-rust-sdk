@@ -4,6 +4,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Python: `Client.login` and `AsyncClient.login` take `private_key_file`, the path of the key,
+  and the armored key as `bytes` too
 - Post-quantum OpenPGP ([RFC 9980](https://www.rfc-editor.org/rfc/rfc9980)), `pqc` feature: rPGP
   reads and writes ML-KEM and ML-DSA keys, v4 subkeys and v6 keys. `OpenPgp::rpgp_post_quantum()`
   writes messages for the ML-KEM subkey of each recipient that has one; by default, messages

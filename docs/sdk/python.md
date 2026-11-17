@@ -28,15 +28,17 @@ import os
 
 import passbolt
 
-with open("private.asc") as key_file:
-    private_key = key_file.read()
-
 with passbolt.Client.login(
-    "https://passbolt.example.com", private_key, os.environ["PASSBOLT_PASSPHRASE"]
+    "https://passbolt.example.com",
+    private_key_file="private.asc",
+    passphrase=os.environ["PASSBOLT_PASSPHRASE"],
 ) as client:
     for view in client.list_resource_views("github"):
         print(view.id, view.name, view.username)
 ```
+
+The key is either the path of its file, `private_key_file`, or its armored text, the second
+argument, as `str` or `bytes`: `Client.login(url, private_key, passphrase)`.
 
 The `with` block logs out at the end; without it, call `client.logout()`. A failed logout raises
 its `PassboltError`, unless the block is already leaving on an exception.
