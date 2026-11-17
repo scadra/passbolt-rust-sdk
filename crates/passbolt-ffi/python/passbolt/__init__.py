@@ -18,7 +18,7 @@ context managers and Python names for its errors.
 from __future__ import annotations
 
 from enum import IntEnum
-from typing import Optional, cast
+from typing import Optional, Union, cast
 
 from ._ffi.passbolt_ffi import (
     AsyncPassboltClient,
@@ -194,6 +194,13 @@ class PermissionType(IntEnum):
     REVOKE = -1
 
 
+def _armored_key(private_key_armored: Union[str, bytes]) -> str:
+    """The armored private key as text: read from a file in binary mode, it comes as bytes."""
+    if isinstance(private_key_armored, bytes):
+        return private_key_armored.decode("utf-8")
+    return private_key_armored
+
+
 class Client(PassboltClient):
     """A logged-in session. Use it as a context manager to log out at the end::
 
@@ -207,7 +214,7 @@ class Client(PassboltClient):
     def login(  # type: ignore[override]
         cls,
         server_url: str,
-        private_key_armored: str,
+        private_key_armored: Union[str, bytes],
         passphrase: str,
         *,
         server_public_key: Optional[str] = None,
@@ -235,7 +242,9 @@ class Client(PassboltClient):
             client_certificate_pem=client_certificate_pem,
             client_key_pem=client_key_pem,
         )
-        client = cls.login_with_config(server_url, private_key_armored, passphrase, options)
+        client = cls.login_with_config(
+            server_url, _armored_key(private_key_armored), passphrase, options
+        )
         return cast(Client, client)
 
     def __enter__(self) -> Client:
@@ -265,7 +274,7 @@ class AsyncClient(AsyncPassboltClient):
     async def login(  # type: ignore[override]
         cls,
         server_url: str,
-        private_key_armored: str,
+        private_key_armored: Union[str, bytes],
         passphrase: str,
         *,
         server_public_key: Optional[str] = None,
@@ -289,7 +298,7 @@ class AsyncClient(AsyncPassboltClient):
             client_key_pem=client_key_pem,
         )
         client = await AsyncPassboltClient.login_with_config(
-            server_url, private_key_armored, passphrase, options
+            server_url, _armored_key(private_key_armored), passphrase, options
         )
         # The generated constructor makes an AsyncPassboltClient, whatever the class.
         client.__class__ = cls
