@@ -17,6 +17,7 @@ context managers and Python names for its errors.
 
 from __future__ import annotations
 
+import os
 from enum import IntEnum
 from typing import Optional, Union, cast
 
@@ -194,11 +195,29 @@ class PermissionType(IntEnum):
     REVOKE = -1
 
 
-def _armored_key(private_key_armored: Union[str, bytes]) -> str:
-    """The armored private key as text: read from a file in binary mode, it comes as bytes."""
+def _armored_key(
+    private_key_armored: Union[str, bytes, None],
+    private_key_file: Union[str, os.PathLike[str], None],
+) -> str:
+    """The armored private key as text, given as is (bytes when read in binary mode) or as the
+    path of the file that holds it."""
+    if (private_key_armored is None) == (private_key_file is None):
+        raise TypeError(
+            "login() takes the private key once: private_key_armored, or private_key_file"
+        )
+    if private_key_file is not None:
+        with open(private_key_file, encoding="utf-8") as key_file:
+            return key_file.read()
     if isinstance(private_key_armored, bytes):
         return private_key_armored.decode("utf-8")
-    return private_key_armored
+    return cast(str, private_key_armored)
+
+
+def _required_passphrase(passphrase: Optional[str]) -> str:
+    """The passphrase, which login needs even though the key may come by keyword."""
+    if passphrase is None:
+        raise TypeError("login() missing the passphrase of the private key")
+    return passphrase
 
 
 class Client(PassboltClient):
@@ -214,9 +233,10 @@ class Client(PassboltClient):
     def login(  # type: ignore[override]
         cls,
         server_url: str,
-        private_key_armored: Union[str, bytes],
-        passphrase: str,
+        private_key_armored: Union[str, bytes, None] = None,
+        passphrase: Optional[str] = None,
         *,
+        private_key_file: Union[str, os.PathLike[str], None] = None,
         server_public_key: Optional[str] = None,
         metadata_key_fingerprint: Optional[str] = None,
         mfa_totp_token: Optional[str] = None,
@@ -226,7 +246,8 @@ class Client(PassboltClient):
         client_certificate_pem: Optional[str] = None,
         client_key_pem: Optional[str] = None,
     ) -> Client:
-        """Log in with GPGAuth.
+        """Log in with GPGAuth, with the armored private key or ``private_key_file``, the path
+        of the file that holds it.
 
         ``server_public_key`` and ``metadata_key_fingerprint`` pin the keys saved earlier;
         ``mfa_totp_token`` is the base32 TOTP secret of an account with TOTP;
@@ -243,7 +264,10 @@ class Client(PassboltClient):
             client_key_pem=client_key_pem,
         )
         client = cls.login_with_config(
-            server_url, _armored_key(private_key_armored), passphrase, options
+            server_url,
+            _armored_key(private_key_armored, private_key_file),
+            _required_passphrase(passphrase),
+            options,
         )
         return cast(Client, client)
 
@@ -298,7 +322,7 @@ class AsyncClient(AsyncPassboltClient):
             client_key_pem=client_key_pem,
         )
         client = await AsyncPassboltClient.login_with_config(
-            server_url, _armored_key(private_key_armored), passphrase, options
+            server_url, _armored_key(private_key_armored, None), passphrase, options
         )
         # The generated constructor makes an AsyncPassboltClient, whatever the class.
         client.__class__ = cls
