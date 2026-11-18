@@ -157,6 +157,10 @@ except passbolt.PassboltError as error:
 The requests run on the SDK's own threads: the event loop goes on meanwhile, and
 `asyncio.gather` runs several at once. `async with` logs out at the end, as `with` does.
 
+`AsyncClient.login(...)` is both awaitable and an async context manager:
+`client = await AsyncClient.login(...)` gives the client, `async with AsyncClient.login(...) as
+client:` logs in and out around the block, with or without `await` before `AsyncClient`.
+
 ### Run two requests at once
 
 ```python
@@ -166,7 +170,7 @@ import passbolt
 
 
 async def names(private_key: str, passphrase: str) -> list[str]:
-    async with await passbolt.AsyncClient.login(
+    async with passbolt.AsyncClient.login(
         "https://passbolt.example.com", private_key, passphrase
     ) as client:
         views, folders = await asyncio.gather(

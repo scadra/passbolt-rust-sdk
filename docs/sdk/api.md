@@ -2111,7 +2111,7 @@ import passbolt
 
 
 async def main(private_key: str, passphrase: str) -> None:
-    async with await passbolt.AsyncClient.login(
+    async with passbolt.AsyncClient.login(
         "https://passbolt.example.com", private_key, passphrase
     ) as client:
         views, folders = await asyncio.gather(
