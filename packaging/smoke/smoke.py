@@ -39,6 +39,16 @@ async def refused_login() -> passbolt.PassboltError:
     raise SystemExit("expected a crypto error")
 
 
+async def refused_login_in_async_with() -> None:
+    # The login opened by async with, without await, reaches the SDK all the same.
+    try:
+        async with passbolt.AsyncClient.login("https://127.0.0.1:9", "not a key", ""):
+            raise SystemExit("expected a crypto error, not a session")
+    except passbolt.CryptoError:
+        return
+    raise SystemExit("expected a crypto error")
+
+
 # The generator of the extension, without a session.
 password = passbolt.generate_password(passbolt.PasswordGeneratorSettings(length=24))
 assert len(password) == 24, password
@@ -52,6 +62,8 @@ print("ok: generator")
 
 # The awaited call runs on the SDK's runtime and raises with its fields, as the blocking one.
 print(f"ok: async {asyncio.run(refused_login())!r}")
+asyncio.run(refused_login_in_async_with())
+print("ok: async with, without await")
 
 # The OpenPGP engine of the native library encrypts and decrypts in this host: a test key of the
 # repository, CI checking the engine each package is built with.
