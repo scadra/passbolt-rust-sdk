@@ -306,6 +306,7 @@ jobs:
         run: |
           python -m pip install --no-index --find-links crates/passbolt-ffi/dist switch-case-passbolt-sdk
           python packaging/smoke/smoke.py
+          python packaging/python/no_compile_warnings.py
       - name: Check the examples of docs/sdk/python.md
         if: matrix.smoke && runner.os == 'Linux' && matrix.target == 'x86_64'
         run: python packaging/python/doc_examples.py docs/sdk/python.md
