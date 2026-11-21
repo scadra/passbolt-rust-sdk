@@ -46,6 +46,7 @@ module Passbolt
   NotFoundError = PassboltFfi::PassboltError::NotFound
   ConfigError = PassboltFfi::PassboltError::Config
   InvalidArgumentError = PassboltFfi::PassboltError::InvalidArgument
+  WrongPassphraseError = PassboltFfi::PassboltError::WrongPassphrase
 
   # The records, under Passbolt: Passbolt::ResourceView, Passbolt::NewResource, Passbolt::Folder…
   RECORDS = %i[

@@ -60,6 +60,7 @@ export type PassboltErrorCode =
   | "NETWORK"
   | "TIMEOUT"
   | "LOGIN_FAILED"
+  | "WRONG_PASSPHRASE"
   | "MFA_REQUIRED"
   | "MFA_FAILED"
   | "MFA_UNSUPPORTED"
