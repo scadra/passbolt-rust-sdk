@@ -70,6 +70,10 @@ pub enum CryptoError {
     #[error("PGP decryption failed: {0}")]
     Decrypt(String),
 
+    /// The passphrase does not unlock the private key.
+    #[error("The passphrase does not unlock the private key: {0}")]
+    WrongPassphrase(String),
+
     #[error("PGP encryption failed: {0}")]
     Encrypt(String),
 

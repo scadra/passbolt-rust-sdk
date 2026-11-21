@@ -69,3 +69,18 @@ func TestSignedTextComesBackWithLfLineEndings(t *testing.T) {
 		t.Fatalf("%+v %+v", encrypted, decrypted)
 	}
 }
+
+// Only a passphrase that does not unlock the key is flagged as wrong.
+func TestAWrongPassphraseIsFlagged(t *testing.T) {
+	erin := fixture(t, "keys/erin_private.asc")
+	armored := fixture(t, "messages/erin_seipd_v2.asc")
+
+	wrong := call(t, request{Op: "decrypt", Message: armored, Key: erin, Passphrase: "wrong"})
+	if wrong.Error == "" || !wrong.WrongPassphrase {
+		t.Fatalf("wrong passphrase: %+v", wrong)
+	}
+	notAMessage := call(t, request{Op: "decrypt", Message: "not a message", Key: erin, Passphrase: "erin-passphrase"})
+	if notAMessage.Error == "" || notAMessage.WrongPassphrase {
+		t.Fatalf("not a message: %+v", notAMessage)
+	}
+}

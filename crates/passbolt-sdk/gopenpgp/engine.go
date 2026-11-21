@@ -60,6 +60,8 @@ type response struct {
 	SessionKey  []byte `json:"session_key,omitempty"`
 	// Why the signatures of a decrypted message were refused.
 	VerifyError string `json:"verify_error,omitempty"`
+	// The passphrase given does not unlock the private key.
+	WrongPassphrase bool `json:"wrong_passphrase,omitempty"`
 }
 
 type unlockedKey struct {
@@ -92,7 +94,8 @@ func Call(input []byte) []byte {
 		res, err = run(&req)
 	}
 	if err != nil {
-		res = response{Error: err.Error()}
+		var refused passphraseError
+		res = response{Error: err.Error(), WrongPassphrase: errors.As(err, &refused)}
 	}
 	output, _ := json.Marshal(res)
 	return output
@@ -233,7 +236,7 @@ func unlock(armored, passphrase string) (*crypto.Key, error) {
 	}
 	if locked {
 		if key, err = key.Unlock([]byte(passphrase)); err != nil {
-			return nil, err
+			return nil, passphraseError{err}
 		}
 	}
 	// Unlocked out of the lock, which a passphrase derivation would hold for long.
@@ -289,6 +292,9 @@ func decrypt(message, armored, passphrase string, keepSessionKey bool) ([]byte, 
 	}
 	return content(result), result.SessionKey(), nil
 }
+
+// passphraseError tells that a passphrase does not unlock a private key.
+type passphraseError struct{ error }
 
 // signatureError tells why the signatures of a decrypted message were refused.
 type signatureError struct{ error }

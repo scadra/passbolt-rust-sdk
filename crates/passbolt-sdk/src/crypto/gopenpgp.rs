@@ -95,6 +95,7 @@ struct Response {
     #[serde(deserialize_with = "base64_bytes::deserialize_secret")]
     session_key: Zeroizing<Vec<u8>>,
     verify_error: String,
+    wrong_passphrase: bool,
 }
 
 /// The bytes of the response to `input`, copied out of Go.
@@ -118,10 +119,13 @@ fn call(request: &Request<'_>, error: fn(String) -> CryptoError) -> Result<Respo
         Zeroizing::new(serde_json::to_vec(request).map_err(|failure| error(failure.to_string()))?);
     let mut response: Response = serde_json::from_slice(&exchange(&input))
         .map_err(|failure| error(format!("gopenpgp: {failure}")))?;
-    if response.error.is_empty() {
+    let reason = std::mem::take(&mut response.error);
+    if reason.is_empty() {
         Ok(response)
+    } else if response.wrong_passphrase {
+        Err(CryptoError::WrongPassphrase(reason))
     } else {
-        Err(error(std::mem::take(&mut response.error)))
+        Err(error(reason))
     }
 }
 
