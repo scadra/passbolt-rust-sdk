@@ -12,19 +12,40 @@
 
 use std::fmt;
 
-use passbolt_sdk::error::PassboltError as SdkError;
+use passbolt_sdk::error::{AuthError, CryptoError, PassboltError as SdkError};
 
 /// FFI-safe error type exposed to all target languages.
 #[derive(Debug, uniffi::Error)]
 pub enum PassboltError {
-    Transport { reason: String },
-    Auth { reason: String },
-    Crypto { reason: String },
-    Api { status: u16, reason: String },
-    NotFound { reason: String },
-    Config { reason: String },
-    InvalidArgument { reason: String },
-    Other { reason: String },
+    Transport {
+        reason: String,
+    },
+    Auth {
+        reason: String,
+    },
+    Crypto {
+        reason: String,
+    },
+    Api {
+        status: u16,
+        reason: String,
+    },
+    NotFound {
+        reason: String,
+    },
+    Config {
+        reason: String,
+    },
+    InvalidArgument {
+        reason: String,
+    },
+    /// The passphrase does not unlock the private key: at login, or when a key is used.
+    WrongPassphrase {
+        reason: String,
+    },
+    Other {
+        reason: String,
+    },
 }
 
 impl fmt::Display for PassboltError {
@@ -37,6 +58,7 @@ impl fmt::Display for PassboltError {
             Self::NotFound { reason } => write!(f, "Not found: {reason}"),
             Self::Config { reason } => write!(f, "Config error: {reason}"),
             Self::InvalidArgument { reason } => write!(f, "Invalid argument: {reason}"),
+            Self::WrongPassphrase { reason } => write!(f, "Wrong passphrase: {reason}"),
             Self::Other { reason } => write!(f, "{reason}"),
         }
     }
@@ -47,6 +69,12 @@ impl From<SdkError> for PassboltError {
         match e {
             SdkError::Transport(transport_error) => Self::Transport {
                 reason: transport_error.to_string(),
+            },
+            SdkError::Auth(AuthError::WrongPassphrase) => Self::WrongPassphrase {
+                reason: AuthError::WrongPassphrase.to_string(),
+            },
+            SdkError::Crypto(error @ CryptoError::WrongPassphrase(_)) => Self::WrongPassphrase {
+                reason: error.to_string(),
             },
             SdkError::Auth(auth_error) => Self::Auth {
                 reason: auth_error.to_string(),
@@ -70,7 +98,7 @@ impl From<SdkError> for PassboltError {
 
 #[cfg(test)]
 mod tests {
-    use passbolt_sdk::error::{ApiError, AuthError, CryptoError, TransportError};
+    use passbolt_sdk::error::{ApiError, TransportError};
     use rstest::rstest;
 
     use super::*;
@@ -84,6 +112,7 @@ mod tests {
             PassboltError::NotFound { reason } => ("NotFound", reason),
             PassboltError::Config { reason } => ("Config", reason),
             PassboltError::InvalidArgument { reason } => ("InvalidArgument", reason),
+            PassboltError::WrongPassphrase { reason } => ("WrongPassphrase", reason),
             PassboltError::Other { reason } => ("Other", reason),
         }
     }
@@ -103,6 +132,16 @@ mod tests {
         CryptoError::Decrypt("bad packet".into()).into(),
         "Crypto",
         "PGP decryption failed: bad packet"
+    )]
+    #[case::wrong_passphrase_at_login(
+        AuthError::WrongPassphrase.into(),
+        "WrongPassphrase",
+        "Login failed: the passphrase does not unlock the private key"
+    )]
+    #[case::wrong_passphrase_of_a_key(
+        CryptoError::WrongPassphrase("unlock key: bad".into()).into(),
+        "WrongPassphrase",
+        "The passphrase does not unlock the private key: unlock key: bad"
     )]
     #[case::not_found(SdkError::NotFound("resource 42".into()), "NotFound", "resource 42")]
     #[case::config(SdkError::Config("no server".into()), "Config", "no server")]
