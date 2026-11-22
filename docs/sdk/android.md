@@ -149,7 +149,7 @@ val strength: Strength = secretStrength(password) // VERY_STRONG, as the extensi
 
 Every failing call throws a `PassboltException`, a sealed class: `PassboltException.Crypto`,
 `.Api` (with its HTTP `status`), `.Auth`, `.NotFound`, `.Transport`, `.Config`,
-`.InvalidArgument`, `.Other`. Each case has the explanation in `reason`; `message` reads
+`.InvalidArgument`, `.WrongPassphrase` (the passphrase does not unlock the private key), `.Other`. Each case has the explanation in `reason`; `message` reads
 `reason=…`.
 
 ### Catch a missing resource and an API error
