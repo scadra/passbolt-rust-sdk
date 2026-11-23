@@ -163,6 +163,50 @@ except passbolt.PassboltError as error:
     print("failed:", error)
 ```
 
+### Which error for which failure
+
+| Failure | Exception |
+|---|---|
+| The passphrase does not unlock the private key | `WrongPassphraseError` (not an `AuthError`) |
+| The server refuses the login: unknown key, MFA, identity of the server | `AuthError` |
+| An id that does not exist, or that the user cannot see | `NotFoundError` |
+| A request the server refuses (400, 403…) | `ApiError`, with its `status` |
+| The server cannot be reached, or does not answer in time | `TransportError` |
+| A key or a message that does not parse, a decryption that fails | `CryptoError` |
+| An argument the SDK refuses before any request | `InvalidArgumentError` |
+
+Catch them on `passbolt.`, after `import passbolt`: `except passbolt.NotFoundError`.
+
+### Exit with a status for each failure
+
+A script that reads a password, exits with status 2 on a wrong passphrase, 3 on a missing
+resource and 1 on any other failure:
+
+```python
+import os
+import sys
+
+import passbolt
+
+try:
+    with passbolt.Client.login(
+        os.environ["PASSBOLT_SERVER_URL"],
+        private_key_file=os.environ["PASSBOLT_PRIVATE_KEY_FILE"],
+        passphrase=os.environ["PASSBOLT_PASSPHRASE"],
+    ) as client:
+        view = client.get_resource_view(os.environ["PASSBOLT_RESOURCE_ID"])
+        print(view.password)
+except passbolt.WrongPassphraseError:
+    print("WRONG_PASSPHRASE", file=sys.stderr)
+    sys.exit(2)
+except passbolt.NotFoundError as error:
+    print(error, file=sys.stderr)
+    sys.exit(3)
+except passbolt.PassboltError as error:
+    print(error, file=sys.stderr)
+    sys.exit(1)
+```
+
 ## Async calls
 
 `passbolt.AsyncClient` has the methods of `Client` as coroutines, and the same login keywords.
