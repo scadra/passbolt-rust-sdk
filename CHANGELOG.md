@@ -12,6 +12,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - Python: `Client.login` and `AsyncClient.login` take `private_key_file`, the path of the key,
   and the armored key as `bytes` too
 - Python: `async with passbolt.AsyncClient.login(...)` works without `await`
+- Python docs: which exception for which failure, and a script that exits with a status for each
 - Java: `ResourceQuery`, `ResourceViewQuery` and `UserQuery` name the filters of the lists
 - `WrongPassphrase`: a passphrase that does not unlock the private key is told apart, on every
   OpenPGP engine: `AuthError::WrongPassphrase` at login and `CryptoError::WrongPassphrase` for a
