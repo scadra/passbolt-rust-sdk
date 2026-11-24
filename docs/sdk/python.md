@@ -94,8 +94,10 @@ print(view.password)
 ## Create and share resources
 
 `create_resource` takes a `passbolt.NewResource`, `update_resource` a `passbolt.ResourceChanges`.
-The fields you leave out keep their default. `passbolt.PermissionType` holds `READ`, `UPDATE`,
-`OWNER` and `REVOKE`.
+The fields you leave out keep their default. Leave `resource_type` out too: the type then
+follows the fields you give. A type the server does not have raises `InvalidArgumentError`,
+whose message lists the ones it has. `passbolt.PermissionType` holds `READ`, `UPDATE`, `OWNER`
+and `REVOKE`.
 
 ### Create, update, share and move a resource
 
