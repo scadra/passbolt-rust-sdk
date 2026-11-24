@@ -263,7 +263,13 @@ async fn move_metadata_to_the_shared_key<H: HttpClient>(
             resource.resource_type_id.as_deref() == Some(resource_type.id.as_str())
         })
         .cloned()
-        .ok_or_else(|| PassboltError::InvalidArgument("Unknown resource type".into()))?;
+        .ok_or_else(|| {
+            PassboltError::InvalidArgument(format!(
+                "Unknown resource type {} of the resource {}",
+                resource.resource_type_id.as_deref().unwrap_or("(none)"),
+                resource.id
+            ))
+        })?;
     let metadata = client
         .decrypt_resource_metadata(resource)
         .await?
