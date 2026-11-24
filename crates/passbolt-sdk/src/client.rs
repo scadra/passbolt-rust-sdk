@@ -1578,14 +1578,25 @@ impl<H: HttpClient> PassboltSdk<H> {
         ))
     }
 
-    /// The resource type named `slug`; an error if the server does not have it.
+    /// The resource type named `slug`; an error naming the slugs of the server if it does not
+    /// have it.
     pub async fn resource_type_by_slug(&self, slug: &str) -> Result<ResourceType, PassboltError> {
-        self.resource_types()
-            .await?
+        let types = self.resource_types().await?;
+        types
             .iter()
             .find(|resource_type| resource_type.slug == slug)
             .cloned()
-            .ok_or_else(|| PassboltError::InvalidArgument(format!("Unknown resource type: {slug}")))
+            .ok_or_else(|| {
+                let known: Vec<&str> = types
+                    .iter()
+                    .map(|resource_type| resource_type.slug.as_str())
+                    .collect();
+                PassboltError::InvalidArgument(format!(
+                    "Unknown resource type: {slug}. The server has {}; leave the type unset \
+                     for the default one",
+                    known.join(", ")
+                ))
+            })
     }
 
     pub async fn get_resource_type_id_by_slug(
