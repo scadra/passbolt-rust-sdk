@@ -53,6 +53,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - The message of an API error ends with each invalid field and the server's reason, in Rust,
   in the `reason` of the bindings and in JavaScript:
   `Could not validate folder data. name: The name should not be empty.`
+- An unknown resource type names the slugs the server has, and, when a resource of an unknown
+  type is shared, its type id and the resource
 - CLI: an unknown `mfa_mode` still answers no MFA challenge, as in go-passbolt-cli, but prints a
   warning with the accepted modes first
 - `Rpgp` is a struct with a mode: `Rpgp::default()` is the engine as it was
