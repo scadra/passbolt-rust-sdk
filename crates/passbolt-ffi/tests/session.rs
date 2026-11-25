@@ -997,3 +997,28 @@ fn the_default_generator_of_the_password_policies_crosses_the_ffi() {
     assert_eq!(policies.passphrase_generator_settings.words, 6);
     assert!(!policies.external_dictionary_check);
 }
+
+#[test]
+fn the_views_are_filtered_as_the_resources() {
+    let passbolt = Passbolt::new();
+    passbolt.on("GET", "/resource-types.json", &resource_types());
+    passbolt.on("GET", "/resources.json", &serde_json::json!([]));
+    let client = passbolt.login();
+
+    client
+        .list_resource_views(None, false, true, false)
+        .unwrap();
+    client
+        .list_resource_views(None, false, false, true)
+        .unwrap();
+
+    let queries = passbolt.queries("GET", "/resources.json");
+    assert!(
+        queries[0].contains("filter%5Bis%2Dfavorite%5D=1"),
+        "{queries:?}"
+    );
+    assert!(
+        queries[1].contains("filter%5Bis%2Downed%2Dby%2Dme%5D=1"),
+        "{queries:?}"
+    );
+}
