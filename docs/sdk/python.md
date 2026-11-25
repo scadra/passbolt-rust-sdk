@@ -84,11 +84,27 @@ The calls return typed objects: `passbolt.ResourceView`, `passbolt.Resource`, `p
 others, custom fields and icon among them, are the JSON objects `metadata_json` and
 `secret_json`.
 
+`get_resource_view` decrypts the secret. `list_resource_views` decrypts it only with
+`with_secrets=True`: without it, `password` is `None`. A view has no favorite or owner field:
+filter the list with `favorites_only=True` or `owned_by_me=True`, which `list_resources` takes
+too. Each resource it returns passes the filter.
+
 ### Read a password
 
 ```python
 view = client.get_resource_view(resource_id)
 print(view.password)
+```
+
+### Read a password by name, and list your favorites
+
+```python
+for view in client.list_resource_views("Prod database", with_secrets=True):
+    if view.name == "Prod database":
+        print(view.password)
+
+for view in client.list_resource_views(favorites_only=True):
+    print(view.name)
 ```
 
 ## Create and share resources

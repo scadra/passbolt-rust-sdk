@@ -302,7 +302,7 @@ client.shareResource(resourceId, List.of(userId), List.of(), 7);
 ```java title="After"
 LoginOptions options = new LoginOptionsBuilder().serverPublicKey(serverPublicKey).build();
 PassboltClient client = PassboltClient.loginWithConfig(url, privateKey, passphrase, options);
-List<ResourceView> views = client.listResourceViews("github", false);
+List<ResourceView> views = new ResourceViewQuery().search("github").list(client);
 client.createResource(new NewResourceBuilder("GitHub").password("…").build());
 client.shareResource(resourceId, 7, List.of(userId), List.of());
 ```
