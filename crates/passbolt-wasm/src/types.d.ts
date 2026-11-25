@@ -113,8 +113,10 @@ export interface ResourceFilter {
 export interface ResourceViewFilter {
   /** Part of the decrypted name. */
   search?: string;
-  /** Decrypt the secrets too. */
+  /** Decrypt the secrets too: without it, `password` is null. */
   withSecrets?: boolean;
+  favoritesOnly?: boolean;
+  ownedByMe?: boolean;
 }
 
 /** `listFolders`. */
