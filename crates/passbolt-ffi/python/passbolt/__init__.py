@@ -209,8 +209,13 @@ def _armored_key(
         with open(private_key_file, encoding="utf-8") as key_file:
             return key_file.read()
     if isinstance(private_key_armored, bytes):
-        return private_key_armored.decode("utf-8")
-    return cast(str, private_key_armored)
+        private_key_armored = private_key_armored.decode("utf-8")
+    armored = cast(str, private_key_armored)
+    if "-----BEGIN PGP" not in armored and os.path.isfile(armored):
+        raise TypeError(
+            f"login() got the path {armored!r} as the armored key: pass private_key_file="
+        )
+    return armored
 
 
 def _required_passphrase(passphrase: Optional[str]) -> str:
