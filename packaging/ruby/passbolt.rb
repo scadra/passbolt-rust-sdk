@@ -49,12 +49,12 @@ module Passbolt
 
   # The records, under Passbolt: Passbolt::ResourceView, Passbolt::NewResource, Passbolt::Folder…
   RECORDS = %i[
-    Aro Comment DeleteBlockers Favorite Folder FolderQuery FolderTreeNode GpgKey Group
+    Aro Comment DeleteBlockers Favorite Folder FolderTreeNode GpgKey Group
     GroupDeleteDryRun GroupUser LoginOptions ManagedGroup MetadataKeysSettings
     MetadataTypesSettings NewResource OwnedItem PassphraseGeneratorSettings
     PasswordExpirySettings PasswordGeneratorSettings PasswordPolicies Permission Resource
-    ResourceChanges ResourceQuery ResourceType ResourceView Role Secret SecretData ServerKey Tag
-    TotpData User UserDeleteDryRun UserProfile UserQuery
+    ResourceChanges ResourceType ResourceView Role Secret SecretData ServerKey Tag
+    TotpData User UserDeleteDryRun UserProfile
   ].freeze
   RECORDS.each { |name| const_set(name, PassboltFfi.const_get(name)) }
 
