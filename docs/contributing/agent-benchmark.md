@@ -120,7 +120,7 @@ Each item names where the defect lives at `ac394b7`, its state, and the fix to m
 | 1 | [Positional booleans still documented in Java](#1-positional-booleans-still-documented-in-java) | Fixed in `9c0c394` for the UniFFI languages, in [#7](https://github.com/scadra/passbolt-rust-sdk/pull/7) for Java (`ResourceQuery`, `ResourceViewQuery`, `UserQuery`) |
 | 2 | [A missing resource is `Api(404)`, not `NotFound`](#2-a-missing-resource-is-api404-not-notfound) | Fixed in [#1](https://github.com/scadra/passbolt-rust-sdk/pull/1) |
 | 3 | [`AuthError::SessionExpired` is never built](#3-autherrorsessionexpired-is-never-built) | Open |
-| 4 | [Auth causes differ only by their text](#4-auth-causes-differ-only-by-their-text) | Fixed on WASM (`e9612f9`); open for UniFFI |
+| 4 | [Auth causes differ only by their text](#4-auth-causes-differ-only-by-their-text) | Fixed on WASM (`e9612f9`); a wrong passphrase is `WrongPassphrase` everywhere since [#10](https://github.com/scadra/passbolt-rust-sdk/pull/10); the other causes open for UniFFI |
 | 5 | [`Transport` loses the cause](#5-transport-loses-the-cause) | Open |
 | 6 | [`validation_errors` is dropped at the FFI boundary](#6-validation_errors-is-dropped-at-the-ffi-boundary) | Fixed in [#2](https://github.com/scadra/passbolt-rust-sdk/pull/2): the message names each invalid field |
 | 7 | [`mfa_mode` is a string with two spellings](#7-mfa_mode-is-a-string-with-two-spellings) | Partly fixed in [#4](https://github.com/scadra/passbolt-rust-sdk/pull/4): `MfaMode`, and a warning for an unknown mode; the secret is not carried by the mode yet |
@@ -131,8 +131,25 @@ Each item names where the defect lives at `ac394b7`, its state, and the fix to m
 Two more changes come from the names the agents invented in the `after` runs, not from a finding
 above: `Client.login(private_key_file=...)` and a key given as `bytes` ([#5](https://github.com/scadra/passbolt-rust-sdk/pull/5)), for the
 `private_key=`, `private_key_path=` and binary reads the agents wrote; and `async with
-AsyncClient.login(...)` without `await` ([#6](https://github.com/scadra/passbolt-rust-sdk/pull/6)). The version with every fix is `after-2` in
-`bench/agents/sdk/versions.json`: it is built and has its context, but it has not been run yet.
+AsyncClient.login(...)` without `await` ([#6](https://github.com/scadra/passbolt-rust-sdk/pull/6)). The version with these fixes is `after-2` in
+`bench/agents/sdk/versions.json`.
+
+The failures of the `after-2` runs led to a third series. Qwen2.5-Coder 3B, the model that
+gained most from `after`, did not gain from `after-2`, and its 19 failed runs fell into a few
+causes, by the error of their last attempt:
+
+| Cause in the `after-2` runs | Runs | Fix |
+|---|---|---|
+| `list_resource_views(favorites_only=True)` refused, then `view.favorite` or `view.permission_type` invented | 4 | `list_resource_views` takes `favorites_only` and `owned_by_me` ([#14](https://github.com/scadra/passbolt-rust-sdk/pull/14)) |
+| A view listed without `with_secrets`, whose `password` is `None`, printed | 2 | Documented, with an example that reads a password by name ([#14](https://github.com/scadra/passbolt-rust-sdk/pull/14)) |
+| No way to tell a wrong passphrase from another login failure | 2 | `WrongPassphraseError` ([#10](https://github.com/scadra/passbolt-rust-sdk/pull/10)) |
+| Python mistakes in the `except` blocks: `passbolt` or `sys` not imported | 6 | A table from failure to exception, and a whole script to copy ([#11](https://github.com/scadra/passbolt-rust-sdk/pull/11)) |
+| A resource type guessed (`link`, then `password`) | 2 | The error lists the server's types ([#12](https://github.com/scadra/passbolt-rust-sdk/pull/12)) |
+| A key path given as the armored key | 2 | A `TypeError` that names `private_key_file` ([#14](https://github.com/scadra/passbolt-rust-sdk/pull/14)) |
+| A folder the server refused (400) | 1 | None: the message already names the invalid fields when the server sends them |
+
+Every stderr also began with a `SyntaxWarning` of the generated bindings, sent back to the model
+at each attempt ([#9](https://github.com/scadra/passbolt-rust-sdk/pull/9)). The version with these fixes is `after-3`.
 
 ### 1. Positional booleans still documented in Java
 
