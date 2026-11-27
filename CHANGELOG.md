@@ -128,5 +128,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 - Sharing with a username, an email or a group name instead of an id is refused before the
   request, with what to pass; the server answered a 400 that named no field
+- `create_resource`: an unknown type, or one of a version the settings refuse, names only
+  the types the server can create; the list had the v5 types the settings refuse
 - Python: importing the package no longer prints a `SyntaxWarning` (an invalid escape in the
   generated docstring of `mask_char4`); CI compiles the installed package with warnings as errors

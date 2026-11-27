@@ -218,7 +218,7 @@ async fn creates_a_v4_type_when_asked() {
 #[rstest]
 #[case::read_only_type(NewResource { resource_type: Some("v5-password-string".into()), ..github() }, "read-only")]
 #[case::unknown_type(NewResource { resource_type: Some("v5-unknown".into()), ..github() }, "Unknown resource type: v5-unknown")]
-#[case::unknown_type_names_the_known_ones(NewResource { resource_type: Some("link".into()), ..github() }, "The server has password-string, password-and-description, ")]
+#[case::unknown_type_names_the_known_ones(NewResource { resource_type: Some("link".into()), ..github() }, "The server can create password-string, password-and-description, ")]
 #[case::field_of_another_type(NewResource { resource_type: Some("v5-totp-standalone".into()), password: None, totp: Some(totp()), ..github() }, "username is not allowed")]
 #[case::invalid_pin_code(NewResource { pin_code: Some("12ab".into()), ..NewResource { name: "Door".into(), ..NewResource::default() } }, "pin_code does not match")]
 #[case::two_uris_on_v4(NewResource { resource_type: Some("password-and-description".into()), uris: vec!["a".into(), "b".into()], ..github() }, "single URI")]
@@ -252,6 +252,35 @@ async fn refuses_v5_when_the_server_settings_forbid_it() {
     .await;
 
     assert!(error.contains("do not allow creating v5"), "{error}");
+    let creatable = error
+        .split("The server can create ")
+        .nth(1)
+        .unwrap_or_default();
+    assert!(creatable.contains("password-and-description"), "{error}");
+    assert!(!creatable.contains("v5-"), "only the v4 types: {error}");
+}
+
+#[tokio::test]
+async fn an_unknown_type_names_only_the_creatable_ones() {
+    let fake = v5_server(data::metadata_keys_settings());
+    let mut types_settings = data::metadata_types_settings();
+    types_settings["allow_creation_of_v5_resources"] = false.into();
+    fake.with_metadata_settings(types_settings, data::metadata_keys_settings());
+
+    let error = refused(
+        &fake,
+        &NewResource {
+            resource_type: Some("password".into()),
+            ..github()
+        },
+    )
+    .await;
+
+    assert!(
+        error.contains("Unknown resource type: password. The server can create password-string"),
+        "{error}"
+    );
+    assert!(!error.contains("v5-"), "{error}");
 }
 
 #[tokio::test]
