@@ -126,5 +126,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   and `rescue Passbolt::Error`; `require "passbolt_sdk"` still works
 
 ### Fixed
+- Sharing with a username, an email or a group name instead of an id is refused before the
+  request, with what to pass; the server answered a 400 that named no field
 - Python: importing the package no longer prints a `SyntaxWarning` (an invalid escape in the
   generated docstring of `mask_char4`); CI compiles the installed package with warnings as errors
