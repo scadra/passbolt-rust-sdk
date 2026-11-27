@@ -126,5 +126,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   and `rescue Passbolt::Error`; `require "passbolt_sdk"` still works
 
 ### Fixed
+- `create_resource`: an unknown type, or one of a version the settings refuse, names only
+  the types the server can create; the list had the v5 types the settings refuse
 - Python: importing the package no longer prints a `SyntaxWarning` (an invalid escape in the
   generated docstring of `mask_char4`); CI compiles the installed package with warnings as errors

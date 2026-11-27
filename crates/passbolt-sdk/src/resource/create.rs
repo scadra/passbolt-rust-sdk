@@ -19,7 +19,8 @@ use crate::http::HttpClient;
 use crate::resource::document::{self, invalid, SECRET_OBJECT_TYPE};
 use crate::resource::share;
 use crate::types::{
-    CreateResourcePayload, CustomField, Resource, ResourceType, SecretPayload, TotpData,
+    CreateResourcePayload, CustomField, MetadataTypesSettings, Resource, ResourceType,
+    SecretPayload, TotpData,
 };
 
 /// A resource to create. Fields the resource type does not have are refused.
@@ -56,6 +57,24 @@ pub struct NewResource {
     pub without_folder_permissions: bool,
 }
 
+/// The types the server lets a resource be created with, as a sentence: those of a version the
+/// settings allow, `v5-password-string` (read-only) left out.
+fn creatable_slugs(types: &[ResourceType], settings: &MetadataTypesSettings) -> String {
+    let slugs: Vec<&str> = types
+        .iter()
+        .filter(|resource_type| {
+            resource_type.slug != "v5-password-string"
+                && settings.allows_resource_creation(resource_type.is_v5())
+        })
+        .map(|resource_type| resource_type.slug.as_str())
+        .collect();
+    if slugs.is_empty() {
+        "The server settings allow creating none".into()
+    } else {
+        format!("The server can create {}", slugs.join(", "))
+    }
+}
+
 /// Create a resource, encrypting its secret for the user, and v5 metadata as the server settings
 /// require. Created in a folder, it then gets the folder's permissions, as the browser extension
 /// gives them.
@@ -76,16 +95,27 @@ pub async fn create_resource<H: HttpClient>(
             "v5-password-string is read-only: the server refuses to create it".into(),
         ));
     }
-    let resource_type = client.resource_type_by_slug(slug).await?;
+    let types = client.resource_types().await?;
+    let creatable = creatable_slugs(&types, &settings.types);
+    let Some(resource_type) = types
+        .iter()
+        .find(|resource_type| resource_type.slug == slug)
+    else {
+        return Err(PassboltError::InvalidArgument(format!(
+            "Unknown resource type: {slug}. {creatable}; leave the type unset for the default one"
+        )));
+    };
     if !settings
         .types
         .allows_resource_creation(resource_type.is_v5())
     {
         let version = if resource_type.is_v5() { "v5" } else { "v4" };
         return Err(PassboltError::InvalidArgument(format!(
-            "The server settings do not allow creating {version} resources"
+            "The server settings do not allow creating {version} resources. {creatable}, or \
+             leave the type unset for the default one"
         )));
     }
+    let resource_type = resource_type.clone();
 
     let documents = Documents::build(new_resource, &resource_type)?;
     let me = client.get_me().await?;
