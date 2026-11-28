@@ -215,7 +215,7 @@ try:
         view = client.get_resource_view(os.environ["PASSBOLT_RESOURCE_ID"])
         print(view.password)
 except passbolt.WrongPassphraseError:
-    print("WRONG_PASSPHRASE", file=sys.stderr)
+    print("The passphrase does not unlock the private key", file=sys.stderr)
     sys.exit(2)
 except passbolt.NotFoundError as error:
     print(error, file=sys.stderr)
