@@ -214,6 +214,17 @@ def _armored_key(
     return armored
 
 
+def _checked_flag(name: str, value: object) -> bool:
+    """``value`` if it is a bool; a TypeError naming the option otherwise, where the generated
+    code would fail with a bare ``struct.error``."""
+    if not isinstance(value, bool):
+        raise TypeError(
+            f"login() takes {name} as a bool, not the {type(value).__name__} {value!r}: "
+            f"compare an environment variable, as os.environ[...] == \"1\""
+        )
+    return value
+
+
 def _required_passphrase(passphrase: Optional[str]) -> str:
     """The passphrase, which login needs even though the key may come by keyword."""
     if passphrase is None:
@@ -255,7 +266,7 @@ class Client(PassboltClient):
         ``timeout_seconds`` is 60 by default, 0 waits forever.
         """
         options = LoginOptions(
-            tls_skip_verify=tls_skip_verify,
+            tls_skip_verify=_checked_flag("tls_skip_verify", tls_skip_verify),
             proxy=proxy,
             mfa_totp_token=mfa_totp_token,
             server_public_key=server_public_key,
@@ -294,6 +305,16 @@ class _AsyncLogin(Awaitable["AsyncClient"]):
 
     def __await__(self) -> Generator[Any, None, AsyncClient]:
         return self._login.__await__()
+
+    def __enter__(self) -> None:
+        self._login.close()  # type: ignore[attr-defined]
+        raise TypeError(
+            "AsyncClient.login() is opened with async with, in a coroutine; "
+            "Client.login() is the one opened with with"
+        )
+
+    def __exit__(self, *exc_info: object) -> None:
+        pass
 
     async def __aenter__(self) -> AsyncClient:
         self._client = await self._login
@@ -335,7 +356,7 @@ class AsyncClient(AsyncPassboltClient):
         """Log in with GPGAuth; the options are those of ``Client.login``. Await it for the
         client, or open it with ``async with`` to log out at the end, ``await`` or not."""
         options = LoginOptions(
-            tls_skip_verify=tls_skip_verify,
+            tls_skip_verify=_checked_flag("tls_skip_verify", tls_skip_verify),
             proxy=proxy,
             mfa_totp_token=mfa_totp_token,
             server_public_key=server_public_key,
@@ -367,3 +388,22 @@ class AsyncClient(AsyncPassboltClient):
         except PassboltError:
             if exc_type is None:
                 raise
+
+
+_SECRET_FIELDS = frozenset(
+    {"password", "secret", "totp", "pin_code", "note", "custom_fields", "uris"}
+)
+
+
+def _resource_getattr(resource: Resource, name: str) -> Any:
+    """Name the call that gives a secret, for a field ``Resource`` does not have."""
+    hint = ""
+    if name in _SECRET_FIELDS:
+        hint = (
+            ": a Resource holds no decrypted secret, "
+            "client.get_resource_view(resource.id) gives it"
+        )
+    raise AttributeError(f"'Resource' object has no attribute {name!r}{hint}")
+
+
+Resource.__getattr__ = _resource_getattr  # type: ignore[attr-defined]
