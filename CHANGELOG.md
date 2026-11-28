@@ -126,5 +126,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   and `rescue Passbolt::Error`; `require "passbolt_sdk"` still works
 
 ### Fixed
+- Python: `tls_skip_verify` given as a string raises a `TypeError` naming it, not a bare
+  `struct.error`; `AsyncClient.login()` opened with `with` says to use `async with`; reading
+  `password` (or another secret) on a `Resource` names `get_resource_view`
 - Python: importing the package no longer prints a `SyntaxWarning` (an invalid escape in the
   generated docstring of `mask_char4`); CI compiles the installed package with warnings as errors

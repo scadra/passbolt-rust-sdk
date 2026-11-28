@@ -81,6 +81,7 @@ for wrong in (
     {},
     {"private_key_armored": "k", "private_key_file": "k"},
     {"private_key_armored": __file__},
+    {"private_key_armored": "k", "tls_skip_verify": "1"},
 ):
     try:
         passbolt.Client.login("https://127.0.0.1:9", passphrase="", **wrong)
@@ -89,6 +90,26 @@ for wrong in (
     else:
         raise SystemExit(f"expected a TypeError for {wrong}")
 print("ok: the private key as text, bytes or file")
+
+try:
+    with passbolt.AsyncClient.login("https://127.0.0.1:9", "k", ""):
+        pass
+except TypeError as error:
+    assert "async with" in str(error), error
+else:
+    raise SystemExit("expected a TypeError for AsyncClient.login() in with")
+try:
+    passbolt.Resource(
+        id="r", name="n", username=None, uri=None, description=None,
+        folder_parent_id=None, resource_type_id=None, created=None, modified=None,
+        created_by=None, modified_by=None, personal=None, favorite=None, secrets=[],
+        permissions=[], expired=None,
+    ).password
+except AttributeError as error:
+    assert "get_resource_view" in str(error), error
+else:
+    raise SystemExit("expected an AttributeError for Resource.password")
+print("ok: the errors of a wrong login or a Resource read as a view")
 
 # The OpenPGP engine of the native library encrypts and decrypts in this host: a test key of the
 # repository, CI checking the engine each package is built with.
