@@ -38,6 +38,7 @@ pub struct Resource {
     pub personal: Option<bool>,
     pub favorite: Option<Favorite>,
     pub secrets: Vec<Secret>,
+    /// Empty in the lists, which do not fetch them: `get_resource_permissions` gives them.
     pub permissions: Vec<Permission>,
     pub expired: Option<String>,
     /// v5 only: PGP-armored encrypted metadata.
