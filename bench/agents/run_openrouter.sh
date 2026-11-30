@@ -10,7 +10,7 @@ out="$PWD/results/openrouter-v1"
 mkdir -p "$out"
 for entry in ${MODELS:-google/gemma-3-4b-it:DeepInfra meta-llama/llama-3.2-3b-instruct:Parasail mistralai/ministral-3b-2512:Mistral}; do
   model="${entry%%:*}"; provider="${entry#*:}"; name="${model#*/}"
-  for v in ${VERSIONS:-before after after-2}; do
+  for v in ${VERSIONS:-before after after-2 after-3 after-4}; do
     uv --directory harness run python run.py --model "$model" --provider "$provider" --sdk "$v" \
       --tasks all --reps 3 --max-attempts 3 --temperature 0.6 --num-ctx 20480 --max-tokens 2048 \
       --base-url https://openrouter.ai/api/v1 --llm-timeout 300 \
