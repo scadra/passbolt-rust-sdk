@@ -62,6 +62,25 @@
    "python.md: error table, a whole script exiting with a status per failure, list_resource_views with_secrets and filters, leave resource_type out"
   ]
  },
+ "after-4": {
+  "commit": "142b568",
+  "subject": "Merge branch 'docs/list-permissions' (2026-11-29), master after the fixes of the third run",
+  "justification": "after-3 (c19fb9e) plus the pull requests the after-3 failures of the four models led to: sharing refuses a username where an id is expected (ten failures got a bare 400), an unknown or refused resource type names only the creatable ones, the Python error script prints a sentence instead of the WRONG_PASSPHRASE token, three Python mistakes raise errors that name them (tls_skip_verify as a string, AsyncClient.login() in a plain with, Resource.password), and the resources of a list documented as having no permissions. Everything else as in after-3.",
+  "import": "passbolt",
+  "docs": [
+   "docs/sdk/python.md",
+   "crates/passbolt-ffi/src/lib.rs (//! Quick start (Python))"
+  ],
+  "openpgp_engine": "openpgpjs, as after, after-2 and after-3 (built without --features gopenpgp)",
+  "api_changes_from_after_3": [
+   "share_resource and share_folder: a user or group id that is not a UUID raises InvalidArgumentError naming what sharing takes, before any request",
+   "create_resource: the error of an unknown type, or of a version the settings refuse, lists only the creatable types",
+   "login(): tls_skip_verify must be a bool (TypeError otherwise)",
+   "AsyncClient.login() used in a plain with raises a TypeError pointing to async with",
+   "Resource: reading password, secret, totp, pin_code, note, custom_fields or uris raises an AttributeError naming get_resource_view",
+   "python.md: the error script prints a sentence on a wrong passphrase; the resources of list_resources have an empty permissions list"
+  ]
+ },
  "build": {
   "recipe": "sdk/scripts/build.sh <v>: from crates/passbolt-ffi, `uvx maturin build --release --locked` (maturin>=1.8,<2, bindings = uniffi from pyproject.toml), CARGO_PROFILE_RELEASE_STRIP=false (as .github/workflows/sdk.yml: maturin reads the UniFFI metadata), CARGO_BUILD_JOBS=8, CARGO_TARGET_DIR=sdk/<v>/target; then `uv venv` + `uv pip install` of the wheel. Not in a manylinux container (local build), so wheel tags are manylinux_2_34/2_35 of this host.",
   "python": "3.13.18 (uv-managed interpreter chosen by `uv venv --python python3`)",
