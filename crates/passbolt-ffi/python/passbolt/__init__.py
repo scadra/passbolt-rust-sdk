@@ -214,15 +214,23 @@ def _armored_key(
     return armored
 
 
+_TRUE = frozenset({"1", "true", "yes", "on"})
+_FALSE = frozenset({"", "0", "false", "no", "off"})
+
+
 def _checked_flag(name: str, value: object) -> bool:
-    """``value`` if it is a bool; a TypeError naming the option otherwise, where the generated
-    code would fail with a bare ``struct.error``."""
-    if not isinstance(value, bool):
-        raise TypeError(
-            f"login() takes {name} as a bool, not the {type(value).__name__} {value!r}: "
-            f"compare an environment variable, as os.environ[...] == \"1\""
-        )
-    return value
+    """``value`` as a bool: a bool, 0 or 1, or the text of an environment variable (``"1"``,
+    ``"true"``, ``"yes"``, ``"on"``, or ``"0"``, ``"false"``, ``"no"``, ``"off"``, empty), case
+    ignored. Anything else raises a TypeError naming the option."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str) and value.strip().lower() in _TRUE | _FALSE:
+        return value.strip().lower() in _TRUE
+    raise TypeError(
+        f"login() takes {name} as a bool, not the {type(value).__name__} {value!r}"
+    )
 
 
 def _required_passphrase(passphrase: Optional[str]) -> str:
