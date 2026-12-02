@@ -53,7 +53,7 @@ its `PassboltError`, unless the block is already leaving on an exception.
 | `metadata_key_fingerprint` | `str` | The pinned fingerprint of the shared metadata key. |
 | `mfa_totp_token` | `str` | The base32 TOTP secret, for an account with TOTP. |
 | `timeout_seconds` | `int` | Seconds a request may take. Default: 60; `0` waits forever. |
-| `tls_skip_verify` | `bool` | Skip the certificate check. Default: `False`. |
+| `tls_skip_verify` | `bool` | Skip the certificate check; `"1"`, `"true"`, `"0"`, `"false"` read as bools. Default: `False`. |
 | `proxy` | `str` | The proxy URL. |
 | `client_certificate_pem`, `client_key_pem` | `str` | The PEM certificate and key, for mTLS. |
 

@@ -4,6 +4,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Python: `login(tls_skip_verify=...)` takes 0, 1 and the text of an environment variable
+  (`"1"`, `"true"`, `"0"`, `"false"`, ...) as well as a bool
 - `ApiError::field_errors()`: the invalid fields of a 400 as `(path, message)` pairs
 - CI checks the examples of `docs/sdk/python.md` (names and signatures, against the wheel) and
   of `android.md`, `swift.md` and `ruby.md` (methods and named arguments, against the bindings)
