@@ -5,7 +5,7 @@ sidebar_position: 4
 
 # OpenPGP engines
 
-Choose the OpenPGP implementation the SDK runs on.
+Choose the OpenPGP implementation the SDK runs on, knowing where each one builds.
 
 Every engine writes and reads messages as the browser extension does:
 
@@ -41,6 +41,30 @@ by Proton.
 
 GopenPGP runs the Go runtime inside the host process. Do not call the SDK in a process forked
 after its first use (Python `multiprocessing` with the `fork` start method): use `spawn`.
+
+## Build for each architecture
+
+✅ built and shipped · 🟡 builds, not shipped or not in CI · ❌ does not build
+
+| Target | GopenPGP | OpenPGP.js | Sequoia | rPGP |
+|---|---|---|---|---|
+| Linux glibc, x86_64 and aarch64 | ✅ | ✅ | 🟡 CI tests x86_64 only | ✅ |
+| Linux musl (static CLI) | ❌ Go runtime crashes at start | ✅ | 🟡 needs a musl Nettle and GMP | ✅ |
+| macOS, x86_64 and arm64 | ✅ | ✅ | 🟡 needs Nettle and GMP from Homebrew | ✅ |
+| Windows, MinGW | ✅ | ✅ | 🟡 needs a MinGW Nettle and GMP | ✅ |
+| Windows, MSVC | ❌ MSVC does not link the Go archive | ✅ | 🟡 | ✅ |
+| iOS | ✅ | ✅ needs libclang (bindgen) | 🟡 needs Nettle and GMP for iOS | ✅ |
+| Android | ❌ Go builds no C archive for it | ✅ needs libclang (bindgen) | 🟡 needs Nettle and GMP for the NDK | ✅ |
+| WebAssembly | ❌ | ✅ the OpenPGP.js of the page, else the bundled one | ❌ | ✅ |
+
+What each engine needs at build time, besides Rust:
+
+| Engine | Toolchain | Extra crates in the tree |
+|---|---|---|
+| rPGP | None | 0 (the base tree: 238 crates with `native`) |
+| OpenPGP.js | A C compiler for QuickJS; libclang on Android and iOS | +8 |
+| Sequoia | Nettle (≥ 3.10) and GMP headers (`nettle-dev`), libclang, a C compiler | +20 |
+| GopenPGP | Go (`GO`, else `go`) and cgo, MinGW on Windows | +0, and 5 Go modules (`go.mod`), built into a 16 MB static archive |
 
 ## Choose the engine
 
