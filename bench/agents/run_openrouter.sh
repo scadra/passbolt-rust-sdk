@@ -17,7 +17,7 @@ mkdir -p "$out"
 for entry in ${MODELS:-google/gemma-3-4b-it:DeepInfra meta-llama/llama-3.2-3b-instruct:Parasail mistralai/ministral-3b-2512:Mistral}; do
   model="${entry%%:*}"; rest="${entry#*:}"; provider="${rest%%:*}"; name="${model#*/}"
   reasoning=default; [ "$rest" != "$provider" ] && reasoning="${rest#*:}"
-  for v in ${VERSIONS:-before after after-2 after-3 after-4 after-5}; do
+  for v in ${VERSIONS:-before after after-2 after-3 after-4 after-5 after-6}; do
     uv --directory harness run python run.py --model "$model" --provider "$provider" --sdk "$v" \
       --tasks all --task-set "${TASK_SET:-core}" --reps 3 --max-attempts 3 --temperature 0.6 --num-ctx 20480 --max-tokens "${MAX_TOKENS:-2048}" \
       --reasoning "$reasoning" \

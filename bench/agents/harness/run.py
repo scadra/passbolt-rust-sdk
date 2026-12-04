@@ -644,7 +644,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True)
-    parser.add_argument("--sdk", required=True, choices=["before", "after", "after-2", "after-3", "after-4", "after-5"])
+    parser.add_argument("--sdk", required=True, choices=["before", "after", "after-2", "after-3", "after-4", "after-5", "after-6"])
     parser.add_argument("--tasks", default="all", help="'all' or comma separated ids")
     parser.add_argument("--task-set", choices=sorted(TASK_FILES), default="core",
                         help="core: tasks/tasks.yaml; hard: tasks/hard.yaml")
