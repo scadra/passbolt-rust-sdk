@@ -4,6 +4,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- `skills/passbolt-sdk/SKILL.md`: an agent skill for every language, with the principles to
+  follow (look names up, read the error, verify the work) and how Passbolt data works
 - Python docs: "Mistakes to avoid", the wrong then the right form of the calls agents got
   wrong in the benchmark (usernames as ids, a secret read on a `Resource`, a list filtered
   twice, the client out of its block, `tls_skip_verify` as text)

@@ -104,6 +104,7 @@ The documentation is in [`docs/`](docs/README.md), also published as a site on
   [.NET](docs/sdk/dotnet.md), [Go](docs/sdk/go.md), [Ruby](docs/sdk/ruby.md), [Swift](docs/sdk/swift.md),
   [API reference](docs/sdk/api.md), [upgrading](docs/sdk/upgrading.md)
 - [Guides](docs/guides/README.md): CI, scripting, `exec`, rotation, backups, migration, sharing
+- [Agent skill](skills/passbolt-sdk/SKILL.md): what a coding agent needs to know before it calls the SDK
 - [Security](docs/security/README.md)
 - [Development](docs/contributing/development.md), [architecture](docs/contributing/architecture.md),
   [bindings and CI](docs/contributing/bindings-and-ci.md), [publishing](docs/contributing/publishing.md),
