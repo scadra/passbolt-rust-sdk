@@ -151,5 +151,5 @@ the clipboard of the terminal you type in, through its escape sequence (OSC 52).
 
 - [Commands](commands/README.md): the same actions from the command line.
 - [Generate](commands/generate.md): the password policies.
-- [Security](../security/README.md#the-terminal-ui): how the UI handles secrets.
+- [Security](../security/secrets.md#the-terminal-ui): how the UI handles secrets.
 - [Troubleshooting](troubleshooting.md#clipboard-in-the-terminal-ui): a copy that does nothing.
