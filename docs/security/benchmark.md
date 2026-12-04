@@ -268,3 +268,4 @@ and starting the QuickJS runtime of OpenPGP.js.
 ## Related
 
 - [OpenPGP engines](openpgp-engines.md): what each engine builds on and guarantees.
+- [Post-quantum cryptography](post-quantum.md): what the post-quantum keys will change.

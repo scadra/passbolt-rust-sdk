@@ -19,6 +19,7 @@ The words used here (metadata key, session key, pinning…) are explained in
 | [Network and server trust](server-trust.md) | TLS, pinning the server's keys, login checks, MFA |
 | [OpenPGP engines](openpgp-engines.md) | The engines the SDK runs on, and the engine of each package |
 | [Benchmark](benchmark.md) | How fast each engine runs the operations of the SDK |
+| [Post-quantum cryptography](post-quantum.md) | What each engine and the server support, and what is missing |
 | [Tests and CI](testing.md) | Interop with OpenPGP.js, engine tests, secret scanning |
 
 ## Threat model
@@ -57,6 +58,8 @@ The client trusts:
 - The rPGP engine relies on the `rsa` crate, open to the Marvin timing attack on RSA decryption
   ([RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071)). The default engines do
   not use it.
+- No engine of the SDK reads or writes post-quantum keys yet: see
+  [Post-quantum cryptography](post-quantum.md).
 - The public keys of the users a secret is shared with are taken from the server, not pinned.
 - The server key proof is not bound to the TLS connection: an attacker who breaks TLS can relay
   it.
