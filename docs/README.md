@@ -13,7 +13,7 @@ passbolt-rust is a command-line client and an SDK written in Rust. It uses pure 
 ([rustls](https://github.com/rustls/rustls)), with no OpenSSL, and the OpenPGP libraries of Proton:
 [GopenPGP](https://github.com/ProtonMail/gopenpgp) natively and
 [OpenPGP.js](https://github.com/openpgpjs/openpgpjs) in JavaScript. See
-[OpenPGP engines](security/README.md#openpgp-engines).
+[OpenPGP engines](security/openpgp-engines.md).
 
 ## What is included
 
