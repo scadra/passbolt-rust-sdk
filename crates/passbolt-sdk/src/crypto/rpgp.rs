@@ -11,8 +11,11 @@
 // @since         0.1.0
 
 //! The rpgp engine, in Rust.
+//!
+//! A private key is unlocked once per passphrase, until its last handle is dropped: the S2K of
+//! a key costs tens of milliseconds.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use pgp::composed::{
     ArmorOptions, DecryptionOptions, Deserializable, DummyReader, Edata, Encryption, Message,
@@ -23,12 +26,65 @@ use pgp::crypto::hash::HashAlgorithm;
 use pgp::crypto::sym::SymmetricKeyAlgorithm;
 use pgp::packet::{DataMode, Features, ProtectedDataConfig, SymEncryptedProtectedDataConfig};
 use pgp::types::{DecryptionKey, EskType, KeyDetails, KeyVersion, Password, PkeskVersion};
+use sha2::{Digest, Sha256};
 
 use super::{key_of, ready, CryptoFuture, Engine, KeyHandle, SessionKey};
 use crate::error::CryptoError;
 
 /// The rpgp engine, the default one.
 pub struct Rpgp;
+
+/// The passphrase given with a key [`PrivateKey::unlock`] gave: rpgp ignores it.
+const UNLOCKED: &str = "";
+
+/// A private key, and its secrets once unlocked.
+struct PrivateKey {
+    key: SignedSecretKey,
+    unlocked: Mutex<Option<Unlocked>>,
+}
+
+/// A private key without its passphrase, and the digest of the passphrase that unlocked it.
+struct Unlocked {
+    passphrase: [u8; 32],
+    key: Arc<SignedSecretKey>,
+}
+
+impl PrivateKey {
+    /// The key, unlocked with `passphrase`; refused when it does not unlock it.
+    fn unlock(&self, passphrase: &str) -> Result<Arc<SignedSecretKey>, String> {
+        let digest: [u8; 32] = Sha256::digest(passphrase.as_bytes()).into();
+        let held = self
+            .unlocked
+            .lock()
+            .map_err(|_| "the unlocked key is unusable".to_owned())?
+            .as_ref()
+            .filter(|held| held.passphrase == digest)
+            .map(|held| Arc::clone(&held.key));
+        if let Some(key) = held {
+            return Ok(key);
+        }
+        let password = Password::from(passphrase);
+        let mut key = self.key.clone();
+        key.primary_key
+            .remove_password(&password)
+            .map_err(|error| format!("unlock key: {error}"))?;
+        for subkey in &mut key.secret_subkeys {
+            subkey
+                .key
+                .remove_password(&password)
+                .map_err(|error| format!("unlock subkey: {error}"))?;
+        }
+        let key = Arc::new(key);
+        *self
+            .unlocked
+            .lock()
+            .map_err(|_| "the unlocked key is unusable".to_owned())? = Some(Unlocked {
+            passphrase: digest,
+            key: Arc::clone(&key),
+        });
+        Ok(key)
+    }
+}
 
 impl Engine for Rpgp {
     fn name(&self) -> &'static str {
@@ -38,6 +94,10 @@ impl Engine for Rpgp {
     fn parse_private_key(&self, armored: &str) -> Result<(KeyHandle, String), CryptoError> {
         let key = parse_private_key(armored)?;
         let fingerprint = hex::encode_upper(key.fingerprint().as_bytes());
+        let key = PrivateKey {
+            key,
+            unlocked: Mutex::new(None),
+        };
         Ok((Arc::new(key), fingerprint))
     }
 
@@ -53,7 +113,11 @@ impl Engine for Rpgp {
         private_key: &'a KeyHandle,
         passphrase: &'a str,
     ) -> CryptoFuture<'a, Vec<u8>> {
-        ready(key_of(private_key).and_then(|key| decrypt_message(armored_message, key, passphrase)))
+        let decrypted = || {
+            let key = unlock_for_decryption(private_key, passphrase)?;
+            decrypt_message(armored_message, &key, UNLOCKED)
+        };
+        ready(decrypted())
     }
 
     fn decrypt_keeping_session_key<'a>(
@@ -62,11 +126,11 @@ impl Engine for Rpgp {
         private_key: &'a KeyHandle,
         passphrase: &'a str,
     ) -> CryptoFuture<'a, (Vec<u8>, SessionKey)> {
-        ready(
-            key_of(private_key).and_then(|key| {
-                decrypt_message_keeping_session_key(armored_message, key, passphrase)
-            }),
-        )
+        let decrypted = || {
+            let key = unlock_for_decryption(private_key, passphrase)?;
+            decrypt_message_keeping_session_key(armored_message, &key, UNLOCKED)
+        };
+        ready(decrypted())
     }
 
     fn decrypt_with_session_key<'a>(
@@ -92,19 +156,35 @@ impl Engine for Rpgp {
         recipients: &'a [&'a KeyHandle],
     ) -> CryptoFuture<'a, String> {
         let signed = || {
-            let signers = signers
+            let unlocked = signers
                 .iter()
                 .map(|(key, passphrase)| {
-                    Ok(SigningKey {
-                        key: key_of(key)?,
-                        passphrase,
-                    })
+                    key_of::<PrivateKey>(key)?
+                        .unlock(passphrase)
+                        .map_err(CryptoError::Encrypt)
                 })
                 .collect::<Result<Vec<_>, CryptoError>>()?;
+            let signers: Vec<SigningKey<'_>> = unlocked
+                .iter()
+                .map(|key| SigningKey {
+                    key,
+                    passphrase: UNLOCKED,
+                })
+                .collect();
             sign_and_encrypt(plaintext, &signers, &public_keys(recipients)?)
         };
         ready(signed())
     }
+}
+
+/// The private key of `handle`, unlocked with `passphrase` to decrypt.
+fn unlock_for_decryption(
+    handle: &KeyHandle,
+    passphrase: &str,
+) -> Result<Arc<SignedSecretKey>, CryptoError> {
+    key_of::<PrivateKey>(handle)?
+        .unlock(passphrase)
+        .map_err(CryptoError::Decrypt)
 }
 
 fn public_keys<'a>(handles: &[&'a KeyHandle]) -> Result<Vec<&'a SignedPublicKey>, CryptoError> {

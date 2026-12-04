@@ -23,6 +23,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   blocking client. The Android AAR now depends on kotlinx-coroutines
 
 ### Changed
+- The rPGP engine unlocks a private key once per passphrase, until its last handle is dropped,
+  instead of running its S2K again for each decryption and signature: about 600 times faster
+  with the test keys
 - OpenPGP engines: the default engine is GopenPGP when the `gopenpgp` feature is built, else
   OpenPGP.js (`openpgpjs`, now a default feature), else rPGP. The released CLI binaries and the
   Python, Java, .NET, Ruby and Swift packages are built with GopenPGP; the Go module,
