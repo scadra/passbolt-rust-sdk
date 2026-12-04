@@ -5,7 +5,8 @@ sidebar_position: 4
 
 # OpenPGP engines
 
-Choose the OpenPGP implementation the SDK runs on, knowing where each one builds.
+Choose the OpenPGP implementation the SDK runs on, knowing where each one builds and what it
+costs to maintain.
 
 Every engine writes and reads messages as the browser extension does:
 
@@ -65,6 +66,33 @@ What each engine needs at build time, besides Rust:
 | OpenPGP.js | A C compiler for QuickJS; libclang on Android and iOS | +8 |
 | Sequoia | Nettle (≥ 3.10) and GMP headers (`nettle-dev`), libclang, a C compiler | +20 |
 | GopenPGP | Go (`GO`, else `go`) and cgo, MinGW on Windows | +0, and 5 Go modules (`go.mod`), built into a 16 MB static archive |
+
+## Maintenance toil
+
+What keeping each engine up to date costs the project:
+
+- **GopenPGP**
+  - Every release job installs Go; Windows builds use MinGW only.
+  - Two runtimes and two garbage collectors in one process, with the `fork` caveat above.
+  - Two packages (Go module, Android) and the static CLI need a second engine anyway.
+  - Upgrades go through `crates/passbolt-sdk/gopenpgp/go.mod` and the cgo glue, a C API the
+    project maintains.
+- **OpenPGP.js**
+  - The unmodified `openpgp.min.js` is vendored. An upgrade replaces the files and their SHA-256
+    in `crates/passbolt-sdk/vendor/openpgpjs/README.md`.
+  - The project maintains the WebCrypto that OpenPGP.js runs on in QuickJS (digests, AES-GCM,
+    CBC, CTR, HKDF, in Rust). A new OpenPGP.js that calls more WebCrypto needs more of it.
+  - The version must follow the browser extension, which the interop tests pin.
+- **Sequoia**
+  - Needs system C libraries on every build machine, and a Nettle and GMP per cross target.
+    That is why no package ships it.
+  - LGPL-2.0-or-later.
+  - Post-quantum needs another backend: OpenSSL ≥ 3.5 (which the project otherwise avoids) or
+    the RustCrypto backend, which Sequoia marks experimental and not constant time.
+- **rPGP**
+  - One Cargo dependency: `cargo update`, no toolchain.
+  - Releases before 1.0 break the API often (0.14 to 0.21 in two years).
+  - Its post-quantum crates (`ml-kem`, `ml-dsa`, `slh-dsa`) are pre-1.0 too.
 
 ## Choose the engine
 
