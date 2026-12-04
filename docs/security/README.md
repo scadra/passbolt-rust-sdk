@@ -1,6 +1,6 @@
 ---
 title: Security
-sidebar_position: 7
+sidebar_position: 1
 ---
 
 # Security
@@ -9,7 +9,7 @@ Learn how the CLI and the SDK keep your secrets, what they trust, and where thei
 stops.
 
 The words used here (metadata key, session key, pinning…) are explained in
-[Concepts](concepts.md).
+[Concepts](../concepts.md).
 
 ## Threat model
 
@@ -49,8 +49,8 @@ The config file is `~/.config/passbolt/config.toml` on Linux, or the file you gi
   restricts it to `0600` again.
 - On other systems, its permissions are left as they are.
 
-[`configure`](cli/configuration.md#saving-settings-configure) saves every setting in effect, and
-[`verify`](cli/authentication.md#pinning-the-server-verify) saves them with the pinned keys:
+[`configure`](../cli/configuration.md#saving-settings-configure) saves every setting in effect, and
+[`verify`](../cli/authentication.md#pinning-the-server-verify) saves them with the pinned keys:
 
 | Saved | Never saved |
 |---|---|
@@ -68,7 +68,7 @@ Run `configure --debug` to print what was saved, with the secrets masked (`*****
 
 ### Exports
 
-[`export keepass`](cli/commands/export-keepass.md) and [`export csv`](cli/commands/export-csv.md)
+[`export keepass`](../cli/commands/export-keepass.md) and [`export csv`](../cli/commands/export-csv.md)
 write to a temporary file in the same directory, created with mode `0600` on Unix, then rename it
 over the target.
 
@@ -94,12 +94,12 @@ saved to the server, encrypted for the user.
 
 Plain strings remain. A decrypted secret goes through ordinary `String`s and JSON values
 (`ResourceView.password`, `secret`, the decrypted metadata) on its way to the output; those are
-not zeroized. Once printed, or given to a child process by [`exec`](cli/commands/exec.md), it is
+not zeroized. Once printed, or given to a child process by [`exec`](../cli/commands/exec.md), it is
 out of the client's hands.
 
 ### The terminal UI
 
-The [terminal UI](cli/tui.md) holds the decrypted names, usernames and URIs of the list. A secret
+The [terminal UI](../cli/tui.md) holds the decrypted names, usernames and URIs of the list. A secret
 is decrypted only when it is copied or shown, kept in a zeroized buffer, and hidden when another
 resource is selected.
 
@@ -120,7 +120,7 @@ own copy.
 - **`--tls-skip-verify`** turns the certificate check off: for labs only. Pin the server key
   then.
 
-See [TLS and proxies](cli/tls.md).
+See [TLS and proxies](../cli/tls.md).
 
 ## Pin the server's keys
 
@@ -276,7 +276,7 @@ Do not open an issue: follow Passbolt's
 
 ## Related
 
-- [Concepts](concepts.md): keys, metadata keys, session keys and pinning.
-- [Authentication and MFA](cli/authentication.md): the login and `passbolt verify`.
-- [TLS and proxies](cli/tls.md): certificates, mTLS and proxies.
-- [Configuration](cli/configuration.md): every setting and where it is saved.
+- [Concepts](../concepts.md): keys, metadata keys, session keys and pinning.
+- [Authentication and MFA](../cli/authentication.md): the login and `passbolt verify`.
+- [TLS and proxies](../cli/tls.md): certificates, mTLS and proxies.
+- [Configuration](../cli/configuration.md): every setting and where it is saved.

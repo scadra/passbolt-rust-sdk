@@ -465,7 +465,7 @@ Use a terminal that accepts it, set `set -g set-clipboard on` in tmux, or show t
   (`passbolt --version`), the command, and the output of `--debug`.
 - Questions on Passbolt itself: the [community forum](https://community.passbolt.com).
 - Security issues: do not open an issue; follow the disclosure process in
-  [security](../security.md#reporting-a-vulnerability).
+  [security](../security/README.md#reporting-a-vulnerability).
 
 ## Related
 

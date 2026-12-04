@@ -1357,7 +1357,7 @@ print(passbolt.get_key_fingerprint(private_key))
 
 The name of the OpenPGP engine the native library runs: `gopenpgp` in the released packages,
 `openpgpjs` in the Go module. See
-[OpenPGP engines](../security.md#openpgp-engines). Does not fail.
+[OpenPGP engines](../security/README.md#openpgp-engines). Does not fail.
 
 No parameters.
 
