@@ -4,6 +4,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- `examples/engine_bench.rs`: the time of each OpenPGP operation on every engine built in
+  (`cargo run --release -p passbolt-sdk --example engine_bench --features gopenpgp,sequoia`)
+- Security docs in sections (`docs/security/`): secrets, network and server trust, OpenPGP
+  engines (builds per target, maintenance, security of each engine), benchmark, post-quantum
+  cryptography, tests
 - The Sequoia OpenPGP engine on Nettle (`sequoia` feature, `OpenPgp::sequoia()`)
 - FFI bindings: `openpgp_engine()`, the name of the OpenPGP engine of the native library
 - LICENSE (AGPL-3.0), SECURITY.md, CONTRIBUTING.md and GitHub issue / pull request templates
@@ -23,6 +28,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   blocking client. The Android AAR now depends on kotlinx-coroutines
 
 ### Changed
+- The rPGP engine unlocks a private key once per passphrase, until its last handle is dropped,
+  instead of running its S2K again for each decryption and signature: about 600 times faster
+  with the test keys
 - OpenPGP engines: the default engine is GopenPGP when the `gopenpgp` feature is built, else
   OpenPGP.js (`openpgpjs`, now a default feature), else rPGP. The released CLI binaries and the
   Python, Java, .NET, Ruby and Swift packages are built with GopenPGP; the Go module,

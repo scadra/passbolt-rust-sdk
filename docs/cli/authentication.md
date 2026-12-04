@@ -118,5 +118,5 @@ For accounts without MFA. Any other mode is read as `none`.
 
 - [Configuration](configuration.md): every setting and its variable.
 - [Troubleshooting](troubleshooting.md#mfa): MFA and server key errors.
-- [Security](../security.md): what pinning protects against.
+- [Security](../security/server-trust.md#pin-the-servers-keys): what pinning protects against.
 - [CI guide](../guides/ci.md): MFA in a pipeline.

@@ -238,7 +238,7 @@ strength, as the browser extension does. See [generate](cli/commands/generate.md
 
 ## Related
 
-- [Security](security.md): what the client trusts, pins and keeps on disk.
+- [Security](security/README.md): what the client trusts, pins and keeps on disk.
 - [Authentication and MFA](cli/authentication.md): the login, step by step.
 - [Resources](cli/commands/resources.md): create, read and share resources from the CLI.
 - [SDK overview](sdk/README.md): the same concepts from your application.

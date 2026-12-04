@@ -173,4 +173,4 @@ It then prints `Saved N session keys to server` on stderr.
 - [Authentication](authentication.md): `verify`, MFA.
 - [TLS and proxies](tls.md): certificates, mutual TLS, proxies.
 - [Troubleshooting](troubleshooting.md): settings that are missing or refused.
-- [Security](../security.md#the-config-file): what the config file holds.
+- [Security](../security/secrets.md#the-config-file): what the config file holds.

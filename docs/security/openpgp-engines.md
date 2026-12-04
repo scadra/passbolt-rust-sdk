@@ -1,0 +1,164 @@
+---
+title: OpenPGP engines
+sidebar_position: 4
+---
+
+# OpenPGP engines
+
+Choose the OpenPGP implementation the SDK runs on, knowing where each one builds, what it costs
+to maintain, and what it guarantees.
+
+Every engine writes and reads messages as the browser extension does:
+
+- Messages are written for the newest valid encryption subkey of each recipient (else its
+  primary key), and as SEIPD v2 only when every recipient asks for it.
+- Nothing is encrypted for a revoked or expired key.
+- Secrets are signed with the user's key; shared metadata with the metadata key too.
+
+## Compare the engines
+
+| | GopenPGP | OpenPGP.js | Sequoia | rPGP |
+|---|---|---|---|---|
+| Version | [3.5.2](https://github.com/ProtonMail/gopenpgp) (go-crypto 1.5.2) | 6.1.1 | [2.4](https://sequoia-pgp.org/) (`sequoia-openpgp` 2.4.2) | [0.21.0](https://github.com/rpgp/rpgp) (`pgp`) |
+| Language | Go, through cgo | JavaScript, in QuickJS | Rust, on Nettle and GMP (C) | Pure Rust |
+| Maintainer | Proton | Proton | Sequoia PGP project | rPGP project (Delta Chat) |
+| Feature | `gopenpgp` | `openpgpjs` (default) | `sequoia` | always built |
+| Role | The default when built: the library of go-passbolt | The library of the browser extension; the default without `gopenpgp`, and always in JavaScript | Alternative, opt-in | Fallback; reads key fingerprints in WebAssembly |
+| License | MIT (go-crypto: BSD-3-Clause) | LGPL-3.0-or-later | LGPL-2.0-or-later | MIT OR Apache-2.0 |
+| Speed ([benchmark](benchmark.md)) | Fastest | Slowest natively | Close to GopenPGP | Close to GopenPGP |
+| Post-quantum ([details](post-quantum.md)) | Yes, `profile.PQC()` | Not in 6.x | Not on Nettle | Yes, `pqc` feature |
+
+The default engines come from maintainers of trust: GopenPGP and OpenPGP.js are both maintained
+by Proton.
+
+## Check the engine of each package
+
+| Package | Engine |
+|---|---|
+| CLI binaries of the releases, Python wheels, Java, .NET, Ruby, Swift, on Windows too | GopenPGP |
+| Android AAR | OpenPGP.js: Go builds no C archive for Android |
+| Static Linux CLI binary (`x86_64-unknown-linux-musl`) | OpenPGP.js: under musl, the Go runtime crashes at start ([golang/go#13492](https://github.com/golang/go/issues/13492)) |
+| Go module | OpenPGP.js: a Go program cannot link a second Go runtime |
+| JavaScript / TypeScript (npm) | OpenPGP.js |
+| `cargo install` of the CLI, the `passbolt-sdk` crate | OpenPGP.js; GopenPGP with `--features gopenpgp` (needs Go) |
+
+GopenPGP runs the Go runtime inside the host process. Do not call the SDK in a process forked
+after its first use (Python `multiprocessing` with the `fork` start method): use `spawn`.
+
+## Build for each architecture
+
+✅ built and shipped · 🟡 builds, not shipped or not in CI · ❌ does not build
+
+| Target | GopenPGP | OpenPGP.js | Sequoia | rPGP |
+|---|---|---|---|---|
+| Linux glibc, x86_64 and aarch64 | ✅ | ✅ | 🟡 CI tests x86_64 only | ✅ |
+| Linux musl (static CLI) | ❌ Go runtime crashes at start | ✅ | 🟡 needs a musl Nettle and GMP | ✅ |
+| macOS, x86_64 and arm64 | ✅ | ✅ | 🟡 needs Nettle and GMP from Homebrew | ✅ |
+| Windows, MinGW | ✅ | ✅ | 🟡 needs a MinGW Nettle and GMP | ✅ |
+| Windows, MSVC | ❌ MSVC does not link the Go archive | ✅ | 🟡 | ✅ |
+| iOS | ✅ | ✅ needs libclang (bindgen) | 🟡 needs Nettle and GMP for iOS | ✅ |
+| Android | ❌ Go builds no C archive for it | ✅ needs libclang (bindgen) | 🟡 needs Nettle and GMP for the NDK | ✅ |
+| WebAssembly | ❌ | ✅ the OpenPGP.js of the page, else the bundled one | ❌ | ✅ |
+
+What each engine needs at build time, besides Rust:
+
+| Engine | Toolchain | Extra crates in the tree |
+|---|---|---|
+| rPGP | None | 0 (the base tree: 238 crates with `native`) |
+| OpenPGP.js | A C compiler for QuickJS; libclang on Android and iOS | +8 |
+| Sequoia | Nettle (≥ 3.10) and GMP headers (`nettle-dev`), libclang, a C compiler | +20 |
+| GopenPGP | Go (`GO`, else `go`) and cgo, MinGW on Windows | +0, and 5 Go modules (`go.mod`), built into a 16 MB static archive |
+
+## Maintenance toil
+
+What keeping each engine up to date costs the project:
+
+- **GopenPGP**
+  - Every release job installs Go; Windows builds use MinGW only.
+  - Two runtimes and two garbage collectors in one process, with the `fork` caveat above.
+  - Two packages (Go module, Android) and the static CLI need a second engine anyway.
+  - Upgrades go through `crates/passbolt-sdk/gopenpgp/go.mod` and the cgo glue, a C API the
+    project maintains.
+- **OpenPGP.js**
+  - The unmodified `openpgp.min.js` is vendored. An upgrade replaces the files and their SHA-256
+    in `crates/passbolt-sdk/vendor/openpgpjs/README.md`.
+  - The project maintains the WebCrypto that OpenPGP.js runs on in QuickJS (digests, AES-GCM,
+    CBC, CTR, HKDF, in Rust). A new OpenPGP.js that calls more WebCrypto needs more of it.
+  - The version must follow the browser extension, which the interop tests pin.
+- **Sequoia**
+  - Needs system C libraries on every build machine, and a Nettle and GMP per cross target.
+    That is why no package ships it.
+  - LGPL-2.0-or-later.
+  - Post-quantum needs another backend: OpenSSL ≥ 3.5 (which the project otherwise avoids) or
+    the RustCrypto backend, which Sequoia marks experimental and not constant time.
+- **rPGP**
+  - One Cargo dependency: `cargo update`, no toolchain.
+  - Releases before 1.0 break the API often (0.14 to 0.21 in two years).
+  - Its post-quantum crates (`ml-kem`, `ml-dsa`, `slh-dsa`) are pre-1.0 too.
+
+## Security of each engine
+
+| | GopenPGP | OpenPGP.js | Sequoia | rPGP |
+|---|---|---|---|---|
+| Memory safety | Go, cgo boundary | JavaScript in QuickJS, a C interpreter | Rust; Nettle and GMP in C | Rust |
+| RSA side channels | Go's `crypto/rsa`, constant time | JavaScript `BigInt`, not constant time | Nettle's side-channel silent RSA when the session key length is known in advance, else its variable-time decryption | `rsa` crate, open to the Marvin attack ([RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071)) |
+| Unlocked private key | Kept until the last handle is dropped | Kept until the last handle is dropped | Kept until the last handle is dropped, zeroized by Sequoia | Kept until the last handle is dropped, zeroized by rPGP |
+| Zeroizing secrets | Not reliable: Go's garbage collector moves memory | Not reliable: JavaScript memory | Yes, Sequoia's `Protected` memory | Yes, `zeroize` |
+| Public audits | Not found for GopenPGP 3 | Cure53, 2014 and 2018 (v3); none found for v6 | Not checked | Include Security, 2019; Radically Open Security, 2024 ([status](https://github.com/rpgp/rpgp/blob/main/docs/SECURITY_STATUS.md)) |
+| Used by | Proton Mail, go-passbolt | Proton Mail, the Passbolt browser extension | Sequoia's `sq`, several Linux distributions | Delta Chat |
+
+:::note
+Without a JIT, OpenPGP.js in QuickJS keeps the same code as the browser extension, but runs 4 to
+10 times slower than in a browser. Its RSA and curve arithmetic run on `BigInt`: no engine of
+JavaScript promises constant time.
+:::
+
+### Keys in memory
+
+Every engine unlocks a private key once per passphrase, and forgets it once its last handle is
+dropped. Unlocking runs the S2K of the key: about 50 ms with the iterated S2K of the test keys,
+paid at the first operation of a session instead of at each one.
+
+- **rPGP and Sequoia** keep the passphrase as a SHA-256 digest, to tell whether the next one
+  matches, and zeroize the unlocked secrets when they are dropped.
+- **GopenPGP and OpenPGP.js** keep the unlocked key in Go or JavaScript memory, which their
+  garbage collectors may copy before it is freed.
+
+## Choose the engine
+
+In Rust, enable the feature and set `SdkConfig.openpgp`:
+
+```toml title="Cargo.toml"
+passbolt-sdk = { version = "0.1", features = ["sequoia"] }
+```
+
+```rust
+let sdk_config = SdkConfig {
+    openpgp: OpenPgp::sequoia(), // or OpenPgp::gopenpgp(), OpenPgp::openpgpjs()?, OpenPgp::rpgp()
+    // …the other fields
+};
+```
+
+`OpenPgp::default()` is GopenPGP when the `gopenpgp` feature is built, else OpenPGP.js, else
+rPGP. The engine that reads the private key at login runs every operation of the session.
+
+In JavaScript, the `openpgp` option of `PassboltSession.login` takes the page's OpenPGP.js module
+(`import * as openpgp from "openpgp"`), for example the one of a browser extension. Without it,
+the SDK uses the OpenPGP.js it bundles. Either way, keys are read by rPGP, for their fingerprint;
+OpenPGP.js reads and writes the messages.
+
+### Where OpenPGP.js comes from
+
+`crates/passbolt-sdk/vendor/openpgpjs/README.md` gives the SHA-256 of the embedded files and how
+to check them against the npm registry.
+
+Natively, OpenPGP.js runs the unmodified `openpgp.min.js` in a
+[QuickJS](https://github.com/DelSkayn/rquickjs) runtime, with Rust digests, AES and HKDF as its
+WebCrypto, one operation at a time. GopenPGP runs operations in parallel.
+
+## Related
+
+- [Benchmark](benchmark.md): the speed of each engine.
+- [Post-quantum cryptography](post-quantum.md): what each engine supports.
+- [Dependencies](../contributing/dependencies.md): versions and licenses.
+- [Bindings and CI](../contributing/bindings-and-ci.md): how each package is built.
