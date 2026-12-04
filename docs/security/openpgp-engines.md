@@ -14,21 +14,19 @@ Every engine writes and reads messages as the browser extension does:
 - Nothing is encrypted for a revoked or expired key.
 - Secrets are signed with the user's key; shared metadata with the metadata key too.
 
-The default engines come from maintainers of trust: [GopenPGP](https://github.com/ProtonMail/gopenpgp)
-and [OpenPGP.js](https://github.com/openpgpjs/openpgpjs) are both maintained by Proton.
+## Compare the engines
 
-| Engine | Feature | What for | Where it runs |
-|---|---|---|---|
-| [GopenPGP](https://github.com/ProtonMail/gopenpgp) 3.5.2 | `gopenpgp` | The default when it is built: the library of go-passbolt, the fastest natively | Native only: built with Go (`GO`, else `go`) and cgo into a static archive, linked into the binary |
-| OpenPGP.js 6.1.1 | `openpgpjs` (default) | The library and version of the browser extension; the default without `gopenpgp`, and always in JavaScript | Native: the unmodified `openpgp.min.js` embedded in a [QuickJS](https://github.com/DelSkayn/rquickjs) runtime, with Rust digests, AES and HKDF as its WebCrypto. WebAssembly: the OpenPGP.js module of the page, else the unmodified `openpgp.min.mjs` the SDK bundles |
-| [Sequoia](https://sequoia-pgp.org/) 2.4 | `sequoia` | The Rust OpenPGP implementation of the Sequoia project, on [Nettle](https://www.lysator.liu.se/~nisse/nettle/) | Native only: needs Nettle and GMP (`nettle-dev`) and libclang to build |
-| [rPGP](https://github.com/rpgp/rpgp) | always built | Pure Rust; the default without `gopenpgp` and `openpgpjs`. It also reads the keys of the OpenPGP.js engine in WebAssembly, for their fingerprint | Native and WebAssembly |
+| | GopenPGP | OpenPGP.js | Sequoia | rPGP |
+|---|---|---|---|---|
+| Version | [3.5.2](https://github.com/ProtonMail/gopenpgp) (go-crypto 1.5.2) | 6.1.1 | [2.4](https://sequoia-pgp.org/) (`sequoia-openpgp` 2.4.2) | [0.21.0](https://github.com/rpgp/rpgp) (`pgp`) |
+| Language | Go, through cgo | JavaScript, in QuickJS | Rust, on Nettle and GMP (C) | Pure Rust |
+| Maintainer | Proton | Proton | Sequoia PGP project | rPGP project (Delta Chat) |
+| Feature | `gopenpgp` | `openpgpjs` (default) | `sequoia` | always built |
+| Role | The default when built: the library of go-passbolt | The library of the browser extension; the default without `gopenpgp`, and always in JavaScript | Alternative, opt-in | Fallback; reads key fingerprints in WebAssembly |
+| License | MIT (go-crypto: BSD-3-Clause) | LGPL-3.0-or-later | LGPL-2.0-or-later | MIT OR Apache-2.0 |
 
-`crates/passbolt-sdk/vendor/openpgpjs/README.md` gives the SHA-256 of the embedded files and how
-to check them against the npm registry.
-
-Natively, OpenPGP.js runs without the JIT of a browser, one operation at a time: it is 4 to 10
-times slower than in the browser extension. GopenPGP runs operations in parallel.
+The default engines come from maintainers of trust: GopenPGP and OpenPGP.js are both maintained
+by Proton.
 
 ## Check the engine of each package
 
@@ -66,6 +64,15 @@ In JavaScript, the `openpgp` option of `PassboltSession.login` takes the page's 
 (`import * as openpgp from "openpgp"`), for example the one of a browser extension. Without it,
 the SDK uses the OpenPGP.js it bundles. Either way, keys are read by rPGP, for their fingerprint;
 OpenPGP.js reads and writes the messages.
+
+### Where OpenPGP.js comes from
+
+`crates/passbolt-sdk/vendor/openpgpjs/README.md` gives the SHA-256 of the embedded files and how
+to check them against the npm registry.
+
+Natively, OpenPGP.js runs the unmodified `openpgp.min.js` in a
+[QuickJS](https://github.com/DelSkayn/rquickjs) runtime, with Rust digests, AES and HKDF as its
+WebCrypto, one operation at a time. GopenPGP runs operations in parallel.
 
 ## Related
 
