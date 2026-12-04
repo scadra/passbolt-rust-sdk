@@ -6,6 +6,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 - `examples/engine_bench.rs`: the time of each OpenPGP operation on every engine built in
   (`cargo run --release -p passbolt-sdk --example engine_bench --features gopenpgp,sequoia`)
+- Security docs in sections (`docs/security/`): secrets, network and server trust, OpenPGP
+  engines (builds per target, maintenance, security of each engine), benchmark, post-quantum
+  cryptography, tests
 - The Sequoia OpenPGP engine on Nettle (`sequoia` feature, `OpenPgp::sequoia()`)
 - FFI bindings: `openpgp_engine()`, the name of the OpenPGP engine of the native library
 - LICENSE (AGPL-3.0), SECURITY.md, CONTRIBUTING.md and GitHub issue / pull request templates
