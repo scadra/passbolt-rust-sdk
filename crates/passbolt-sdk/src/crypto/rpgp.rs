@@ -926,4 +926,55 @@ mod tests {
             b"secret"
         );
     }
+
+    fn erin() -> PrivateKey {
+        PrivateKey {
+            key: parse_private_key(ERIN_PRIVATE).unwrap(),
+            unlocked: Mutex::new(None),
+        }
+    }
+
+    #[test]
+    fn test_the_unlocked_key_is_kept_for_its_passphrase() {
+        let key = erin();
+
+        let first = key.unlock("erin-passphrase").unwrap();
+        let second = key.unlock("erin-passphrase").unwrap();
+
+        assert!(Arc::ptr_eq(&first, &second));
+    }
+
+    #[test]
+    fn test_a_wrong_passphrase_does_not_forget_the_unlocked_key() {
+        let key = erin();
+        let unlocked = key.unlock("erin-passphrase").unwrap();
+
+        assert!(key.unlock("wrong").is_err());
+        assert!(Arc::ptr_eq(
+            &unlocked,
+            &key.unlock("erin-passphrase").unwrap()
+        ));
+    }
+
+    #[test]
+    fn test_a_wrong_passphrase_unlocks_nothing() {
+        let key = erin();
+
+        assert!(key.unlock("wrong").is_err());
+        assert!(key.unlocked.lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn test_the_unlocked_key_decrypts() {
+        let key = erin();
+        let recipient = parse_public_key(ERIN_PUBLIC).unwrap();
+        let armored = encrypt_message(b"secret", &[&recipient]).unwrap();
+
+        let unlocked = key.unlock("erin-passphrase").unwrap();
+
+        assert_eq!(
+            decrypt_message(&armored, &unlocked, UNLOCKED).unwrap(),
+            b"secret"
+        );
+    }
 }
