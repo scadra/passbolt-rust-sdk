@@ -25,6 +25,7 @@ Every engine writes and reads messages as the browser extension does:
 | Feature | `gopenpgp` | `openpgpjs` (default) | `sequoia` | always built |
 | Role | The default when built: the library of go-passbolt | The library of the browser extension; the default without `gopenpgp`, and always in JavaScript | Alternative, opt-in | Fallback; reads key fingerprints in WebAssembly |
 | License | MIT (go-crypto: BSD-3-Clause) | LGPL-3.0-or-later | LGPL-2.0-or-later | MIT OR Apache-2.0 |
+| Speed ([benchmark](benchmark.md)) | Fastest | Slowest natively | Close to GopenPGP | Close to GopenPGP |
 
 The default engines come from maintainers of trust: GopenPGP and OpenPGP.js are both maintained
 by Proton.
@@ -156,5 +157,6 @@ WebCrypto, one operation at a time. GopenPGP runs operations in parallel.
 
 ## Related
 
+- [Benchmark](benchmark.md): the speed of each engine.
 - [Dependencies](../contributing/dependencies.md): versions and licenses.
 - [Bindings and CI](../contributing/bindings-and-ci.md): how each package is built.

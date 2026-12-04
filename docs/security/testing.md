@@ -20,6 +20,8 @@ way round.
 - **Engine tests**: the same cases (expired and revoked keys, SEIPD v2, session keys…) run on
   every engine built in. CI builds GopenPGP and Sequoia in the `OpenPGP engines` job of
   `.github/workflows/ci.yml`.
+- **Benchmark**: `examples/engine_bench.rs` times each operation on every engine built in. It is
+  not run in CI: shared runners are too noisy. See [Benchmark](benchmark.md).
 - **Secret scan**: [gitleaks](https://github.com/gitleaks/gitleaks) scans the whole Git history in
   CI, with `.gitleaks.toml` and `.gitleaksignore`.
 

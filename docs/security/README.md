@@ -18,6 +18,7 @@ The words used here (metadata key, session key, pinning…) are explained in
 | [Secrets on disk and in memory](secrets.md) | The config file, exports, zeroized memory, the terminal UI |
 | [Network and server trust](server-trust.md) | TLS, pinning the server's keys, login checks, MFA |
 | [OpenPGP engines](openpgp-engines.md) | The engines the SDK runs on, and the engine of each package |
+| [Benchmark](benchmark.md) | How fast each engine runs the operations of the SDK |
 | [Tests and CI](testing.md) | Interop with OpenPGP.js, engine tests, secret scanning |
 
 ## Threat model
