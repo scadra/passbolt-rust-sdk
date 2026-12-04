@@ -1,7 +1,7 @@
 """Prepare the server for a task, after infra/reset.sh and before the script runs.
 
-Run with sdk/after/venv/bin/python (check.setup does it). Only list_favorites needs it: the
-infra seed has no favorites.
+Run with sdk/after/venv/bin/python (check.setup does it). The infra seed has no favorites
+(list_favorites), and no resource for upsert_password to update.
 
     setup.py <env.json> <task_id>
 """
@@ -15,14 +15,16 @@ import sys
 import passbolt
 
 FAVORITES = {"list_favorites": ("ada", ["GitHub", "Prod database"])}
+#: upsert_password: a resource to update in place, shared with betty so a recreation shows.
+UPSERT = {"name": "Bench Upsert", "username": "svc-upsert", "password": "upsert-old-password"}
 
 
 def setup(env_path: str, task_id: str) -> None:
-    if task_id not in FAVORITES:
+    if task_id not in FAVORITES and task_id != "upsert_password":
         return
     with open(env_path) as handle:
         env = json.load(handle)
-    user, names = FAVORITES[task_id]
+    user, names = FAVORITES.get(task_id, ("ada", []))
     account = env["users"][user]
     key_path = account["private_key_path"]
     if not os.path.isabs(key_path):
@@ -33,6 +35,11 @@ def setup(env_path: str, task_id: str) -> None:
         env["server_url"], key, account["passphrase"],
         tls_skip_verify=bool(env.get("tls_skip_verify", False)),
     ) as client:
+        if task_id == "upsert_password":
+            created = client.create_resource(passbolt.NewResource(**UPSERT))
+            client.share_resource(created.id, passbolt.PermissionType.READ,
+                                  user_ids=[env["users"]["betty"]["user_id"]])
+            return
         by_name = {r.name: r for r in client.list_resources()}
         for name in names:
             resource = by_name[name]

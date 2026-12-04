@@ -105,6 +105,16 @@ def test_reasoning_is_set_and_counted(bench_root, fake_llm, tmp_path):
         assert row["reasoning_tokens"] == 20 and row["cost"] == 0.001
 
 
+def test_hard_set_reads_its_own_file(bench_root, fake_llm, tmp_path):
+    (bench_root / "tasks" / "hard.yaml").write_text("tasks:\n  - id: answer\n    prompt: The hard one.\n")
+    llm = fake_llm([GOOD])
+    out = tmp_path / "hard.jsonl"
+    invoke(bench_root, llm, out, "--task-set", "hard")
+    [row] = read(out)
+    assert row["task_set"] == "hard"
+    assert "The hard one." in llm.requests[0][1]["messages"][1]["content"]
+
+
 def test_extract_code():
     assert run.extract_code("<think>```python\nx=1\n```</think>```python\nprint(1)\n```") == ("print(1)\n", "python_block")
     assert run.extract_code("```\nprint(2)\n```")[1] == "untagged_block"
