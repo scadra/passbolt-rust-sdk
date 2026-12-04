@@ -5,8 +5,8 @@ sidebar_position: 4
 
 # OpenPGP engines
 
-Choose the OpenPGP implementation the SDK runs on, knowing where each one builds and what it
-costs to maintain.
+Choose the OpenPGP implementation the SDK runs on, knowing where each one builds, what it costs
+to maintain, and what it guarantees.
 
 Every engine writes and reads messages as the browser extension does:
 
@@ -93,6 +93,23 @@ What keeping each engine up to date costs the project:
   - One Cargo dependency: `cargo update`, no toolchain.
   - Releases before 1.0 break the API often (0.14 to 0.21 in two years).
   - Its post-quantum crates (`ml-kem`, `ml-dsa`, `slh-dsa`) are pre-1.0 too.
+
+## Security of each engine
+
+| | GopenPGP | OpenPGP.js | Sequoia | rPGP |
+|---|---|---|---|---|
+| Memory safety | Go, cgo boundary | JavaScript in QuickJS, a C interpreter | Rust; Nettle and GMP in C | Rust |
+| RSA side channels | Go's `crypto/rsa`, constant time | JavaScript `BigInt`, not constant time | Nettle's side-channel silent RSA when the session key length is known in advance, else its variable-time decryption | `rsa` crate, open to the Marvin attack ([RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071)) |
+| Unlocked private key | Kept until the last handle is dropped | Kept until the last handle is dropped | Kept until the last handle is dropped, zeroized by Sequoia | Kept until the last handle is dropped, zeroized by rPGP |
+| Zeroizing secrets | Not reliable: Go's garbage collector moves memory | Not reliable: JavaScript memory | Yes, Sequoia's `Protected` memory | Yes, `zeroize` |
+| Public audits | Not found for GopenPGP 3 | Cure53, 2014 and 2018 (v3); none found for v6 | Not checked | Include Security, 2019; Radically Open Security, 2024 ([status](https://github.com/rpgp/rpgp/blob/main/docs/SECURITY_STATUS.md)) |
+| Used by | Proton Mail, go-passbolt | Proton Mail, the Passbolt browser extension | Sequoia's `sq`, several Linux distributions | Delta Chat |
+
+:::note
+Without a JIT, OpenPGP.js in QuickJS keeps the same code as the browser extension, but runs 4 to
+10 times slower than in a browser. Its RSA and curve arithmetic run on `BigInt`: no engine of
+JavaScript promises constant time.
+:::
 
 ## Choose the engine
 
