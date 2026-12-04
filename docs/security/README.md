@@ -18,6 +18,7 @@ The words used here (metadata key, session key, pinning…) are explained in
 | [Secrets on disk and in memory](secrets.md) | The config file, exports, zeroized memory, the terminal UI |
 | [Network and server trust](server-trust.md) | TLS, pinning the server's keys, login checks, MFA |
 | [OpenPGP engines](openpgp-engines.md) | The engines the SDK runs on, and the engine of each package |
+| [Tests and CI](testing.md) | Interop with OpenPGP.js, engine tests, secret scanning |
 
 ## Threat model
 
@@ -45,22 +46,6 @@ The client trusts:
 - **The OpenPGP engine**: GopenPGP in the released binaries and native packages, OpenPGP.js in
   JavaScript (see [OpenPGP engines](openpgp-engines.md)). What every engine writes is checked
   against OpenPGP.js, the library of the browser extension.
-
-## Tests and CI
-
-- **Interop with OpenPGP.js** (`tests/interop`, `openpgp` 6.1.1 from npm): what the SDK writes is
-  decrypted by OpenPGP.js and its signatures checked, and what OpenPGP.js writes is read by the
-  SDK. CI runs it on every push and pull request, and the WebAssembly tests import the same
-  OpenPGP.js:
-
-  ```bash
-  cargo test -p passbolt-sdk --features interop --test it interop
-  ```
-
-- **Engine tests**: the same cases (expired and revoked keys, SEIPD v2, session keys…) run on
-  every engine built in.
-- **Secret scan**: [gitleaks](https://github.com/gitleaks/gitleaks) scans the whole Git history in
-  CI, with `.gitleaks.toml` and `.gitleaksignore`.
 
 ## Known limits
 
