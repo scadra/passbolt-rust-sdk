@@ -56,7 +56,7 @@ saved to the server, encrypted for the user.
 - The configuration (`SdkConfig`, the CLI config), the KeePass entries and the session keys are
   zeroized on drop with [`zeroize`](https://github.com/RustCrypto/utils/tree/master/zeroize).
 - Every OpenPGP engine keeps a private key unlocked for its passphrase, and forgets it once its
-  last handle is dropped.
+  last handle is dropped: see [OpenPGP engines](openpgp-engines.md#keys-in-memory).
 - `Debug` output of metadata keys and session keys shows ids only, never the keys.
 - `--debug` prints the method, the URL without its query, and the status of each request: no
   body, no header.

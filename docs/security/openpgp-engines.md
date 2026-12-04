@@ -111,6 +111,17 @@ Without a JIT, OpenPGP.js in QuickJS keeps the same code as the browser extensio
 JavaScript promises constant time.
 :::
 
+### Keys in memory
+
+Every engine unlocks a private key once per passphrase, and forgets it once its last handle is
+dropped. Unlocking runs the S2K of the key: about 50 ms with the iterated S2K of the test keys,
+paid at the first operation of a session instead of at each one.
+
+- **rPGP and Sequoia** keep the passphrase as a SHA-256 digest, to tell whether the next one
+  matches, and zeroize the unlocked secrets when they are dropped.
+- **GopenPGP and OpenPGP.js** keep the unlocked key in Go or JavaScript memory, which their
+  garbage collectors may copy before it is freed.
+
 ## Choose the engine
 
 In Rust, enable the feature and set `SdkConfig.openpgp`:
