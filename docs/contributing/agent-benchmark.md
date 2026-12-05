@@ -195,6 +195,37 @@ All within the intervals but Ministral's. What it shows:
 
 For these sizes, `after-4` is the plateau of what an SDK change can reach.
 
+`after-5` ([#24](https://github.com/scadra/passbolt-rust-sdk/pull/24), [#25](https://github.com/scadra/passbolt-rust-sdk/pull/25)) tries guidance before the first call instead of an
+error after it, as the agent skills of Supabase do: `python.md` opens with "Mistakes to avoid",
+each trap of the `after-3` and `after-4` runs as a wrong then a right example, and
+`tls_skip_verify` reads the text of an environment variable. It ran with the four small models
+and with two 8B models (`results/openrouter-8b`). Final success out of 30:
+
+| Model | before | after | after-2 | after-3 | after-4 | after-5 |
+|---|---|---|---|---|---|---|
+| Ministral 3B | 21 | 19 | 22 | 27 | 30 | 30 |
+| Qwen2.5-Coder 3B | 1 | 13 | 11 | 14 | 15 | 17 |
+| Gemma 3 4B | 0 | 9 | 12 | 12 | 15 | 15 |
+| Llama 3.2 3B | 0 | 0 | 0 | 7 | 4 | 7 |
+| Llama 3.1 8B | 5 | 8 | 8 | 10 | 14 | 17 |
+| Ministral 8B | 19 | 27 | 27 | 30 | 30 | 28 |
+
+What it shows:
+
+- For the small models, the total moves from 64 to 69 out of 120, and first-try success does
+  not move (50 out of 120 for both). Within the intervals: the plateau holds.
+- **Llama 3.1 8B gains at every version**, from 5 to 17, and never goes back: from `after-3`
+  on, where the small models stall, it still gains 3 or 4 runs a version. The fixes that name
+  the mistake and the examples that show it help a model that reads them, and an 8B model reads
+  them more than a 3B one.
+- Ministral 8B reaches 30 at `after-3`; its 28 at `after-5` is two runs of `list_owned`, within
+  the intervals.
+
+The SDK helps in proportion to what the model can take from it. The next runs move to larger
+models, where the ten tasks no longer tell two versions apart: a hard set of six tasks
+([#29](https://github.com/scadra/passbolt-rust-sdk/pull/29)), and `after-6` with an agent skill
+for every language ([#27](https://github.com/scadra/passbolt-rust-sdk/pull/27)).
+
 ### 1. Positional booleans still documented in Java
 
 - **Where**: `docs/sdk/java.md:148-150` tells you to write `listResources(null, false, false)`

@@ -9,7 +9,9 @@
     "after",
     "after-2",
     "after-3",
-    "after-4"
+    "after-4",
+    "after-5",
+    "after-6"
   ],
   "data": [
     {
@@ -69,6 +71,17 @@
         66.8
       ],
       "after-4_n": 30,
+      "after-5_first_try": 30.0,
+      "after-5_first_try_ci": [
+        16.7,
+        47.9
+      ],
+      "after-5_final": 50.0,
+      "after-5_final_ci": [
+        33.2,
+        66.8
+      ],
+      "after-5_n": 30,
       "fisher_p_first_try": 0.11239964317573393,
       "fisher_p_final": 0.0019356033191387807
     },
@@ -129,6 +142,17 @@
         29.7
       ],
       "after-4_n": 30,
+      "after-5_first_try": 3.3,
+      "after-5_first_try_ci": [
+        0.6,
+        16.7
+      ],
+      "after-5_final": 23.3,
+      "after-5_final_ci": [
+        11.8,
+        40.9
+      ],
+      "after-5_n": 30,
       "fisher_p_first_try": 1.0,
       "fisher_p_final": 1.0
     },
@@ -189,6 +213,17 @@
         100.0
       ],
       "after-4_n": 30,
+      "after-5_first_try": 86.7,
+      "after-5_first_try_ci": [
+        70.3,
+        94.7
+      ],
+      "after-5_final": 100.0,
+      "after-5_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-5_n": 30,
       "fisher_p_first_try": 0.9999999999999664,
       "fisher_p_final": 0.784652573562747
     }
