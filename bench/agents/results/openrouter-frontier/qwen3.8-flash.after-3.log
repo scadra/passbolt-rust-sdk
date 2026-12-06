@@ -1,0 +1,160 @@
+[19:28:09] model=qwen/qwen3.8-flash sdk=after-3 tasks=10 reps=3 already done=0 to run=30 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/qwen3.8-flash.after-3.jsonl
+[19:28:42]   list_all rep=0 attempt=1: none (llm 28s, 11545+3192 tok)
+[19:28:42] [1/30] list_all rep=0: success=True attempts=1 class=None 33s ETA 16 min
+[19:29:05]   list_favorites rep=0 attempt=1: none (llm 18s, 11552+1834 tok)
+[19:29:05] [2/30] list_favorites rep=0: success=True attempts=1 class=None 24s ETA 13 min
+[19:29:48]   list_owned rep=0 attempt=1: none (llm 38s, 11565+3283 tok)
+[19:29:48] [3/30] list_owned rep=0: success=True attempts=1 class=None 42s ETA 15 min
+[19:31:04]   read_password rep=0 attempt=1: none (llm 71s, 11541+8276 tok)
+[19:31:04] [4/30] read_password rep=0: success=True attempts=1 class=None 76s ETA 19 min
+[19:31:26]   create_resource rep=0 attempt=1: none (llm 17s, 11575+1609 tok)
+[19:31:26] [5/30] create_resource rep=0: success=True attempts=1 class=None 22s ETA 16 min
+[19:33:42]   share_user_read rep=0 attempt=1: format (llm 136s, 11594+16384 tok)
+[19:35:22]   share_user_read rep=0 attempt=2: none (llm 92s, 11631+10946 tok)
+[19:35:22] [6/30] share_user_read rep=0: success=True attempts=2 class=None 236s ETA 29 min
+[19:36:50]   share_group_update rep=0 attempt=1: none (llm 83s, 11580+9356 tok)
+[19:36:50] [7/30] share_group_update rep=0: success=True attempts=1 class=None 89s ETA 29 min
+[19:39:34]   folder_share rep=0 attempt=1: exit_nonzero (llm 162s, 11619+16384 tok)
+[19:42:11]   folder_share rep=0 attempt=2: format (llm 157s, 12099+16384 tok)
+[19:45:00]   folder_share rep=0 attempt=3: format (llm 168s, 12136+16384 tok)
+[19:45:00] [8/30] folder_share rep=0: success=False attempts=3 class=format 490s ETA 46 min
+[19:47:24]   wrong_passphrase rep=0 attempt=1: none (llm 141s, 11569+15744 tok)
+[19:47:24] [9/30] wrong_passphrase rep=0: success=True attempts=1 class=None 144s ETA 45 min
+[19:49:12]   not_found rep=0 attempt=1: none (llm 105s, 11583+12082 tok)
+[19:49:12] [10/30] not_found rep=0: success=True attempts=1 class=None 108s ETA 42 min
+[19:51:25]   list_all rep=1 attempt=1: none (llm 128s, 11545+11242 tok)
+[19:51:25] [11/30] list_all rep=1: success=True attempts=1 class=None 133s ETA 40 min
+[19:53:13]   list_favorites rep=1 attempt=1: none (llm 102s, 11552+10861 tok)
+[19:53:13] [12/30] list_favorites rep=1: success=True attempts=1 class=None 108s ETA 38 min
+[19:54:00]   list_owned rep=1 attempt=1: none (llm 42s, 11565+3881 tok)
+[19:54:00] [13/30] list_owned rep=1: success=True attempts=1 class=None 47s ETA 34 min
+[19:54:43]   read_password rep=1 attempt=1: none (llm 38s, 11541+4523 tok)
+[19:54:43] [14/30] read_password rep=1: success=True attempts=1 class=None 43s ETA 30 min
+[19:55:09]   create_resource rep=1 attempt=1: none (llm 21s, 11575+1764 tok)
+[19:55:09] [15/30] create_resource rep=1: success=True attempts=1 class=None 26s ETA 27 min
+[19:56:23]   share_user_read rep=1 attempt=1: none (llm 66s, 11594+7666 tok)
+[19:56:23] [16/30] share_user_read rep=1: success=True attempts=1 class=None 74s ETA 25 min
+[19:57:56]   share_group_update rep=1 attempt=1: none (llm 88s, 11580+9977 tok)
+[19:57:56] [17/30] share_group_update rep=1: success=True attempts=1 class=None 93s ETA 23 min
+[19:59:11]   folder_share rep=1 attempt=1: none (llm 66s, 11619+5991 tok)
+[19:59:11] [18/30] folder_share rep=1: success=True attempts=1 class=None 75s ETA 21 min
+[19:59:36]   wrong_passphrase rep=1 attempt=1: none (llm 23s, 11569+2186 tok)
+[19:59:36] [19/30] wrong_passphrase rep=1: success=True attempts=1 class=None 25s ETA 18 min
+[20:01:48]   not_found rep=1 attempt=1: none (llm 129s, 11583+15228 tok)
+[20:01:48] [20/30] not_found rep=1: success=True attempts=1 class=None 132s ETA 17 min
+[20:02:42]   list_all rep=2 attempt=1: none (llm 49s, 11545+6366 tok)
+[20:02:42] [21/30] list_all rep=2: success=True attempts=1 class=None 54s ETA 15 min
+[20:03:40]   list_favorites rep=2 attempt=1: none (llm 51s, 11552+5657 tok)
+[20:03:40] [22/30] list_favorites rep=2: success=True attempts=1 class=None 57s ETA 13 min
+[20:04:30]   list_owned rep=2 attempt=1: none (llm 46s, 11565+4022 tok)
+[20:04:30] [23/30] list_owned rep=2: success=True attempts=1 class=None 51s ETA 11 min
+[20:05:46]   read_password rep=2 attempt=1: none (llm 70s, 11541+8702 tok)
+[20:05:46] [24/30] read_password rep=2: success=True attempts=1 class=None 75s ETA 9 min
+[20:11:00]   create_resource rep=2 attempt=1: format (llm 314s, 11575+16384 tok)
+Traceback (most recent call last):
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 709, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 696, in main
+    record = run_one(args, client, task, rep, context, env_json, meta)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 554, in run_one
+    reply = client.chat(args.model, messages, args.temperature, attempt_seed, args.max_tokens, args.num_ctx)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 225, in chat
+    response = self.post(f"{self.base_url}/chat/completions", body)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 178, in post
+    response.raise_for_status()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/.venv/lib/python3.13/site-packages/httpx/_models.py", line 829, in raise_for_status
+    raise HTTPStatusError(message, request=request, response=self)
+httpx.HTTPStatusError: Client error '402 Payment Required' for url 'https://openrouter.ai/api/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/402
+[20:12:03] model=qwen/qwen3.8-flash sdk=after-3 tasks=10 reps=3 already done=24 to run=6 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/qwen3.8-flash.after-3.jsonl
+Traceback (most recent call last):
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 709, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 696, in main
+    record = run_one(args, client, task, rep, context, env_json, meta)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 554, in run_one
+    reply = client.chat(args.model, messages, args.temperature, attempt_seed, args.max_tokens, args.num_ctx)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 225, in chat
+    response = self.post(f"{self.base_url}/chat/completions", body)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 178, in post
+    response.raise_for_status()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/.venv/lib/python3.13/site-packages/httpx/_models.py", line 829, in raise_for_status
+    raise HTTPStatusError(message, request=request, response=self)
+httpx.HTTPStatusError: Client error '402 Payment Required' for url 'https://openrouter.ai/api/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/402
+[20:13:06] model=qwen/qwen3.8-flash sdk=after-3 tasks=10 reps=3 already done=24 to run=6 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/qwen3.8-flash.after-3.jsonl
+Traceback (most recent call last):
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 709, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 696, in main
+    record = run_one(args, client, task, rep, context, env_json, meta)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 554, in run_one
+    reply = client.chat(args.model, messages, args.temperature, attempt_seed, args.max_tokens, args.num_ctx)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 225, in chat
+    response = self.post(f"{self.base_url}/chat/completions", body)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 178, in post
+    response.raise_for_status()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/.venv/lib/python3.13/site-packages/httpx/_models.py", line 829, in raise_for_status
+    raise HTTPStatusError(message, request=request, response=self)
+httpx.HTTPStatusError: Client error '402 Payment Required' for url 'https://openrouter.ai/api/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/402
+[20:14:09] model=qwen/qwen3.8-flash sdk=after-3 tasks=10 reps=3 already done=24 to run=6 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/qwen3.8-flash.after-3.jsonl
+Traceback (most recent call last):
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 709, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 696, in main
+    record = run_one(args, client, task, rep, context, env_json, meta)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 554, in run_one
+    reply = client.chat(args.model, messages, args.temperature, attempt_seed, args.max_tokens, args.num_ctx)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 225, in chat
+    response = self.post(f"{self.base_url}/chat/completions", body)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 178, in post
+    response.raise_for_status()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/.venv/lib/python3.13/site-packages/httpx/_models.py", line 829, in raise_for_status
+    raise HTTPStatusError(message, request=request, response=self)
+httpx.HTTPStatusError: Client error '402 Payment Required' for url 'https://openrouter.ai/api/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/402
+[20:15:12] model=qwen/qwen3.8-flash sdk=after-3 tasks=10 reps=3 already done=24 to run=6 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/qwen3.8-flash.after-3.jsonl
+Traceback (most recent call last):
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 709, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 696, in main
+    record = run_one(args, client, task, rep, context, env_json, meta)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 554, in run_one
+    reply = client.chat(args.model, messages, args.temperature, attempt_seed, args.max_tokens, args.num_ctx)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 225, in chat
+    response = self.post(f"{self.base_url}/chat/completions", body)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 178, in post
+    response.raise_for_status()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/.venv/lib/python3.13/site-packages/httpx/_models.py", line 829, in raise_for_status
+    raise HTTPStatusError(message, request=request, response=self)
+httpx.HTTPStatusError: Client error '402 Payment Required' for url 'https://openrouter.ai/api/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/402
+[20:16:16] model=qwen/qwen3.8-flash sdk=after-3 tasks=10 reps=3 already done=24 to run=6 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/qwen3.8-flash.after-3.jsonl
+Traceback (most recent call last):
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 709, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 696, in main
+    record = run_one(args, client, task, rep, context, env_json, meta)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 554, in run_one
+    reply = client.chat(args.model, messages, args.temperature, attempt_seed, args.max_tokens, args.num_ctx)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 225, in chat
+    response = self.post(f"{self.base_url}/chat/completions", body)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 178, in post
+    response.raise_for_status()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/.venv/lib/python3.13/site-packages/httpx/_models.py", line 829, in raise_for_status
+    raise HTTPStatusError(message, request=request, response=self)
+httpx.HTTPStatusError: Client error '402 Payment Required' for url 'https://openrouter.ai/api/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/402

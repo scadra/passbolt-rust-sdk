@@ -20,5 +20,5 @@ Details, intervals and tests: `report/report.md`.
 
 Granite 4.2 8B (CoreWeave) was the third model. It reasons before it answers, and its 2048 output
 tokens went to the reasoning: an empty reply on every attempt of its first 21 runs, a limit of
-the harness and not a result. Those runs are not kept; Granite runs again with 16k output
-tokens (#28), and its results will be added here.
+the harness and not a result. Those runs are not kept. Its run with 16k output tokens (#28) did
+not happen: the account ran out of credit (HTTP 402) before Granite's first answer.

@@ -1,0 +1,66 @@
+[15:48:31] model=openai/gpt-6.1-terra sdk=after-5 tasks=10 reps=3 already done=0 to run=30 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6.1-terra.after-5.jsonl
+[15:48:44]   list_all rep=0 attempt=1: none (llm 7s, 11509+308 tok)
+[15:48:44] [1/30] list_all rep=0: success=True attempts=1 class=None 12s ETA 6 min
+[15:49:01]   list_favorites rep=0 attempt=1: none (llm 6s, 11516+205 tok)
+[15:49:01] [2/30] list_favorites rep=0: success=True attempts=1 class=None 18s ETA 7 min
+[15:49:14]   list_owned rep=0 attempt=1: none (llm 8s, 11529+164 tok)
+[15:49:14] [3/30] list_owned rep=0: success=True attempts=1 class=None 13s ETA 7 min
+[15:49:28]   read_password rep=0 attempt=1: none (llm 10s, 11505+450 tok)
+[15:49:28] [4/30] read_password rep=0: success=True attempts=1 class=None 15s ETA 6 min
+[15:49:38]   create_resource rep=0 attempt=1: none (llm 5s, 11538+165 tok)
+[15:49:38] [5/30] create_resource rep=0: success=True attempts=1 class=None 10s ETA 6 min
+[15:49:56]   share_user_read rep=0 attempt=1: none (llm 8s, 11557+425 tok)
+[15:49:56] [6/30] share_user_read rep=0: success=True attempts=1 class=None 18s ETA 6 min
+[15:50:29]   share_group_update rep=0 attempt=1: none (llm 27s, 11545+1488 tok)
+[15:50:29] [7/30] share_group_update rep=0: success=True attempts=1 class=None 34s ETA 7 min
+[15:50:51]   folder_share rep=0 attempt=1: none (llm 11s, 11580+352 tok)
+[15:50:51] [8/30] folder_share rep=0: success=True attempts=1 class=None 22s ETA 7 min
+[15:51:04]   wrong_passphrase rep=0 attempt=1: none (llm 11s, 11536+421 tok)
+[15:51:04] [9/30] wrong_passphrase rep=0: success=True attempts=1 class=None 14s ETA 6 min
+[15:51:16]   not_found rep=0 attempt=1: none (llm 8s, 11547+399 tok)
+[15:51:16] [10/30] not_found rep=0: success=True attempts=1 class=None 11s ETA 6 min
+[15:51:29]   list_all rep=1 attempt=1: none (llm 9s, 11509+247 tok)
+[15:51:29] [11/30] list_all rep=1: success=True attempts=1 class=None 14s ETA 5 min
+[15:51:43]   list_favorites rep=1 attempt=1: none (llm 7s, 11516+159 tok)
+[15:51:43] [12/30] list_favorites rep=1: success=True attempts=1 class=None 14s ETA 5 min
+[15:51:52]   list_owned rep=1 attempt=1: none (llm 5s, 11529+164 tok)
+[15:51:52] [13/30] list_owned rep=1: success=True attempts=1 class=None 10s ETA 4 min
+[15:52:05]   read_password rep=1 attempt=1: none (llm 8s, 11505+408 tok)
+[15:52:05] [14/30] read_password rep=1: success=True attempts=1 class=None 13s ETA 4 min
+[15:52:16]   create_resource rep=1 attempt=1: none (llm 5s, 11538+158 tok)
+[15:52:16] [15/30] create_resource rep=1: success=True attempts=1 class=None 12s ETA 4 min
+[15:52:30]   share_user_read rep=1 attempt=1: none (llm 7s, 11557+340 tok)
+[15:52:30] [16/30] share_user_read rep=1: success=True attempts=1 class=None 15s ETA 4 min
+[15:52:55]   share_group_update rep=1 attempt=1: none (llm 19s, 11545+925 tok)
+[15:52:55] [17/30] share_group_update rep=1: success=True attempts=1 class=None 24s ETA 3 min
+[15:53:12]   folder_share rep=1 attempt=1: none (llm 8s, 11580+456 tok)
+[15:53:12] [18/30] folder_share rep=1: success=True attempts=1 class=None 18s ETA 3 min
+[15:53:24]   wrong_passphrase rep=1 attempt=1: none (llm 10s, 11536+337 tok)
+[15:53:24] [19/30] wrong_passphrase rep=1: success=True attempts=1 class=None 12s ETA 3 min
+[15:53:44]   not_found rep=1 attempt=1: none (llm 15s, 11547+396 tok)
+[15:53:44] [20/30] not_found rep=1: success=True attempts=1 class=None 21s ETA 3 min
+[15:53:58]   list_all rep=2 attempt=1: none (llm 9s, 11509+248 tok)
+[15:53:58] [21/30] list_all rep=2: success=True attempts=1 class=None 14s ETA 2 min
+[15:54:09]   list_favorites rep=2 attempt=1: none (llm 5s, 11516+201 tok)
+[15:54:09] [22/30] list_favorites rep=2: success=True attempts=1 class=None 12s ETA 2 min
+[15:54:21]   list_owned rep=2 attempt=1: none (llm 8s, 11529+164 tok)
+[15:54:21] [23/30] list_owned rep=2: success=True attempts=1 class=None 12s ETA 2 min
+[15:54:35]   read_password rep=2 attempt=1: none (llm 10s, 11505+430 tok)
+[15:54:35] [24/30] read_password rep=2: success=True attempts=1 class=None 15s ETA 2 min
+[15:54:48]   create_resource rep=2 attempt=1: none (llm 7s, 11538+166 tok)
+[15:54:48] [25/30] create_resource rep=2: success=True attempts=1 class=None 13s ETA 1 min
+[15:55:08]   share_user_read rep=2 attempt=1: none (llm 8s, 11557+372 tok)
+[15:55:08] [26/30] share_user_read rep=2: success=True attempts=1 class=None 21s ETA 1 min
+[15:55:50]   share_group_update rep=2 attempt=1: none (llm 29s, 11545+1267 tok)
+[15:55:50] [27/30] share_group_update rep=2: success=True attempts=1 class=None 43s ETA 1 min
+[15:56:10]   folder_share rep=2 attempt=1: none (llm 11s, 11580+434 tok)
+[15:56:10] [28/30] folder_share rep=2: success=True attempts=1 class=None 20s ETA 1 min
+[15:56:27]   wrong_passphrase rep=2 attempt=1: none (llm 12s, 11536+354 tok)
+[15:56:27] [29/30] wrong_passphrase rep=2: success=True attempts=1 class=None 16s ETA 0 min
+[15:56:43]   not_found rep=2 attempt=1: none (llm 14s, 11547+437 tok)
+[15:56:43] [30/30] not_found rep=2: success=True attempts=1 class=None 17s ETA 0 min
+[19:19:22] model=openai/gpt-6.1-terra sdk=after-5 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6.1-terra.after-5.jsonl
+[19:20:26] model=openai/gpt-6.1-terra sdk=after-5 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6.1-terra.after-5.jsonl
+[19:21:30] model=openai/gpt-6.1-terra sdk=after-5 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6.1-terra.after-5.jsonl
+[19:22:35] model=openai/gpt-6.1-terra sdk=after-5 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6.1-terra.after-5.jsonl
+[19:23:39] model=openai/gpt-6.1-terra sdk=after-5 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6.1-terra.after-5.jsonl

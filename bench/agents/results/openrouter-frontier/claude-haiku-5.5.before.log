@@ -1,0 +1,68 @@
+[15:32:13] model=anthropic/claude-haiku-5.5 sdk=before tasks=10 reps=3 already done=0 to run=30 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/claude-haiku-5.5.before.jsonl
+[15:32:27]   list_all rep=0 attempt=1: none (llm 3s, 8912+699 tok)
+[15:32:27] [1/30] list_all rep=0: success=True attempts=1 class=None 13s ETA 6 min
+[15:32:40]   list_favorites rep=0 attempt=1: none (llm 3s, 8922+792 tok)
+[15:32:40] [2/30] list_favorites rep=0: success=True attempts=1 class=None 15s ETA 6 min
+[15:32:53]   list_owned rep=0 attempt=1: wrong_output (llm 5s, 8941+843 tok)
+[15:33:03]   list_owned rep=0 attempt=2: none (llm 6s, 9445+1348 tok)
+[15:33:03] [3/30] list_owned rep=0: success=True attempts=2 class=None 24s ETA 8 min
+[15:33:19]   read_password rep=0 attempt=1: none (llm 4s, 8911+861 tok)
+[15:33:19] [4/30] read_password rep=0: success=True attempts=1 class=None 16s ETA 7 min
+[15:33:30]   create_resource rep=0 attempt=1: none (llm 3s, 8955+758 tok)
+[15:33:30] [5/30] create_resource rep=0: success=True attempts=1 class=None 10s ETA 6 min
+[15:33:42]   share_user_read rep=0 attempt=1: none (llm 6s, 8988+1546 tok)
+[15:33:42] [6/30] share_user_read rep=0: success=True attempts=1 class=None 14s ETA 6 min
+[15:34:00]   share_group_update rep=0 attempt=1: none (llm 6s, 8972+1430 tok)
+[15:34:00] [7/30] share_group_update rep=0: success=True attempts=1 class=None 18s ETA 6 min
+[15:34:14]   folder_share rep=0 attempt=1: none (llm 7s, 9029+1645 tok)
+[15:34:14] [8/30] folder_share rep=0: success=True attempts=1 class=None 15s ETA 6 min
+[15:34:24]   wrong_passphrase rep=0 attempt=1: exit_nonzero (llm 8s, 8952+1901 tok)
+[15:34:36]   wrong_passphrase rep=0 attempt=2: none (llm 6s, 9834+1403 tok)
+[15:34:36] [9/30] wrong_passphrase rep=0: success=True attempts=2 class=None 22s ETA 6 min
+[15:34:45]   not_found rep=0 attempt=1: none (llm 7s, 8993+1651 tok)
+[15:34:45] [10/30] not_found rep=0: success=True attempts=1 class=None 9s ETA 5 min
+[15:35:08]   list_all rep=1 attempt=1: none (llm 3s, 8912+750 tok)
+[15:35:08] [11/30] list_all rep=1: success=True attempts=1 class=None 24s ETA 5 min
+[15:35:19]   list_favorites rep=1 attempt=1: none (llm 4s, 8922+795 tok)
+[15:35:19] [12/30] list_favorites rep=1: success=True attempts=1 class=None 11s ETA 5 min
+[15:35:27]   list_owned rep=1 attempt=1: wrong_output (llm 4s, 8941+922 tok)
+[15:35:39]   list_owned rep=1 attempt=2: none (llm 5s, 9581+1288 tok)
+[15:35:39] [13/30] list_owned rep=1: success=True attempts=2 class=None 21s ETA 5 min
+[15:35:50]   read_password rep=1 attempt=1: none (llm 5s, 8911+1073 tok)
+[15:35:50] [14/30] read_password rep=1: success=True attempts=1 class=None 11s ETA 4 min
+[15:36:05]   create_resource rep=1 attempt=1: none (llm 4s, 8955+943 tok)
+[15:36:05] [15/30] create_resource rep=1: success=True attempts=1 class=None 15s ETA 4 min
+[15:36:22]   share_user_read rep=1 attempt=1: none (llm 7s, 8988+1666 tok)
+[15:36:22] [16/30] share_user_read rep=1: success=True attempts=1 class=None 18s ETA 4 min
+[15:36:38]   share_group_update rep=1 attempt=1: none (llm 6s, 8972+1549 tok)
+[15:36:38] [17/30] share_group_update rep=1: success=True attempts=1 class=None 16s ETA 3 min
+[15:36:54]   folder_share rep=1 attempt=1: none (llm 7s, 9029+1698 tok)
+[15:36:54] [18/30] folder_share rep=1: success=True attempts=1 class=None 17s ETA 3 min
+[15:37:07]   wrong_passphrase rep=1 attempt=1: sdk_error (llm 5s, 8952+1169 tok)
+[15:37:24]   wrong_passphrase rep=1 attempt=2: none (llm 6s, 9771+1466 tok)
+[15:37:24] [19/30] wrong_passphrase rep=1: success=True attempts=2 class=None 31s ETA 3 min
+[15:37:39]   not_found rep=1 attempt=1: none (llm 7s, 8993+1671 tok)
+[15:37:39] [20/30] not_found rep=1: success=True attempts=1 class=None 15s ETA 3 min
+[15:37:45]   list_all rep=2 attempt=1: none (llm 3s, 8912+576 tok)
+[15:37:45] [21/30] list_all rep=2: success=True attempts=1 class=None 7s ETA 2 min
+[15:37:56]   list_favorites rep=2 attempt=1: none (llm 4s, 8922+755 tok)
+[15:37:56] [22/30] list_favorites rep=2: success=True attempts=1 class=None 10s ETA 2 min
+[15:38:07]   list_owned rep=2 attempt=1: wrong_output (llm 4s, 8941+979 tok)
+[15:38:17]   list_owned rep=2 attempt=2: none (llm 7s, 9603+1533 tok)
+[15:38:17] [23/30] list_owned rep=2: success=True attempts=2 class=None 22s ETA 2 min
+[15:38:27]   read_password rep=2 attempt=1: none (llm 5s, 8911+1330 tok)
+[15:38:27] [24/30] read_password rep=2: success=True attempts=1 class=None 10s ETA 2 min
+[15:38:41]   create_resource rep=2 attempt=1: none (llm 3s, 8955+644 tok)
+[15:38:41] [25/30] create_resource rep=2: success=True attempts=1 class=None 14s ETA 1 min
+[15:38:50]   share_user_read rep=2 attempt=1: exit_nonzero (llm 6s, 8988+1429 tok)
+[15:39:02]   share_user_read rep=2 attempt=2: none (llm 4s, 9958+908 tok)
+[15:39:02] [26/30] share_user_read rep=2: success=True attempts=2 class=None 22s ETA 1 min
+[15:39:15]   share_group_update rep=2 attempt=1: none (llm 6s, 8972+1317 tok)
+[15:39:15] [27/30] share_group_update rep=2: success=True attempts=1 class=None 13s ETA 1 min
+[15:39:35]   folder_share rep=2 attempt=1: none (llm 9s, 9029+2202 tok)
+[15:39:35] [28/30] folder_share rep=2: success=True attempts=1 class=None 21s ETA 1 min
+[15:39:50]   wrong_passphrase rep=2 attempt=1: exit_nonzero (llm 7s, 8952+1709 tok)
+[15:39:58]   wrong_passphrase rep=2 attempt=2: none (llm 5s, 9914+1346 tok)
+[15:39:58] [29/30] wrong_passphrase rep=2: success=True attempts=2 class=None 24s ETA 0 min
+[15:40:15]   not_found rep=2 attempt=1: none (llm 7s, 8993+1678 tok)
+[15:40:15] [30/30] not_found rep=2: success=True attempts=1 class=None 16s ETA 0 min

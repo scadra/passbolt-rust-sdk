@@ -1,0 +1,224 @@
+2026-12-08T14:51:03+01:00 done claude-sonnet-5.5 before rc=0
+2026-12-08T14:55:09+01:00 done deepseek-v4.1-flash before rc=0
+2026-12-08T15:01:05+01:00 done gpt-6.1-terra before rc=0
+2026-12-08T15:03:54+01:00 done claude-sonnet-5.5 after rc=0
+2026-12-08T15:07:17+01:00 done deepseek-v4.1-flash after rc=0
+2026-12-08T15:11:17+01:00 done claude-sonnet-5.5 after-2 rc=0
+2026-12-08T15:15:34+01:00 done gpt-6.1-terra after rc=0
+2026-12-08T15:18:19+01:00 done claude-sonnet-5.5 after-3 rc=0
+2026-12-08T15:19:41+01:00 done deepseek-v4.1-flash after-2 rc=0
+2026-12-08T15:25:44+01:00 done claude-sonnet-5.5 after-4 rc=0
+2026-12-08T15:27:16+01:00 done deepseek-v4.1-flash after-3 rc=0
+2026-12-08T15:27:53+01:00 done gpt-6.1-terra after-2 rc=0
+2026-12-08T15:32:13+01:00 done claude-sonnet-5.5 after-5 rc=0
+2026-12-08T15:35:22+01:00 done deepseek-v4.1-flash after-4 rc=0
+2026-12-08T15:39:10+01:00 done gpt-6.1-terra after-3 rc=0
+2026-12-08T15:40:15+01:00 done claude-haiku-5.5 before rc=0
+2026-12-08T15:43:20+01:00 done deepseek-v4.1-flash after-5 rc=0
+2026-12-08T15:47:30+01:00 done claude-haiku-5.5 after rc=0
+2026-12-08T15:48:31+01:00 done gpt-6.1-terra after-4 rc=0
+2026-12-08T15:54:00+01:00 done claude-haiku-5.5 after-2 rc=0
+2026-12-08T15:56:43+01:00 done gpt-6.1-terra after-5 rc=0
+2026-12-08T15:59:32+01:00 done claude-haiku-5.5 after-3 rc=0
+2026-12-08T16:04:53+01:00 done claude-haiku-5.5 after-4 rc=0
+2026-12-08T16:06:23+01:00 done gpt-6-luna before rc=0
+2026-12-08T16:10:17+01:00 done claude-haiku-5.5 after-5 rc=0
+2026-12-08T16:14:21+01:00 done gpt-6-luna after rc=0
+2026-12-08T16:21:23+01:00 done gpt-6-luna after-2 rc=0
+2026-12-08T16:27:56+01:00 done gpt-6-luna after-3 rc=0
+2026-12-08T16:34:07+01:00 done gpt-6-luna after-4 rc=0
+2026-12-08T16:39:43+01:00 done gpt-6-luna after-5 rc=0
+2026-12-08T16:49:14+01:00 done kimi-k3.1-pro before rc=0
+2026-12-08T17:17:58+01:00 done kimi-k3.1-pro after rc=0
+2026-12-08T17:22:26+01:00 done qwen3.8-flash before rc=0
+2026-12-08T17:47:23+01:00 done kimi-k3.1-pro after-2 rc=0
+2026-12-08T18:09:59+01:00 done kimi-k3.1-pro after-3 rc=0
+2026-12-08T18:26:38+01:00 done glm-5.3 before rc=0
+2026-12-08T18:35:13+01:00 done kimi-k3.1-pro after-4 rc=0
+2026-12-08T18:41:01+01:00 done qwen3.8-flash after rc=0
+2026-12-08T18:54:20+01:00 done kimi-k3.1-pro after-5 rc=0
+2026-12-08T18:54:21+01:00 ALL DONE
+2026-12-08T18:54:21+01:00 openrouter-frontier [anthropic/claude-sonnet-5.5:Anthropic anthropic/claude-haiku-5.5:Anthropic moonshotai/kimi-k3.1-pro:moonshotai/mxfp4] pass 1: 540/540
+2026-12-08T19:18:19+01:00 done glm-5.3 after rc=0
+2026-12-08T19:18:20+01:00 done glm-5.3 after-2 rc=0
+2026-12-08T19:18:20+01:00 done glm-5.3 after-3 rc=0
+2026-12-08T19:18:21+01:00 done glm-5.3 after-4 rc=0
+2026-12-08T19:18:21+01:00 done glm-5.3 after-5 rc=0
+2026-12-08T19:18:21+01:00 ALL DONE
+2026-12-08T19:18:21+01:00 openrouter-frontier [openai/gpt-6.1-terra:OpenAI openai/gpt-6-luna:OpenAI z-ai/glm-5.3:Z.AI] pass 1: 407/540
+2026-12-08T19:19:21+01:00 done gpt-6.1-terra before rc=0
+2026-12-08T19:19:21+01:00 done gpt-6.1-terra after rc=0
+2026-12-08T19:19:22+01:00 done gpt-6.1-terra after-2 rc=0
+2026-12-08T19:19:22+01:00 done gpt-6.1-terra after-3 rc=0
+2026-12-08T19:19:22+01:00 done gpt-6.1-terra after-4 rc=0
+2026-12-08T19:19:22+01:00 done gpt-6.1-terra after-5 rc=0
+2026-12-08T19:19:22+01:00 done gpt-6-luna before rc=0
+2026-12-08T19:19:22+01:00 done gpt-6-luna after rc=0
+2026-12-08T19:19:23+01:00 done gpt-6-luna after-2 rc=0
+2026-12-08T19:19:23+01:00 done gpt-6-luna after-3 rc=0
+2026-12-08T19:19:23+01:00 done gpt-6-luna after-4 rc=0
+2026-12-08T19:19:23+01:00 done gpt-6-luna after-5 rc=0
+2026-12-08T19:19:23+01:00 done glm-5.3 before rc=0
+2026-12-08T19:19:24+01:00 done glm-5.3 after rc=0
+2026-12-08T19:19:24+01:00 done glm-5.3 after-2 rc=0
+2026-12-08T19:19:24+01:00 done glm-5.3 after-3 rc=0
+2026-12-08T19:19:25+01:00 done glm-5.3 after-4 rc=0
+2026-12-08T19:19:25+01:00 done glm-5.3 after-5 rc=0
+2026-12-08T19:19:25+01:00 ALL DONE
+2026-12-08T19:19:25+01:00 openrouter-frontier [openai/gpt-6.1-terra:OpenAI openai/gpt-6-luna:OpenAI z-ai/glm-5.3:Z.AI] pass 2: 407/540
+2026-12-08T19:20:25+01:00 done gpt-6.1-terra before rc=0
+2026-12-08T19:20:26+01:00 done gpt-6.1-terra after rc=0
+2026-12-08T19:20:26+01:00 done gpt-6.1-terra after-2 rc=0
+2026-12-08T19:20:26+01:00 done gpt-6.1-terra after-3 rc=0
+2026-12-08T19:20:26+01:00 done gpt-6.1-terra after-4 rc=0
+2026-12-08T19:20:26+01:00 done gpt-6.1-terra after-5 rc=0
+2026-12-08T19:20:26+01:00 done gpt-6-luna before rc=0
+2026-12-08T19:20:26+01:00 done gpt-6-luna after rc=0
+2026-12-08T19:20:27+01:00 done gpt-6-luna after-2 rc=0
+2026-12-08T19:20:27+01:00 done gpt-6-luna after-3 rc=0
+2026-12-08T19:20:27+01:00 done gpt-6-luna after-4 rc=0
+2026-12-08T19:20:27+01:00 done gpt-6-luna after-5 rc=0
+2026-12-08T19:20:27+01:00 done glm-5.3 before rc=0
+2026-12-08T19:20:28+01:00 done glm-5.3 after rc=0
+2026-12-08T19:20:28+01:00 done glm-5.3 after-2 rc=0
+2026-12-08T19:20:28+01:00 done glm-5.3 after-3 rc=0
+2026-12-08T19:20:29+01:00 done glm-5.3 after-4 rc=0
+2026-12-08T19:20:29+01:00 done glm-5.3 after-5 rc=0
+2026-12-08T19:20:29+01:00 ALL DONE
+2026-12-08T19:20:29+01:00 openrouter-frontier [openai/gpt-6.1-terra:OpenAI openai/gpt-6-luna:OpenAI z-ai/glm-5.3:Z.AI] pass 3: 407/540
+2026-12-08T19:21:29+01:00 done gpt-6.1-terra before rc=0
+2026-12-08T19:21:30+01:00 done gpt-6.1-terra after rc=0
+2026-12-08T19:21:30+01:00 done gpt-6.1-terra after-2 rc=0
+2026-12-08T19:21:30+01:00 done gpt-6.1-terra after-3 rc=0
+2026-12-08T19:21:30+01:00 done gpt-6.1-terra after-4 rc=0
+2026-12-08T19:21:30+01:00 done gpt-6.1-terra after-5 rc=0
+2026-12-08T19:21:30+01:00 done gpt-6-luna before rc=0
+2026-12-08T19:21:30+01:00 done gpt-6-luna after rc=0
+2026-12-08T19:21:31+01:00 done gpt-6-luna after-2 rc=0
+2026-12-08T19:21:31+01:00 done gpt-6-luna after-3 rc=0
+2026-12-08T19:21:31+01:00 done gpt-6-luna after-4 rc=0
+2026-12-08T19:21:31+01:00 done gpt-6-luna after-5 rc=0
+2026-12-08T19:21:31+01:00 done glm-5.3 before rc=0
+2026-12-08T19:21:32+01:00 done glm-5.3 after rc=0
+2026-12-08T19:21:32+01:00 done glm-5.3 after-2 rc=0
+2026-12-08T19:21:33+01:00 done glm-5.3 after-3 rc=0
+2026-12-08T19:21:33+01:00 done glm-5.3 after-4 rc=0
+2026-12-08T19:21:34+01:00 done glm-5.3 after-5 rc=0
+2026-12-08T19:21:34+01:00 ALL DONE
+2026-12-08T19:21:34+01:00 openrouter-frontier [openai/gpt-6.1-terra:OpenAI openai/gpt-6-luna:OpenAI z-ai/glm-5.3:Z.AI] pass 4: 407/540
+2026-12-08T19:22:34+01:00 done gpt-6.1-terra before rc=0
+2026-12-08T19:22:34+01:00 done gpt-6.1-terra after rc=0
+2026-12-08T19:22:34+01:00 done gpt-6.1-terra after-2 rc=0
+2026-12-08T19:22:35+01:00 done gpt-6.1-terra after-3 rc=0
+2026-12-08T19:22:35+01:00 done gpt-6.1-terra after-4 rc=0
+2026-12-08T19:22:35+01:00 done gpt-6.1-terra after-5 rc=0
+2026-12-08T19:22:35+01:00 done gpt-6-luna before rc=0
+2026-12-08T19:22:35+01:00 done gpt-6-luna after rc=0
+2026-12-08T19:22:35+01:00 done gpt-6-luna after-2 rc=0
+2026-12-08T19:22:36+01:00 done gpt-6-luna after-3 rc=0
+2026-12-08T19:22:36+01:00 done gpt-6-luna after-4 rc=0
+2026-12-08T19:22:36+01:00 done gpt-6-luna after-5 rc=0
+2026-12-08T19:22:36+01:00 done glm-5.3 before rc=0
+2026-12-08T19:22:36+01:00 done glm-5.3 after rc=0
+2026-12-08T19:22:37+01:00 done glm-5.3 after-2 rc=0
+2026-12-08T19:22:37+01:00 done glm-5.3 after-3 rc=0
+2026-12-08T19:22:38+01:00 done glm-5.3 after-4 rc=0
+2026-12-08T19:22:38+01:00 done glm-5.3 after-5 rc=0
+2026-12-08T19:22:38+01:00 ALL DONE
+2026-12-08T19:22:38+01:00 openrouter-frontier [openai/gpt-6.1-terra:OpenAI openai/gpt-6-luna:OpenAI z-ai/glm-5.3:Z.AI] pass 5: 407/540
+2026-12-08T19:23:38+01:00 done gpt-6.1-terra before rc=0
+2026-12-08T19:23:39+01:00 done gpt-6.1-terra after rc=0
+2026-12-08T19:23:39+01:00 done gpt-6.1-terra after-2 rc=0
+2026-12-08T19:23:39+01:00 done gpt-6.1-terra after-3 rc=0
+2026-12-08T19:23:39+01:00 done gpt-6.1-terra after-4 rc=0
+2026-12-08T19:23:39+01:00 done gpt-6.1-terra after-5 rc=0
+2026-12-08T19:23:39+01:00 done gpt-6-luna before rc=0
+2026-12-08T19:23:39+01:00 done gpt-6-luna after rc=0
+2026-12-08T19:23:40+01:00 done gpt-6-luna after-2 rc=0
+2026-12-08T19:23:40+01:00 done gpt-6-luna after-3 rc=0
+2026-12-08T19:23:40+01:00 done gpt-6-luna after-4 rc=0
+2026-12-08T19:23:40+01:00 done gpt-6-luna after-5 rc=0
+2026-12-08T19:23:40+01:00 done glm-5.3 before rc=0
+2026-12-08T19:23:41+01:00 done glm-5.3 after rc=0
+2026-12-08T19:23:41+01:00 done glm-5.3 after-2 rc=0
+2026-12-08T19:23:42+01:00 done glm-5.3 after-3 rc=0
+2026-12-08T19:23:42+01:00 done glm-5.3 after-4 rc=0
+2026-12-08T19:23:42+01:00 done glm-5.3 after-5 rc=0
+2026-12-08T19:23:42+01:00 ALL DONE
+2026-12-08T19:23:42+01:00 openrouter-frontier [openai/gpt-6.1-terra:OpenAI openai/gpt-6-luna:OpenAI z-ai/glm-5.3:Z.AI] pass 6: 407/540
+2026-12-08T19:28:08+01:00 done qwen3.8-flash after-2 rc=0
+2026-12-08T20:11:00+01:00 done qwen3.8-flash after-3 rc=0
+2026-12-08T20:11:00+01:00 done qwen3.8-flash after-4 rc=0
+2026-12-08T20:11:01+01:00 done qwen3.8-flash after-5 rc=0
+2026-12-08T20:11:01+01:00 ALL DONE
+2026-12-08T20:11:01+01:00 openrouter-frontier [deepseek/deepseek-v4.1-flash:DeepInfra qwen/qwen3.8-flash:Alibaba] pass 1: 280/360
+2026-12-08T20:12:01+01:00 done deepseek-v4.1-flash before rc=0
+2026-12-08T20:12:01+01:00 done deepseek-v4.1-flash after rc=0
+2026-12-08T20:12:01+01:00 done deepseek-v4.1-flash after-2 rc=0
+2026-12-08T20:12:01+01:00 done deepseek-v4.1-flash after-3 rc=0
+2026-12-08T20:12:02+01:00 done deepseek-v4.1-flash after-4 rc=0
+2026-12-08T20:12:02+01:00 done deepseek-v4.1-flash after-5 rc=0
+2026-12-08T20:12:02+01:00 done qwen3.8-flash before rc=0
+2026-12-08T20:12:02+01:00 done qwen3.8-flash after rc=0
+2026-12-08T20:12:03+01:00 done qwen3.8-flash after-2 rc=0
+2026-12-08T20:12:03+01:00 done qwen3.8-flash after-3 rc=0
+2026-12-08T20:12:03+01:00 done qwen3.8-flash after-4 rc=0
+2026-12-08T20:12:04+01:00 done qwen3.8-flash after-5 rc=0
+2026-12-08T20:12:04+01:00 ALL DONE
+2026-12-08T20:12:04+01:00 openrouter-frontier [deepseek/deepseek-v4.1-flash:DeepInfra qwen/qwen3.8-flash:Alibaba] pass 2: 280/360
+2026-12-08T20:13:04+01:00 done deepseek-v4.1-flash before rc=0
+2026-12-08T20:13:04+01:00 done deepseek-v4.1-flash after rc=0
+2026-12-08T20:13:04+01:00 done deepseek-v4.1-flash after-2 rc=0
+2026-12-08T20:13:04+01:00 done deepseek-v4.1-flash after-3 rc=0
+2026-12-08T20:13:05+01:00 done deepseek-v4.1-flash after-4 rc=0
+2026-12-08T20:13:05+01:00 done deepseek-v4.1-flash after-5 rc=0
+2026-12-08T20:13:05+01:00 done qwen3.8-flash before rc=0
+2026-12-08T20:13:05+01:00 done qwen3.8-flash after rc=0
+2026-12-08T20:13:06+01:00 done qwen3.8-flash after-2 rc=0
+2026-12-08T20:13:06+01:00 done qwen3.8-flash after-3 rc=0
+2026-12-08T20:13:07+01:00 done qwen3.8-flash after-4 rc=0
+2026-12-08T20:13:07+01:00 done qwen3.8-flash after-5 rc=0
+2026-12-08T20:13:07+01:00 ALL DONE
+2026-12-08T20:13:07+01:00 openrouter-frontier [deepseek/deepseek-v4.1-flash:DeepInfra qwen/qwen3.8-flash:Alibaba] pass 3: 280/360
+2026-12-08T20:14:07+01:00 done deepseek-v4.1-flash before rc=0
+2026-12-08T20:14:08+01:00 done deepseek-v4.1-flash after rc=0
+2026-12-08T20:14:08+01:00 done deepseek-v4.1-flash after-2 rc=0
+2026-12-08T20:14:08+01:00 done deepseek-v4.1-flash after-3 rc=0
+2026-12-08T20:14:08+01:00 done deepseek-v4.1-flash after-4 rc=0
+2026-12-08T20:14:08+01:00 done deepseek-v4.1-flash after-5 rc=0
+2026-12-08T20:14:08+01:00 done qwen3.8-flash before rc=0
+2026-12-08T20:14:08+01:00 done qwen3.8-flash after rc=0
+2026-12-08T20:14:09+01:00 done qwen3.8-flash after-2 rc=0
+2026-12-08T20:14:09+01:00 done qwen3.8-flash after-3 rc=0
+2026-12-08T20:14:10+01:00 done qwen3.8-flash after-4 rc=0
+2026-12-08T20:14:10+01:00 done qwen3.8-flash after-5 rc=0
+2026-12-08T20:14:10+01:00 ALL DONE
+2026-12-08T20:14:10+01:00 openrouter-frontier [deepseek/deepseek-v4.1-flash:DeepInfra qwen/qwen3.8-flash:Alibaba] pass 4: 280/360
+2026-12-08T20:15:10+01:00 done deepseek-v4.1-flash before rc=0
+2026-12-08T20:15:11+01:00 done deepseek-v4.1-flash after rc=0
+2026-12-08T20:15:11+01:00 done deepseek-v4.1-flash after-2 rc=0
+2026-12-08T20:15:11+01:00 done deepseek-v4.1-flash after-3 rc=0
+2026-12-08T20:15:11+01:00 done deepseek-v4.1-flash after-4 rc=0
+2026-12-08T20:15:11+01:00 done deepseek-v4.1-flash after-5 rc=0
+2026-12-08T20:15:11+01:00 done qwen3.8-flash before rc=0
+2026-12-08T20:15:12+01:00 done qwen3.8-flash after rc=0
+2026-12-08T20:15:12+01:00 done qwen3.8-flash after-2 rc=0
+2026-12-08T20:15:13+01:00 done qwen3.8-flash after-3 rc=0
+2026-12-08T20:15:13+01:00 done qwen3.8-flash after-4 rc=0
+2026-12-08T20:15:14+01:00 done qwen3.8-flash after-5 rc=0
+2026-12-08T20:15:14+01:00 ALL DONE
+2026-12-08T20:15:14+01:00 openrouter-frontier [deepseek/deepseek-v4.1-flash:DeepInfra qwen/qwen3.8-flash:Alibaba] pass 5: 280/360
+2026-12-08T20:16:14+01:00 done deepseek-v4.1-flash before rc=0
+2026-12-08T20:16:14+01:00 done deepseek-v4.1-flash after rc=0
+2026-12-08T20:16:14+01:00 done deepseek-v4.1-flash after-2 rc=0
+2026-12-08T20:16:14+01:00 done deepseek-v4.1-flash after-3 rc=0
+2026-12-08T20:16:14+01:00 done deepseek-v4.1-flash after-4 rc=0
+2026-12-08T20:16:15+01:00 done deepseek-v4.1-flash after-5 rc=0
+2026-12-08T20:16:15+01:00 done qwen3.8-flash before rc=0
+2026-12-08T20:16:15+01:00 done qwen3.8-flash after rc=0
+2026-12-08T20:16:15+01:00 done qwen3.8-flash after-2 rc=0
+2026-12-08T20:16:16+01:00 done qwen3.8-flash after-3 rc=0
+2026-12-08T20:16:16+01:00 done qwen3.8-flash after-4 rc=0
+2026-12-08T20:16:17+01:00 done qwen3.8-flash after-5 rc=0
+2026-12-08T20:16:17+01:00 ALL DONE
+2026-12-08T20:16:17+01:00 openrouter-frontier [deepseek/deepseek-v4.1-flash:DeepInfra qwen/qwen3.8-flash:Alibaba] pass 6: 280/360

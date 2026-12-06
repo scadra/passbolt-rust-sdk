@@ -1,0 +1,66 @@
+[16:27:56] model=openai/gpt-6-luna sdk=after-4 tasks=10 reps=3 already done=0 to run=30 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6-luna.after-4.jsonl
+[16:28:05]   list_all rep=0 attempt=1: none (llm 4s, 11009+464 tok)
+[16:28:05] [1/30] list_all rep=0: success=True attempts=1 class=None 9s ETA 4 min
+[16:28:15]   list_favorites rep=0 attempt=1: none (llm 4s, 11016+328 tok)
+[16:28:15] [2/30] list_favorites rep=0: success=True attempts=1 class=None 10s ETA 4 min
+[16:28:32]   list_owned rep=0 attempt=1: none (llm 10s, 11029+620 tok)
+[16:28:32] [3/30] list_owned rep=0: success=True attempts=1 class=None 17s ETA 5 min
+[16:28:42]   read_password rep=0 attempt=1: none (llm 6s, 11005+730 tok)
+[16:28:42] [4/30] read_password rep=0: success=True attempts=1 class=None 11s ETA 5 min
+[16:28:51]   create_resource rep=0 attempt=1: none (llm 4s, 11038+338 tok)
+[16:28:51] [5/30] create_resource rep=0: success=True attempts=1 class=None 9s ETA 5 min
+[16:29:09]   share_user_read rep=0 attempt=1: none (llm 9s, 11057+704 tok)
+[16:29:09] [6/30] share_user_read rep=0: success=True attempts=1 class=None 18s ETA 5 min
+[16:29:25]   share_group_update rep=0 attempt=1: none (llm 11s, 11045+1322 tok)
+[16:29:25] [7/30] share_group_update rep=0: success=True attempts=1 class=None 17s ETA 5 min
+[16:29:42]   folder_share rep=0 attempt=1: none (llm 8s, 11080+919 tok)
+[16:29:42] [8/30] folder_share rep=0: success=True attempts=1 class=None 17s ETA 5 min
+[16:29:55]   wrong_passphrase rep=0 attempt=1: none (llm 5s, 11036+493 tok)
+[16:29:55] [9/30] wrong_passphrase rep=0: success=True attempts=1 class=None 14s ETA 5 min
+[16:30:05]   not_found rep=0 attempt=1: none (llm 6s, 11047+610 tok)
+[16:30:05] [10/30] not_found rep=0: success=True attempts=1 class=None 9s ETA 4 min
+[16:30:17]   list_all rep=1 attempt=1: none (llm 8s, 11009+594 tok)
+[16:30:17] [11/30] list_all rep=1: success=True attempts=1 class=None 13s ETA 4 min
+[16:30:31]   list_favorites rep=1 attempt=1: none (llm 7s, 11016+503 tok)
+[16:30:31] [12/30] list_favorites rep=1: success=True attempts=1 class=None 13s ETA 4 min
+[16:30:41]   list_owned rep=1 attempt=1: none (llm 6s, 11029+636 tok)
+[16:30:41] [13/30] list_owned rep=1: success=True attempts=1 class=None 11s ETA 4 min
+[16:30:52]   read_password rep=1 attempt=1: none (llm 6s, 11005+757 tok)
+[16:30:52] [14/30] read_password rep=1: success=True attempts=1 class=None 11s ETA 3 min
+[16:31:00]   create_resource rep=1 attempt=1: none (llm 3s, 11038+274 tok)
+[16:31:00] [15/30] create_resource rep=1: success=True attempts=1 class=None 8s ETA 3 min
+[16:31:14]   share_user_read rep=1 attempt=1: none (llm 6s, 11057+745 tok)
+[16:31:14] [16/30] share_user_read rep=1: success=True attempts=1 class=None 13s ETA 3 min
+[16:31:28]   share_group_update rep=1 attempt=1: none (llm 9s, 11045+1139 tok)
+[16:31:28] [17/30] share_group_update rep=1: success=True attempts=1 class=None 15s ETA 3 min
+[16:31:46]   folder_share rep=1 attempt=1: none (llm 7s, 11080+873 tok)
+[16:31:46] [18/30] folder_share rep=1: success=True attempts=1 class=None 19s ETA 3 min
+[16:31:54]   wrong_passphrase rep=1 attempt=1: none (llm 5s, 11036+477 tok)
+[16:31:54] [19/30] wrong_passphrase rep=1: success=True attempts=1 class=None 8s ETA 2 min
+[16:32:09]   not_found rep=1 attempt=1: none (llm 11s, 11047+921 tok)
+[16:32:09] [20/30] not_found rep=1: success=True attempts=1 class=None 15s ETA 2 min
+[16:32:20]   list_all rep=2 attempt=1: none (llm 6s, 11009+630 tok)
+[16:32:20] [21/30] list_all rep=2: success=True attempts=1 class=None 11s ETA 2 min
+[16:32:31]   list_favorites rep=2 attempt=1: none (llm 5s, 11016+444 tok)
+[16:32:31] [22/30] list_favorites rep=2: success=True attempts=1 class=None 11s ETA 2 min
+[16:32:45]   list_owned rep=2 attempt=1: none (llm 9s, 11029+716 tok)
+[16:32:45] [23/30] list_owned rep=2: success=True attempts=1 class=None 14s ETA 1 min
+[16:32:55]   read_password rep=2 attempt=1: none (llm 5s, 11005+738 tok)
+[16:32:55] [24/30] read_password rep=2: success=True attempts=1 class=None 11s ETA 1 min
+[16:33:06]   create_resource rep=2 attempt=1: none (llm 5s, 11038+442 tok)
+[16:33:06] [25/30] create_resource rep=2: success=True attempts=1 class=None 11s ETA 1 min
+[16:33:21]   share_user_read rep=2 attempt=1: none (llm 8s, 11057+656 tok)
+[16:33:21] [26/30] share_user_read rep=2: success=True attempts=1 class=None 15s ETA 1 min
+[16:33:35]   share_group_update rep=2 attempt=1: none (llm 9s, 11045+1188 tok)
+[16:33:35] [27/30] share_group_update rep=2: success=True attempts=1 class=None 15s ETA 1 min
+[16:33:52]   folder_share rep=2 attempt=1: none (llm 7s, 11080+908 tok)
+[16:33:52] [28/30] folder_share rep=2: success=True attempts=1 class=None 16s ETA 0 min
+[16:33:59]   wrong_passphrase rep=2 attempt=1: none (llm 5s, 11036+561 tok)
+[16:33:59] [29/30] wrong_passphrase rep=2: success=True attempts=1 class=None 8s ETA 0 min
+[16:34:07]   not_found rep=2 attempt=1: none (llm 5s, 11047+581 tok)
+[16:34:07] [30/30] not_found rep=2: success=True attempts=1 class=None 8s ETA 0 min
+[19:19:23] model=openai/gpt-6-luna sdk=after-4 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6-luna.after-4.jsonl
+[19:20:27] model=openai/gpt-6-luna sdk=after-4 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6-luna.after-4.jsonl
+[19:21:31] model=openai/gpt-6-luna sdk=after-4 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6-luna.after-4.jsonl
+[19:22:36] model=openai/gpt-6-luna sdk=after-4 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6-luna.after-4.jsonl
+[19:23:40] model=openai/gpt-6-luna sdk=after-4 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6-luna.after-4.jsonl

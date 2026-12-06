@@ -1,0 +1,444 @@
+{
+  "unit": "percent of runs",
+  "metrics": [
+    "first_try",
+    "final"
+  ],
+  "series": [
+    "before",
+    "after",
+    "after-2",
+    "after-3",
+    "after-4",
+    "after-5",
+    "after-6"
+  ],
+  "data": [
+    {
+      "model": "anthropic/claude-haiku-5.5",
+      "before_first_try": 76.7,
+      "before_first_try_ci": [
+        59.1,
+        88.2
+      ],
+      "before_final": 100.0,
+      "before_final_ci": [
+        88.6,
+        100.0
+      ],
+      "before_n": 30,
+      "after_first_try": 90.0,
+      "after_first_try_ci": [
+        74.4,
+        96.5
+      ],
+      "after_final": 100.0,
+      "after_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after_n": 30,
+      "after-2_first_try": 90.0,
+      "after-2_first_try_ci": [
+        74.4,
+        96.5
+      ],
+      "after-2_final": 100.0,
+      "after-2_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-2_n": 30,
+      "after-3_first_try": 100.0,
+      "after-3_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-3_final": 100.0,
+      "after-3_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-3_n": 30,
+      "after-4_first_try": 100.0,
+      "after-4_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-4_final": 100.0,
+      "after-4_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-4_n": 30,
+      "after-5_first_try": 100.0,
+      "after-5_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-5_final": 100.0,
+      "after-5_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-5_n": 30,
+      "fisher_p_first_try": 0.2989793821568584,
+      "fisher_p_final": 1.0
+    },
+    {
+      "model": "anthropic/claude-sonnet-5.5",
+      "before_first_try": 93.3,
+      "before_first_try_ci": [
+        78.7,
+        98.2
+      ],
+      "before_final": 100.0,
+      "before_final_ci": [
+        88.6,
+        100.0
+      ],
+      "before_n": 30,
+      "after_first_try": 100.0,
+      "after_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after_final": 100.0,
+      "after_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after_n": 30,
+      "after-2_first_try": 100.0,
+      "after-2_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-2_final": 100.0,
+      "after-2_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-2_n": 30,
+      "after-3_first_try": 100.0,
+      "after-3_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-3_final": 100.0,
+      "after-3_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-3_n": 30,
+      "after-4_first_try": 100.0,
+      "after-4_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-4_final": 100.0,
+      "after-4_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-4_n": 30,
+      "after-5_first_try": 100.0,
+      "after-5_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-5_final": 100.0,
+      "after-5_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-5_n": 30,
+      "fisher_p_first_try": 0.49152542372879576,
+      "fisher_p_final": 1.0
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash",
+      "before_first_try": 83.3,
+      "before_first_try_ci": [
+        66.4,
+        92.7
+      ],
+      "before_final": 100.0,
+      "before_final_ci": [
+        88.6,
+        100.0
+      ],
+      "before_n": 30,
+      "after_first_try": 93.3,
+      "after_first_try_ci": [
+        78.7,
+        98.2
+      ],
+      "after_final": 100.0,
+      "after_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after_n": 30,
+      "after-2_first_try": 93.3,
+      "after-2_first_try_ci": [
+        78.7,
+        98.2
+      ],
+      "after-2_final": 100.0,
+      "after-2_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-2_n": 30,
+      "after-3_first_try": 100.0,
+      "after-3_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-3_final": 100.0,
+      "after-3_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-3_n": 30,
+      "after-4_first_try": 100.0,
+      "after-4_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-4_final": 100.0,
+      "after-4_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-4_n": 30,
+      "after-5_first_try": 96.7,
+      "after-5_first_try_ci": [
+        83.3,
+        99.4
+      ],
+      "after-5_final": 100.0,
+      "after-5_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-5_n": 30,
+      "fisher_p_first_try": 0.4238099099829633,
+      "fisher_p_final": 1.0
+    },
+    {
+      "model": "moonshotai/kimi-k3.1-pro",
+      "before_first_try": 90.0,
+      "before_first_try_ci": [
+        74.4,
+        96.5
+      ],
+      "before_final": 100.0,
+      "before_final_ci": [
+        88.6,
+        100.0
+      ],
+      "before_n": 30,
+      "after_first_try": 96.7,
+      "after_first_try_ci": [
+        83.3,
+        99.4
+      ],
+      "after_final": 100.0,
+      "after_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after_n": 30,
+      "after-2_first_try": 100.0,
+      "after-2_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-2_final": 100.0,
+      "after-2_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-2_n": 30,
+      "after-3_first_try": 100.0,
+      "after-3_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-3_final": 100.0,
+      "after-3_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-3_n": 30,
+      "after-4_first_try": 100.0,
+      "after-4_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-4_final": 100.0,
+      "after-4_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-4_n": 30,
+      "after-5_first_try": 100.0,
+      "after-5_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-5_final": 100.0,
+      "after-5_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-5_n": 30,
+      "fisher_p_first_try": 0.6119536128456708,
+      "fisher_p_final": 1.0
+    },
+    {
+      "model": "openai/gpt-6-luna",
+      "before_first_try": 80.0,
+      "before_first_try_ci": [
+        62.7,
+        90.5
+      ],
+      "before_final": 100.0,
+      "before_final_ci": [
+        88.6,
+        100.0
+      ],
+      "before_n": 30,
+      "after_first_try": 76.7,
+      "after_first_try_ci": [
+        59.1,
+        88.2
+      ],
+      "after_final": 100.0,
+      "after_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after_n": 30,
+      "after-2_first_try": 80.0,
+      "after-2_first_try_ci": [
+        62.7,
+        90.5
+      ],
+      "after-2_final": 100.0,
+      "after-2_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-2_n": 30,
+      "after-3_first_try": 93.3,
+      "after-3_first_try_ci": [
+        78.7,
+        98.2
+      ],
+      "after-3_final": 100.0,
+      "after-3_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-3_n": 30,
+      "after-4_first_try": 100.0,
+      "after-4_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-4_final": 100.0,
+      "after-4_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-4_n": 30,
+      "after-5_first_try": 100.0,
+      "after-5_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-5_final": 100.0,
+      "after-5_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-5_n": 30,
+      "fisher_p_first_try": 0.9999999999999646,
+      "fisher_p_final": 1.0
+    },
+    {
+      "model": "openai/gpt-6.1-terra",
+      "before_first_try": 90.0,
+      "before_first_try_ci": [
+        74.4,
+        96.5
+      ],
+      "before_final": 100.0,
+      "before_final_ci": [
+        88.6,
+        100.0
+      ],
+      "before_n": 30,
+      "after_first_try": 90.0,
+      "after_first_try_ci": [
+        74.4,
+        96.5
+      ],
+      "after_final": 100.0,
+      "after_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after_n": 30,
+      "after-2_first_try": 100.0,
+      "after-2_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-2_final": 100.0,
+      "after-2_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-2_n": 30,
+      "after-3_first_try": 100.0,
+      "after-3_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-3_final": 100.0,
+      "after-3_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-3_n": 30,
+      "after-4_first_try": 100.0,
+      "after-4_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-4_final": 100.0,
+      "after-4_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-4_n": 30,
+      "after-5_first_try": 100.0,
+      "after-5_first_try_ci": [
+        88.6,
+        100.0
+      ],
+      "after-5_final": 100.0,
+      "after-5_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-5_n": 30,
+      "fisher_p_first_try": 0.9999999999999434,
+      "fisher_p_final": 1.0
+    }
+  ]
+}
