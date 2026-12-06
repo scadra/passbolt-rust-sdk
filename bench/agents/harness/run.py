@@ -30,6 +30,9 @@ import yaml
 from classify import classify_attempt, final_exception, is_infra_failure
 
 HARNESS_VERSION = "2"
+LLM_RETRIES = 3
+LLM_RETRY_DELAY_S = 15
+RESET_RETRIES = 2
 HARNESS_DIR = Path(__file__).resolve().parent
 DEFAULT_ROOT = HARNESS_DIR.parent
 
@@ -121,6 +124,26 @@ class LLMClient:
         self.api = api
         self.http = httpx.Client(timeout=timeout)
 
+    def post(self, url: str, body: dict) -> httpx.Response:
+        """POST to the LLM server, replaying the same request after a server 5xx.
+
+        A 5xx means the server lost the model runner (killed for memory, then reloaded),
+        not a model answer: the identical request is sent again, up to LLM_RETRIES times.
+
+        @param url Endpoint URL.
+        @param body JSON body.
+        @returns The successful response.
+        @throws httpx.HTTPError When the failure persists or is not a 5xx.
+        """
+        for attempt in range(LLM_RETRIES + 1):
+            response = self.http.post(url, json=body)
+            if response.status_code < 500 or attempt == LLM_RETRIES:
+                response.raise_for_status()
+                return response
+            log(f"  LLM server {response.status_code}, replaying the request in {LLM_RETRY_DELAY_S}s")
+            time.sleep(LLM_RETRY_DELAY_S)
+        raise AssertionError("unreachable")
+
     def chat(self, model: str, messages: list[dict], temperature: float, seed: int,
              max_tokens: int, num_ctx: int) -> dict:
         """Send one chat completion request.
@@ -141,8 +164,7 @@ class LLMClient:
                 "options": {"temperature": temperature, "seed": seed,
                             "num_predict": max_tokens, "num_ctx": num_ctx},
             }
-            response = self.http.post(f"{root}/api/chat", json=body)
-            response.raise_for_status()
+            response = self.post(f"{root}/api/chat", body)
             data = response.json()
             return {
                 "content": data["message"]["content"],
@@ -155,8 +177,7 @@ class LLMClient:
             "seed": seed, "max_tokens": max_tokens, "stream": False,
             "options": {"num_ctx": num_ctx},
         }
-        response = self.http.post(f"{self.base_url}/chat/completions", json=body)
-        response.raise_for_status()
+        response = self.post(f"{self.base_url}/chat/completions", body)
         data = response.json()
         usage = data.get("usage") or {}
         choice = data["choices"][0]
@@ -313,7 +334,17 @@ def reset_server(root: Path, timeout: float, checker_python: Path, task_id: str)
     @throws RuntimeError If the reset or the setup fails.
     """
     started = time.monotonic()
-    proc = subprocess.run(["bash", str(root / "infra" / "reset.sh")], capture_output=True, timeout=timeout)
+    for reset_try in range(RESET_RETRIES + 1):
+        try:
+            proc = subprocess.run(["bash", str(root / "infra" / "reset.sh")], capture_output=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            if reset_try == RESET_RETRIES:
+                raise
+            log(f"  infra/reset.sh timed out after {timeout:.0f}s, retrying")
+            continue
+        if proc.returncode == 0 or reset_try == RESET_RETRIES:
+            break
+        log(f"  infra/reset.sh failed ({proc.returncode}), retrying")
     if proc.returncode != 0:
         raise RuntimeError(f"infra/reset.sh failed ({proc.returncode}): {proc.stderr.decode(errors='replace')[-2000:]}")
     call_tasks(checker_python, root, "setup", {"task_id": task_id, "env": None})
