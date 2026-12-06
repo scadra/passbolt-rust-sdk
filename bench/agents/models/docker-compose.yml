@@ -1,0 +1,22 @@
+name: sdk-bench-models
+services:
+  ollama:
+    # ollama 0.40.21, pinned by digest for reproducibility
+    image: ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
+    container_name: sdk-bench-ollama
+    restart: "no"
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - sdk-bench-ollama-models:/root/.ollama
+    environment:
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_KEEP_ALIVE: "10m"
+      OLLAMA_CONTEXT_LENGTH: "20480"
+      OLLAMA_FLASH_ATTENTION: "1"
+      OLLAMA_KV_CACHE_TYPE: "q8_0"
+    mem_limit: 4500m
+volumes:
+  sdk-bench-ollama-models:
+    name: sdk-bench-ollama-models

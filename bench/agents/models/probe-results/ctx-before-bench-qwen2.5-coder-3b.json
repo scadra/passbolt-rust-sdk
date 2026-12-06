@@ -1,0 +1,58 @@
+{
+  "model": "bench-qwen2.5-coder-3b",
+  "sdk": "before",
+  "started_utc": "23:31:06",
+  "A_cold": {
+    "prompt_eval_count": 5374,
+    "eval_count": 170,
+    "prefill_s": 71.0,
+    "prefill_tok_s": 75.7,
+    "gen_tok_s": 9.9,
+    "load_s": 4.2,
+    "wall_s": 94.8
+  },
+  "B_other_task_same_prefix": {
+    "prompt_eval_count": 5381,
+    "eval_count": 287,
+    "prefill_s": 0.7,
+    "prefill_tok_s": 8143.8,
+    "gen_tok_s": 9.7,
+    "load_s": 0.0,
+    "wall_s": 31.0
+  },
+  "C_openai": [
+    {
+      "usage": {
+        "prompt_tokens": 5381,
+        "prompt_tokens_details": {
+          "cached_tokens": 5380
+        },
+        "completion_tokens": 259,
+        "total_tokens": 5640
+      },
+      "wall_s": 26.9
+    },
+    {
+      "usage": {
+        "prompt_tokens": 5381,
+        "prompt_tokens_details": {
+          "cached_tokens": 5380
+        },
+        "completion_tokens": 259,
+        "total_tokens": 5640
+      },
+      "wall_s": 27.6
+    }
+  ],
+  "C_seed7_t06_identical": true,
+  "api_ps": [
+    {
+      "name": "bench-qwen2.5-coder-3b:latest",
+      "size": 2547767049,
+      "context_length": 20480
+    }
+  ],
+  "cgroup_anon_bytes_end": 2613878784,
+  "cgroup_memory_peak_bytes_since_start": 4718620672,
+  "ended_utc": "23:34:06"
+}

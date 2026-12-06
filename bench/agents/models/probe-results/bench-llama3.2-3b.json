@@ -1,0 +1,57 @@
+{
+  "model": "bench-llama3.2-3b",
+  "cold_load_s": 6.7,
+  "mem_loaded_idle": "3.569GiB / 4.395GiB",
+  "openai_short": {
+    "usage": {
+      "prompt_tokens": 70,
+      "prompt_tokens_details": {
+        "cached_tokens": 69
+      },
+      "completion_tokens": 58,
+      "total_tokens": 128
+    },
+    "finish_reason": "stop",
+    "wall_s": 4.93,
+    "sample_output": "```python\ndef is_prime(n: int) -> bool:\n    return all(n % i != 0 for i in range(2, int(n**0.5) + 1))\n\n# Example usage: print(is_prime(25))  # Output: False\n```"
+  },
+  "seed_same_output_identical": true,
+  "seed_other_output_differs": true,
+  "openai_long": {
+    "usage": {
+      "prompt_tokens": 5835,
+      "prompt_tokens_details": {
+        "cached_tokens": 32
+      },
+      "completion_tokens": 7,
+      "total_tokens": 5842
+    },
+    "answer": "ZEBRA-4417",
+    "needle_found": true,
+    "wall_s": 98.2
+  },
+  "mem_after_long": "3.723GiB / 4.395GiB",
+  "native_long": {
+    "prompt_eval_count": 5841,
+    "eval_count": 146,
+    "prefill_tok_s": 60.7,
+    "gen_tok_s": 6.4,
+    "total_s": 121.3
+  },
+  "mem_peak_sample": "4.059GiB / 4.395GiB",
+  "api_ps": [
+    {
+      "name": "bench-llama3.2-3b:latest",
+      "size": 3209775020,
+      "size_vram": 0,
+      "context_length": 16384
+    }
+  ],
+  "window_utc": [
+    "22:41:38",
+    "22:45:41"
+  ],
+  "host_loadavg_at_start": "1.46 6.52 13.58",
+  "chat_requests_in_window": 6,
+  "exclusive_use": true
+}

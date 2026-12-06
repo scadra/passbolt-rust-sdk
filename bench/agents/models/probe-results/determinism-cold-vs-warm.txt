@@ -1,0 +1,17 @@
+== bench-qwen2.5-coder-3b
+cold {'prompt_tokens': 1562, 'prompt_tokens_details': {'cached_tokens': 0}, 'completion_tokens': 160, 'total_tokens': 1722}
+warm {'prompt_tokens': 1562, 'prompt_tokens_details': {'cached_tokens': 1561}, 'completion_tokens': 160, 'total_tokens': 1722}
+after other {'prompt_tokens': 1562, 'prompt_tokens_details': {'cached_tokens': 1561}, 'completion_tokens': 160, 'total_tokens': 1722}
+cold==warm False warm==after_other True
+== bench-llama3.2-3b
+cold {'prompt_tokens': 1569, 'prompt_tokens_details': {'cached_tokens': 0}, 'completion_tokens': 160, 'total_tokens': 1729}
+warm {'prompt_tokens': 1569, 'prompt_tokens_details': {'cached_tokens': 1568}, 'completion_tokens': 139, 'total_tokens': 1708}
+after other {'prompt_tokens': 1569, 'prompt_tokens_details': {'cached_tokens': 1568}, 'completion_tokens': 139, 'total_tokens': 1708}
+cold==warm False warm==after_other True
+== bench-gemma3-4b
+cold {'prompt_tokens': 1842, 'prompt_tokens_details': {'cached_tokens': 0}, 'completion_tokens': 160, 'total_tokens': 2002}
+warm {'prompt_tokens': 1842, 'prompt_tokens_details': {'cached_tokens': 1841}, 'completion_tokens': 160, 'total_tokens': 2002}
+after other {'prompt_tokens': 1842, 'prompt_tokens_details': {'cached_tokens': 1840}, 'completion_tokens': 160, 'total_tokens': 2002}
+cold==warm False warm==after_other False
+
+[exited with code 0]

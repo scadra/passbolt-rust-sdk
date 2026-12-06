@@ -1,0 +1,20 @@
+{"sdk": "before", "task": "list_all", "exit_code": 0, "seconds": 0.98, "stdout": "AWS root\nGitHub\nOffice Wi-Fi\nProd database\nTwitter\n", "stderr": "", "pass": true, "reason": "5 resource names printed in order"}
+{"sdk": "before", "task": "list_favorites", "exit_code": 0, "seconds": 0.83, "stdout": "GitHub\nProd database\n", "stderr": "", "pass": true, "reason": "2 favorite names printed in order"}
+{"sdk": "before", "task": "list_owned", "exit_code": 0, "seconds": 0.99, "stdout": "Betty mail\n", "stderr": "", "pass": true, "reason": "1 owned resource names printed in order"}
+{"sdk": "before", "task": "read_password", "exit_code": 0, "seconds": 1.07, "stdout": "pg-Bernoulli-Numbers-7\n", "stderr": "", "pass": true, "reason": "the decrypted password, alone"}
+{"sdk": "before", "task": "create_resource", "exit_code": 0, "seconds": 1.35, "stdout": "84ea8e17-ef6a-4455-bff9-d664c93f9a13\n", "stderr": "", "pass": true, "reason": "created with every field, ID printed"}
+{"sdk": "before", "task": "share_user_read", "exit_code": 0, "seconds": 1.93, "stdout": "", "stderr": "", "pass": true, "reason": "betty reads it and decrypts it"}
+{"sdk": "before", "task": "share_group_update", "exit_code": 0, "seconds": 1.65, "stdout": "", "stderr": "", "pass": true, "reason": "the group can update it"}
+{"sdk": "before", "task": "folder_share", "exit_code": 0, "seconds": 3.13, "stdout": "", "stderr": "", "pass": true, "reason": "folder and both items shared read-only, betty decrypts them"}
+{"sdk": "before", "task": "wrong_passphrase", "exit_code": 2, "seconds": 0.57, "stdout": "WRONG_PASSPHRASE\n", "stderr": "", "pass": true, "reason": "WRONG_PASSPHRASE, exit 2"}
+{"sdk": "before", "task": "not_found", "exit_code": 3, "seconds": 1.17, "stdout": "NOT_FOUND\n", "stderr": "", "pass": true, "reason": "NOT_FOUND, exit 3"}
+{"sdk": "after", "task": "list_all", "exit_code": 0, "seconds": 2.26, "stdout": "AWS root\nGitHub\nOffice Wi-Fi\nProd database\nTwitter\n", "stderr": "", "pass": true, "reason": "5 resource names printed in order"}
+{"sdk": "after", "task": "list_favorites", "exit_code": 0, "seconds": 2.06, "stdout": "GitHub\nProd database\n", "stderr": "", "pass": true, "reason": "2 favorite names printed in order"}
+{"sdk": "after", "task": "list_owned", "exit_code": 0, "seconds": 2.19, "stdout": "Betty mail\n", "stderr": "", "pass": true, "reason": "1 owned resource names printed in order"}
+{"sdk": "after", "task": "read_password", "exit_code": 0, "seconds": 2.37, "stdout": "pg-Bernoulli-Numbers-7\n", "stderr": "", "pass": true, "reason": "the decrypted password, alone"}
+{"sdk": "after", "task": "create_resource", "exit_code": 0, "seconds": 2.83, "stdout": "ec8ac6c4-e488-4588-ba6e-96809a5416db\n", "stderr": "", "pass": true, "reason": "created with every field, ID printed"}
+{"sdk": "after", "task": "share_user_read", "exit_code": 0, "seconds": 3.34, "stdout": "", "stderr": "", "pass": true, "reason": "betty reads it and decrypts it", "rerun_after": "grader error from a concurrent infra/reset.sh by the harness smoke test"}
+{"sdk": "after", "task": "share_group_update", "exit_code": 0, "seconds": 2.46, "stdout": "", "stderr": "", "pass": true, "reason": "the group can update it", "rerun_after": "grader error from a concurrent infra/reset.sh by the harness smoke test"}
+{"sdk": "after", "task": "folder_share", "exit_code": 0, "seconds": 7.95, "stdout": "", "stderr": "", "pass": true, "reason": "folder and both items shared read-only, betty decrypts them"}
+{"sdk": "after", "task": "wrong_passphrase", "exit_code": 2, "seconds": 0.77, "stdout": "WRONG_PASSPHRASE\n", "stderr": "", "pass": true, "reason": "WRONG_PASSPHRASE, exit 2"}
+{"sdk": "after", "task": "not_found", "exit_code": 3, "seconds": 1.84, "stdout": "NOT_FOUND\n", "stderr": "", "pass": true, "reason": "NOT_FOUND, exit 3"}

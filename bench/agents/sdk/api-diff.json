@@ -1,0 +1,314 @@
+{
+ "import": {
+  "before": "passbolt_ffi",
+  "after": "passbolt"
+ },
+ "functions": {
+  "removed": [],
+  "added": [
+   "default_password_policies",
+   "generate_passphrase",
+   "generate_password",
+   "generate_pin_code",
+   "generate_secret",
+   "openpgp_engine",
+   "secret_entropy",
+   "secret_strength"
+  ],
+  "changed": [
+   {
+    "name": "fetch_server_key",
+    "before": "(server_url: str, tls_skip_verify: bool) -> FfiServerKey",
+    "after": "(server_url: str, tls_skip_verify: bool = False) -> ServerKey"
+   }
+  ]
+ },
+ "client": {
+  "before_class": "PassboltClient",
+  "after_class": "Client",
+  "removed": [
+   "login_with_options"
+  ],
+  "added": [
+   "get_password_policies",
+   "save_password_policies"
+  ],
+  "changed": [
+   {
+    "name": "create_comment",
+    "before": "(resource_id: str, content: str, parent_id: Optional[str]) -> FfiComment",
+    "after": "(resource_id: str, content: str, parent_id: Optional[str] = None) -> Comment"
+   },
+   {
+    "name": "create_folder",
+    "before": "(name: str, folder_parent_id: Optional[str]) -> FfiFolder",
+    "after": "(name: str, folder_parent_id: Optional[str] = None) -> Folder"
+   },
+   {
+    "name": "create_group",
+    "before": "(name: str, member_ids: List[str], manager_ids: List[str]) -> FfiGroup",
+    "after": "(name: str, member_ids: List[str] = [], manager_ids: List[str] = []) -> Group"
+   },
+   {
+    "name": "create_resource",
+    "before": "(new_resource_json: str) -> FfiResource",
+    "after": "(resource: NewResource) -> Resource"
+   },
+   {
+    "name": "get_resource_view",
+    "before": "(id: str) -> str",
+    "after": "(id: str) -> ResourceView"
+   },
+   {
+    "name": "list_folders",
+    "before": "(search: Optional[str]) -> List[FfiFolder]",
+    "after": "(search: Optional[str] = None) -> List[Folder]"
+   },
+   {
+    "name": "list_resource_views",
+    "before": "(search: Optional[str], with_secrets: bool) -> str",
+    "after": "(search: Optional[str] = None, with_secrets: bool = False) -> List[ResourceView]"
+   },
+   {
+    "name": "list_resources",
+    "before": "(search: Optional[str], favorites_only: bool, owned_by_me: bool) -> List[FfiResource]",
+    "after": "(search: Optional[str] = None, favorites_only: bool = False, owned_by_me: bool = False) -> List[Resource]"
+   },
+   {
+    "name": "list_users",
+    "before": "(search: Optional[str], group_id: Optional[str], admin_only: bool) -> List[FfiUser]",
+    "after": "(search: Optional[str] = None, group_id: Optional[str] = None, admin_only: bool = False) -> List[User]"
+   },
+   {
+    "name": "login",
+    "before": "(server_url: str, private_key_armored: str, passphrase: str)",
+    "after": "(server_url: str, private_key_armored: str, passphrase: str, *, server_public_key: Optional[str] = None, metadata_key_fingerprint: Optional[str] = None, mfa_totp_token: Optional[str] = None, timeout_seconds: Optional[int] = None, tls_skip_verify: bool = False, proxy: Optional[str] = None, client_certificate_pem: Optional[str] = None, client_key_pem: Optional[str] = None) -> Client"
+   },
+   {
+    "name": "move_folder",
+    "before": "(id: str, folder_id: Optional[str]) -> None",
+    "after": "(id: str, folder_id: Optional[str] = None) -> None"
+   },
+   {
+    "name": "move_resource",
+    "before": "(id: str, folder_id: Optional[str]) -> None",
+    "after": "(id: str, folder_id: Optional[str] = None) -> None"
+   },
+   {
+    "name": "share_folder",
+    "before": "(id: str, user_ids: List[str], group_ids: List[str], permission_type: int, with_content: bool) -> None",
+    "after": "(id: str, permission_type: int, user_ids: List[str] = [], group_ids: List[str] = [], with_content: bool = False) -> None"
+   },
+   {
+    "name": "share_resource",
+    "before": "(id: str, user_ids: List[str], group_ids: List[str], permission_type: int) -> None",
+    "after": "(id: str, permission_type: int, user_ids: List[str] = [], group_ids: List[str] = []) -> None"
+   },
+   {
+    "name": "update_group",
+    "before": "(id: str, name: Optional[str], add_member_ids: List[str], add_manager_ids: List[str], remove_member_ids: List[str]) -> FfiGroup",
+    "after": "(id: str, name: Optional[str] = None, add_member_ids: List[str] = [], add_manager_ids: List[str] = [], remove_member_ids: List[str] = []) -> Group"
+   },
+   {
+    "name": "update_resource",
+    "before": "(id: str, changes_json: str) -> FfiResource",
+    "after": "(id: str, changes: ResourceChanges) -> Resource"
+   },
+   {
+    "name": "update_user",
+    "before": "(id: str, first_name: Optional[str], last_name: Optional[str], role: Optional[str]) -> FfiUser",
+    "after": "(id: str, first_name: Optional[str] = None, last_name: Optional[str] = None, role: Optional[str] = None) -> User"
+   }
+  ]
+ },
+ "client_is_context_manager": {
+  "before": false,
+  "after": true
+ },
+ "records": {
+  "renamed": [
+   [
+    "FfiAro",
+    "Aro"
+   ],
+   [
+    "FfiComment",
+    "Comment"
+   ],
+   [
+    "FfiDeleteBlockers",
+    "DeleteBlockers"
+   ],
+   [
+    "FfiFavorite",
+    "Favorite"
+   ],
+   [
+    "FfiFolder",
+    "Folder"
+   ],
+   [
+    "FfiFolderQuery",
+    "FolderQuery"
+   ],
+   [
+    "FfiFolderTreeNode",
+    "FolderTreeNode"
+   ],
+   [
+    "FfiGpgKey",
+    "GpgKey"
+   ],
+   [
+    "FfiGroup",
+    "Group"
+   ],
+   [
+    "FfiGroupDeleteDryRun",
+    "GroupDeleteDryRun"
+   ],
+   [
+    "FfiGroupUser",
+    "GroupUser"
+   ],
+   [
+    "FfiLoginOptions",
+    "LoginOptions"
+   ],
+   [
+    "FfiManagedGroup",
+    "ManagedGroup"
+   ],
+   [
+    "FfiMetadataKeysSettings",
+    "MetadataKeysSettings"
+   ],
+   [
+    "FfiMetadataTypesSettings",
+    "MetadataTypesSettings"
+   ],
+   [
+    "FfiOwnedItem",
+    "OwnedItem"
+   ],
+   [
+    "FfiPasswordExpirySettings",
+    "PasswordExpirySettings"
+   ],
+   [
+    "FfiPermission",
+    "Permission"
+   ],
+   [
+    "FfiResource",
+    "Resource"
+   ],
+   [
+    "FfiResourceQuery",
+    "ResourceQuery"
+   ],
+   [
+    "FfiResourceType",
+    "ResourceType"
+   ],
+   [
+    "FfiRole",
+    "Role"
+   ],
+   [
+    "FfiSecret",
+    "Secret"
+   ],
+   [
+    "FfiSecretData",
+    "SecretData"
+   ],
+   [
+    "FfiServerKey",
+    "ServerKey"
+   ],
+   [
+    "FfiTag",
+    "Tag"
+   ],
+   [
+    "FfiTotpData",
+    "TotpData"
+   ],
+   [
+    "FfiUser",
+    "User"
+   ],
+   [
+    "FfiUserDeleteDryRun",
+    "UserDeleteDryRun"
+   ],
+   [
+    "FfiUserProfile",
+    "UserProfile"
+   ],
+   [
+    "FfiUserQuery",
+    "UserQuery"
+   ]
+  ],
+  "only_before": [
+   "PassboltClient"
+  ],
+  "only_after": [
+   "AsyncClient",
+   "Client",
+   "GeneratorType",
+   "NewResource",
+   "PassphraseGeneratorSettings",
+   "PasswordGeneratorSettings",
+   "PasswordPolicies",
+   "PermissionType",
+   "ResourceChanges",
+   "ResourceView",
+   "Strength",
+   "WordCase"
+  ],
+  "constructor_changed": [
+   {
+    "name": "LoginOptions",
+    "before": "(*, tls_skip_verify: bool, proxy: Optional[str], mfa_totp_token: Optional[str], server_public_key: Optional[str], metadata_key_fingerprint: Optional[str], timeout_seconds: Optional[int], client_certificate_pem: Optional[str], client_key_pem: Optional[str])",
+    "after": "(*, tls_skip_verify: bool = False, proxy: Optional[str] = None, mfa_totp_token: Optional[str] = None, server_public_key: Optional[str] = None, metadata_key_fingerprint: Optional[str] = None, timeout_seconds: Optional[int] = None, client_certificate_pem: Optional[str] = None, client_key_pem: Optional[str] = None)"
+   }
+  ]
+ },
+ "exceptions": {
+  "before": [
+   "InternalError",
+   "PassboltFfiError",
+   "PassboltFfiError.Transport",
+   "PassboltFfiError.Auth",
+   "PassboltFfiError.Crypto",
+   "PassboltFfiError.Api",
+   "PassboltFfiError.NotFound",
+   "PassboltFfiError.Config",
+   "PassboltFfiError.InvalidArgument",
+   "PassboltFfiError.Other"
+  ],
+  "after": [
+   "PassboltError",
+   "PassboltError.Transport",
+   "PassboltError.Auth",
+   "PassboltError.Crypto",
+   "PassboltError.Api",
+   "PassboltError.NotFound",
+   "PassboltError.Config",
+   "PassboltError.InvalidArgument",
+   "PassboltError.Other"
+  ],
+  "after_aliases": {
+   "ApiError": "PassboltError.Api",
+   "AuthError": "PassboltError.Auth",
+   "ConfigError": "PassboltError.Config",
+   "CryptoError": "PassboltError.Crypto",
+   "InvalidArgumentError": "PassboltError.InvalidArgument",
+   "NotFoundError": "PassboltError.NotFound",
+   "TransportError": "PassboltError.Transport"
+  }
+ }
+}

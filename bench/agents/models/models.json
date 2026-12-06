@@ -1,0 +1,291 @@
+{
+  "endpoint": "http://localhost:11434/v1",
+  "container": "sdk-bench-ollama",
+  "note": "Measured on CPU only (WSL2, 32 threads shared with other workloads). See README.md.",
+  "models": [
+    {
+      "name": "bench-qwen2.5-coder-3b",
+      "base": "qwen2.5-coder:3b",
+      "family": "Qwen 2.5 Coder (Alibaba)",
+      "why": "code-specialised reference small coder; smallest footprint (container RAM 2.6-2.8 GB)",
+      "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+      "size_bytes": 1929912626,
+      "parameter_size": "3.1B",
+      "quantization": "Q4_K_M",
+      "format": "gguf",
+      "num_ctx": 20480,
+      "ollama_version": "0.40.21",
+      "measured": {
+        "valid": true,
+        "window_utc": [
+          "22:50:16",
+          "22:54:06"
+        ],
+        "host_loadavg_at_start": "18.54 15.95 15.41",
+        "prefill_tok_s": 70.9,
+        "gen_tok_s": 9.6,
+        "prefill_prompt_tokens": 6039,
+        "short_prompt_wall_s": 6.37,
+        "cold_load_s": 5.3,
+        "resident_size_bytes": 2459162377,
+        "probe_num_ctx": 16384,
+        "docker_stats_mem_incl_page_cache": "3.534GiB / 4.395GiB",
+        "usage_returned": true,
+        "seed_same_output_identical": true,
+        "seed_other_output_differs": true,
+        "needle_at_start_found_6k": true,
+        "long_prompt_tokens": 6023
+      },
+      "context_md_tokens": {
+        "before": 5060,
+        "after": 9656
+      },
+      "realistic": {
+        "before": {
+          "num_ctx": 20480,
+          "cold_prompt_tokens": 5374,
+          "cold_prefill_s": 71.0,
+          "cold_prefill_tok_s": 75.7,
+          "cold_wall_s": 94.8,
+          "gen_tok_s": 9.9,
+          "next_task_prefill_s": 0.7,
+          "next_task_wall_s": 31.0,
+          "next_task_completion_tokens": 287,
+          "seed7_t06_identical_when_cached": true,
+          "resident_size_bytes": 2547767049,
+          "container_anon_bytes": 2613878784
+        },
+        "after": {
+          "num_ctx": 20480,
+          "cold_prompt_tokens": 9971,
+          "cold_prefill_s": 187.1,
+          "cold_prefill_tok_s": 53.3,
+          "cold_wall_s": 226.5,
+          "gen_tok_s": 8.3,
+          "next_task_prefill_s": 1.0,
+          "next_task_wall_s": 29.2,
+          "next_task_completion_tokens": 221,
+          "seed7_t06_identical_when_cached": true,
+          "resident_size_bytes": 2547767049,
+          "container_anon_bytes": 2745405440
+        }
+      }
+    },
+    {
+      "name": "bench-llama3.2-3b",
+      "base": "llama3.2:3b",
+      "family": "Llama 3.2 (Meta)",
+      "why": "general instruct model, very widespread; container RAM 3.5-3.6 GB",
+      "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+      "size_bytes": 2019393189,
+      "parameter_size": "3.2B",
+      "quantization": "Q4_K_M",
+      "format": "gguf",
+      "num_ctx": 20480,
+      "ollama_version": "0.40.21",
+      "measured": {
+        "valid": true,
+        "window_utc": [
+          "22:41:38",
+          "22:45:41"
+        ],
+        "host_loadavg_at_start": "1.46 6.52 13.58",
+        "prefill_tok_s": 60.7,
+        "gen_tok_s": 6.4,
+        "prefill_prompt_tokens": 5841,
+        "short_prompt_wall_s": 4.93,
+        "cold_load_s": 6.7,
+        "resident_size_bytes": 3209775020,
+        "probe_num_ctx": 16384,
+        "docker_stats_mem_incl_page_cache": "4.059GiB / 4.395GiB",
+        "usage_returned": true,
+        "seed_same_output_identical": true,
+        "seed_other_output_differs": true,
+        "needle_at_start_found_6k": true,
+        "long_prompt_tokens": 5835
+      },
+      "context_md_tokens": {
+        "before": 5053,
+        "after": 9633
+      },
+      "realistic": {
+        "before": {
+          "num_ctx": 20480,
+          "cold_prompt_tokens": 5379,
+          "cold_prefill_s": 86.5,
+          "cold_prefill_tok_s": 62.2,
+          "cold_wall_s": 134.4,
+          "gen_tok_s": 6.8,
+          "next_task_prefill_s": 0.9,
+          "next_task_wall_s": 30.7,
+          "next_task_completion_tokens": 187,
+          "seed7_t06_identical_when_cached": true,
+          "resident_size_bytes": 3467724716,
+          "container_anon_bytes": 3494977536
+        },
+        "after": {
+          "num_ctx": 20480,
+          "cold_prompt_tokens": 9960,
+          "cold_prefill_s": 257.8,
+          "cold_prefill_tok_s": 38.6,
+          "cold_wall_s": 300.7,
+          "gen_tok_s": 4.8,
+          "next_task_prefill_s": 1.8,
+          "next_task_wall_s": 36.7,
+          "next_task_completion_tokens": 168,
+          "seed7_t06_identical_when_cached": true,
+          "resident_size_bytes": 3467724716,
+          "container_anon_bytes": 3618799616
+        }
+      }
+    },
+    {
+      "name": "bench-gemma3-4b",
+      "base": "gemma3:4b",
+      "family": "Gemma 3 (Google)",
+      "why": "general instruct model, fastest prefill; derived model is TEXT-ONLY (vision projector layer dropped, see modelfiles/), container RAM 3.4-3.8 GB",
+      "digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+      "size_bytes": 3350272403,
+      "parameter_size": "3.9B",
+      "quantization": "Q4_K_M",
+      "format": "gguf",
+      "num_ctx": 20480,
+      "ollama_version": "0.40.21",
+      "measured": {
+        "valid": true,
+        "window_utc": [
+          "23:50:22",
+          "23:53:29"
+        ],
+        "host_loadavg_at_start": "19.37 18.31 17.27",
+        "prefill_tok_s": 102.5,
+        "gen_tok_s": 8.0,
+        "prefill_prompt_tokens": 6557,
+        "short_prompt_wall_s": 9.11,
+        "cold_load_s": 1.7,
+        "resident_size_bytes": 2846024006,
+        "probe_num_ctx": 20480,
+        "docker_stats_mem_incl_page_cache": "4.319GiB / 4.395GiB",
+        "usage_returned": true,
+        "seed_same_output_identical": true,
+        "seed_other_output_differs": true,
+        "needle_at_start_found_6k": true,
+        "long_prompt_tokens": 6540
+      },
+      "context_md_tokens": {
+        "before": 5968,
+        "after": 11267
+      },
+      "realistic": {
+        "before": {
+          "num_ctx": 20480,
+          "cold_prompt_tokens": 6301,
+          "cold_prefill_s": 61.5,
+          "cold_prefill_tok_s": 102.4,
+          "cold_wall_s": 130.0,
+          "gen_tok_s": 7.9,
+          "next_task_prefill_s": 0.6,
+          "next_task_wall_s": 59.3,
+          "next_task_completion_tokens": 444,
+          "seed7_t06_identical_when_cached": true,
+          "resident_size_bytes": 2846024006,
+          "container_anon_bytes": 3410731008
+        },
+        "after": {
+          "num_ctx": 20480,
+          "cold_prompt_tokens": 11600,
+          "cold_prefill_s": 132.4,
+          "cold_prefill_tok_s": 87.6,
+          "cold_wall_s": 207.5,
+          "gen_tok_s": 7.4,
+          "next_task_prefill_s": 0.9,
+          "next_task_wall_s": 71.8,
+          "next_task_completion_tokens": 512,
+          "seed7_t06_identical_when_cached": true,
+          "resident_size_bytes": 2846024006,
+          "container_anon_bytes": 3844710400
+        }
+      }
+    }
+  ],
+  "alternates": [
+    {
+      "name": "bench-phi4-mini",
+      "base": "phi4-mini:latest",
+      "family": "Phi-4-mini (Microsoft)",
+      "why": "rejected: 3.8 GB resident at 16k ctx, container at its 4.4 GiB limit; above the ~3 GB budget",
+      "digest": "78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753",
+      "size_bytes": 2491876774,
+      "parameter_size": "3.8B",
+      "quantization": "Q4_K_M",
+      "format": "gguf",
+      "num_ctx": 20480,
+      "ollama_version": "0.40.21",
+      "measured": {
+        "valid": true,
+        "window_utc": [
+          "22:45:42",
+          "22:50:16"
+        ],
+        "host_loadavg_at_start": "17.67 12.65 14.49",
+        "prefill_tok_s": 52.7,
+        "gen_tok_s": 5.6,
+        "prefill_prompt_tokens": 5934,
+        "short_prompt_wall_s": 7.99,
+        "cold_load_s": 9.5,
+        "resident_size_bytes": 3825068932,
+        "probe_num_ctx": 16384,
+        "docker_stats_mem_incl_page_cache": "4.37GiB / 4.395GiB",
+        "usage_returned": true,
+        "seed_same_output_identical": true,
+        "seed_other_output_differs": false,
+        "needle_at_start_found_6k": true,
+        "long_prompt_tokens": 5928
+      },
+      "context_md_tokens": {
+        "before": 5073,
+        "after": 9676
+      },
+      "realistic": {}
+    },
+    {
+      "name": "bench-granite3.3-2b",
+      "base": "granite3.3:2b",
+      "family": "Granite 3.3 (IBM)",
+      "why": "alternate: fits (2.4 GB) but slowest prefill and least efficient tokenizer (+17% tokens on context.md)",
+      "digest": "07bd1f170855240f9e162bf54ea494a8bc1c73d8cbd1365d7fccbeb7d2504947",
+      "size_bytes": 1545321637,
+      "parameter_size": "2.5B",
+      "quantization": "Q4_K_M",
+      "format": "gguf",
+      "num_ctx": 20480,
+      "ollama_version": "0.40.21",
+      "measured": {
+        "valid": true,
+        "window_utc": [
+          "22:57:18",
+          "23:02:54"
+        ],
+        "host_loadavg_at_start": "17.21 16.66 15.96",
+        "prefill_tok_s": 47.1,
+        "gen_tok_s": 7.1,
+        "prefill_prompt_tokens": 6727,
+        "short_prompt_wall_s": 4.75,
+        "cold_load_s": 5.1,
+        "resident_size_bytes": 2434300640,
+        "probe_num_ctx": 16384,
+        "docker_stats_mem_incl_page_cache": "2.843GiB / 4.395GiB",
+        "usage_returned": true,
+        "seed_same_output_identical": true,
+        "seed_other_output_differs": false,
+        "needle_at_start_found_6k": true,
+        "long_prompt_tokens": 6710
+      },
+      "context_md_tokens": {
+        "before": 6005,
+        "after": 11251
+      },
+      "realistic": {}
+    }
+  ]
+}

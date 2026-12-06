@@ -1,0 +1,66 @@
+# Passbolt CE de test pour sdk-agent-bench. Projet compose : sdk-bench.
+# Ports sur 127.0.0.1 uniquement. Certificat auto-signé généré par l'image.
+name: sdk-bench
+
+services:
+  db:
+    image: mariadb:11.4
+    container_name: sdk-bench-db
+    restart: "no"
+    mem_limit: 400m
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "true"
+      MARIADB_DATABASE: passbolt
+      MARIADB_USER: passbolt
+      MARIADB_PASSWORD: passbolt-bench
+    command:
+      - --innodb-buffer-pool-size=64M
+      - --performance-schema=OFF
+      - --max-connections=50
+      # Serveur de test jetable : la durabilité ne compte pas, la vitesse du reset si.
+      - --innodb-flush-log-at-trx-commit=0
+      - --innodb-doublewrite=0
+      - --sync-binlog=0
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  passbolt:
+    image: passbolt/passbolt:latest-ce
+    container_name: sdk-bench-passbolt
+    restart: "no"
+    mem_limit: 640m
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_FULL_BASE_URL: https://127.0.0.1:9443
+      DATASOURCES_DEFAULT_HOST: db
+      DATASOURCES_DEFAULT_USERNAME: passbolt
+      DATASOURCES_DEFAULT_PASSWORD: passbolt-bench
+      DATASOURCES_DEFAULT_DATABASE: passbolt
+      EMAIL_TRANSPORT_DEFAULT_HOST: 127.0.0.1
+      EMAIL_TRANSPORT_DEFAULT_PORT: "25"
+      EMAIL_DEFAULT_FROM: no-reply@passbolt.test
+      PASSBOLT_PLUGINS_EMAIL_DIGEST_ENABLED: "false"
+    volumes:
+      - gpg_volume:/etc/passbolt/gpg
+      - jwt_volume:/etc/passbolt/jwt
+    command:
+      - /usr/bin/wait-for.sh
+      - -t
+      - "0"
+      - db:3306
+      - --
+      - /docker-entrypoint.sh
+    ports:
+      - "127.0.0.1:9443:443"
+
+volumes:
+  db_data:
+  gpg_volume:
+  jwt_volume:

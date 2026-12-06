@@ -1,0 +1,21 @@
+# Build outputs: CLI build of infra/seed_data.py, SDK worktrees, wheels and venvs.
+.target/
+target/
+sdk/*/src/
+sdk/*/dist/
+sdk/*/venv/
+sdk/*/api.json
+sdk/*/build.log
+sdk/*/build-time.txt
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+
+# Generated test keys and server state: never commit them.
+infra/keys/
+infra/snapshot/
+infra/env.json
+
+# Lock shared by every process that resets the test server.
+.server.lock
