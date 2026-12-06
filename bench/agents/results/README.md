@@ -5,18 +5,26 @@ hand: error classes are recomputed each time `classify.py` or `report.py` reads 
 
 ## What is committed
 
-`full-v2/` is a **partial run**, copied on December 5, 2026 while `run_all.sh` was still going
-(harness v2, a seed per attempt):
+`full-v2/` is the run of December 5 and 6, 2026 (harness v2, a seed per attempt):
 
 | File | Runs |
 |---|---|
 | `bench-qwen2.5-coder-3b.before.jsonl.gz` | 30 of 30 |
 | `bench-qwen2.5-coder-3b.after.jsonl.gz` | 30 of 30 |
-| `bench-llama3.2-3b.before.jsonl.gz` | 27 of 30 |
-| `bench-llama3.2-3b.after`, `bench-gemma3-4b.*` | not run yet |
+| `bench-llama3.2-3b.before.jsonl.gz` | 30 of 30 |
+| `bench-llama3.2-3b.after.jsonl.gz` | 30 of 30 |
+| `bench-gemma3-4b.before.jsonl.gz` | 30 of 30 |
+| `bench-gemma3-4b.after.jsonl.gz` | 10 of 30, stopped on purpose |
+
+`gemma3:4b` after was stopped at 10 runs: at about 15 minutes a run on CPU, the remaining 20
+would have taken five more hours, and it had no first-try success in 40 runs. `run_all.sh`
+resumes a block where its file ends, so running it again completes the block.
 
 Each `.log` is the progress the harness printed on stderr, and `progress.log` the end of each
-(model, version) block.
+(model, version) block. The run was stopped and resumed several times (machine sleep, a
+session that ended): a resumed `run_all.sh` logs every block it skips as `done`, so the log
+repeats lines, and its `done bench-gemma3-4b after` and `ALL DONE` lines of December 6 come from
+an interrupted pass, not from a finished block. The JSONL files are the reference.
 
 The JSONL files are gzip-compressed. They hold the full transcripts: the code of every attempt,
 its stdout and stderr, and the passwords of the test data set. Compression keeps secret scanners

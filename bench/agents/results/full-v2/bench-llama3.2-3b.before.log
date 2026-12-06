@@ -109,3 +109,15 @@
 [13:23:43] [27/30] share_group_update rep=2: success=False attempts=3 class=sdk_error 219s ETA 9 min
 [13:25:56]   folder_share rep=2 attempt=1: sdk_error (llm 131s, 5453+783 tok)
 [13:28:30]   folder_share rep=2 attempt=2: sdk_error (llm 152s, 6646+786 tok)
+[13:31:25]   folder_share rep=2 attempt=3: sdk_error (llm 173s, 7842+811 tok)
+[13:31:25] [28/30] folder_share rep=2: success=False attempts=3 class=sdk_error 462s ETA 6 min
+[13:32:19]   wrong_passphrase rep=2 attempt=1: exit_nonzero (llm 52s, 5403+318 tok)
+[13:33:15]   wrong_passphrase rep=2 attempt=2: exit_nonzero (llm 54s, 5801+318 tok)
+[13:34:13]   wrong_passphrase rep=2 attempt=3: exit_nonzero (llm 56s, 6199+320 tok)
+[13:34:13] [29/30] wrong_passphrase rep=2: success=False attempts=3 class=exit_nonzero 168s ETA 3 min
+[13:35:12]   not_found rep=2 attempt=1: signature (llm 57s, 5417+346 tok)
+[13:36:18]   not_found rep=2 attempt=2: exit_nonzero (llm 64s, 6009+343 tok)
+[13:37:22]   not_found rep=2 attempt=3: attribute (llm 62s, 6463+347 tok)
+[13:37:22] [30/30] not_found rep=2: success=False attempts=3 class=attribute 188s ETA 0 min
+[21:04:38] model=bench-llama3.2-3b sdk=before tasks=10 reps=3 already done=30 to run=0 out=../results/full-v2/bench-llama3.2-3b.before.jsonl
+[08:31:31] model=bench-llama3.2-3b sdk=before tasks=10 reps=3 already done=30 to run=0 out=../results/full-v2/bench-llama3.2-3b.before.jsonl

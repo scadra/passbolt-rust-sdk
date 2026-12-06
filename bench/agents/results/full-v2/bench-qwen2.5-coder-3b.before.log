@@ -118,3 +118,6 @@
 [09:52:46]   not_found rep=2 attempt=2: signature (llm 35s, 5846+304 tok)
 [09:53:24]   not_found rep=2 attempt=3: signature (llm 36s, 6280+304 tok)
 [09:53:24] [30/30] not_found rep=2: success=False attempts=3 class=signature 110s ETA 0 min
+[21:04:37] model=bench-qwen2.5-coder-3b sdk=before tasks=10 reps=3 already done=30 to run=0 out=../results/full-v2/bench-qwen2.5-coder-3b.before.jsonl
+[08:25:03] model=bench-qwen2.5-coder-3b sdk=before tasks=10 reps=3 already done=30 to run=0 out=../results/full-v2/bench-qwen2.5-coder-3b.before.jsonl
+[08:31:31] model=bench-qwen2.5-coder-3b sdk=before tasks=10 reps=3 already done=30 to run=0 out=../results/full-v2/bench-qwen2.5-coder-3b.before.jsonl

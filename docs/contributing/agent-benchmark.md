@@ -15,9 +15,10 @@ and which parts of the API still trip them up.
 - **Why small models**: a large model guesses its way around an ambiguous API. A small one fails
   where the API is unclear, so each failure points at a flaw: a positional boolean, an error that
   does not say what failed, a doc example that misleads.
-- **Result so far** (`qwen2.5-coder:3b` only): first-try success goes from **0 %** to **37 %**
-  between `e747c12` and `ac394b7`, and signature errors disappear. `llama3.2:3b` and `gemma3:4b`
-  are still running.
+- **Result**: for `qwen2.5-coder:3b`, first-try success goes from **0 %** to **37 %** between
+  `e747c12` and `ac394b7`, and signature errors disappear. `llama3.2:3b` and `gemma3:4b` stay at
+  **0 %** on both sides: the API fixes help a model that can code, not one too weak for the task.
+  The two error-handling tasks fail everywhere.
 - **What to do with it**: the [findings](#findings) list the API defects the runs and the code
   reading point at, each with its file, its state and a proposed fix.
 
@@ -31,7 +32,7 @@ Passbolt server, and checks the server state.
 | Tasks | 10: list all, list favorites, list owned, read a password, create a resource, share with a user (read), share with a group (update), create and share a folder, wrong passphrase, missing resource. |
 | Models | `qwen2.5-coder:3b`, `llama3.2:3b`, `gemma3:4b`, Q4_K_M, served by ollama on CPU. |
 | SDK versions | **Before**: `e747c12` (November 3, 2026), the raw UniFFI module `passbolt_ffi`. **After**: `ac394b7` (December 4, 2026), the `passbolt` package. |
-| Repetitions | 3 per task, model and version: 30 runs per (model, version), 180 in all. |
+| Repetitions | 3 per task, model and version: 30 runs per (model, version), 180 planned. `gemma3:4b` after was stopped at 10 runs (about 15 minutes a run on CPU), so 160 ran. |
 | Attempts | Up to 3 per run. After a failure, the model gets the exit code, stderr, stdout and, when the script raised nothing, the grader's reason. |
 | Sampling | Temperature 0.6, 2,048 output tokens, 20,480-token context. One seed per attempt, derived from the task, the repetition and the attempt, so before and after start from the same draw. |
 | Grading | The grader reads the server state through the after SDK: a resource shared with the wrong permission fails even if the output looks right. The two error tasks are graded on the last line and the exit code. |
@@ -70,17 +71,37 @@ summed over the attempts of a run.
 | Output tokens per run | 1,183 | 713 | |
 | Retries that resend the same script | 31/59 | 17/36 | |
 
-| Model | Before | After |
-|---|---|---|
-| `llama3.2:3b` | Run in progress | Run in progress |
-| `gemma3:4b` | Run in progress | Run in progress |
+All three models, first-try and final success (3 attempts), with tokens per run:
+
+| Model | First try, before | First try, after | Final, before | Final, after | Tokens, before | Tokens, after |
+|---|---:|---:|---:|---:|---:|---:|
+| `qwen2.5-coder:3b` | 0 % (0/30) | **37 %** (11/30) | 3 % (1/30) | 43 % (13/30) | 18,887 | 23,748 (+26 %) |
+| `llama3.2:3b` | 0 % (0/30) | 0 % (0/30) | 3 % (1/30) | 3 % (1/30) | 18,892 | 32,480 (+72 %) |
+| `gemma3:4b` | 0 % (0/30) | 0 % (0/10) | 0 % (0/30) | 10 % (1/10) | 24,778 | 42,152 |
+
+Failed attempts by group, all models:
+
+| Group | Before | After |
+|---|---:|---:|
+| Signature/arguments | **115** (43 %) | **23** (14 %) |
+| Misunderstood error | 72 (27 %) | 41 (24 %) |
+| Wrong result | 28 (10 %) | 40 (24 %) |
+| Nonexistent name | 21 (8 %) | 35 (21 %) |
+| Other | 31 (12 %) | 31 (18 %) |
+| **Total** | **267** | **170** |
 
 What stands out:
 
 - **Simple tasks flip**: `list_all` and `create_resource` go from 0/3 to 3/3. The hard part was
   the signature: positional `login_with_options`, a resource passed as a JSON string.
-- **Error tasks do not move**: `wrong_passphrase` and `not_found` stay at 0/3 on both sides. The
+- **Error tasks do not move**: `wrong_passphrase` and `not_found` get one success in 32 runs,
+  across all models and versions, and that one is an accident (Llama passes the key file path,
+  login fails on `Failed to parse PGP key`, and the script maps that text to the marker). The
   errors are as coarse in both versions (see the findings).
+- **Weaker models fail before the SDK**: Llama's signature errors only fall from 9 to 6 failed
+  runs, and it keeps reading `os.environ["PASSBOLT_KEY_FILE"]` as a file object. Gemma's
+  signature errors vanish (11 failed runs before, 0 after), but in 62 % of its after attempts it
+  copies the docs into Python comments until it runs out of its 2,048 output tokens (23 % before).
 - **The first attempt decides**: even with a fresh seed per attempt, about half the retries
   resend the same script. What the docs make the model write first is what counts.
 
@@ -92,7 +113,7 @@ seed for all the attempts of a run and froze the retries: do not reuse its numbe
 ## Findings
 
 Each item names where the defect lives at `ac394b7`, its state, and the fix to make. Evidence is
-"run" when the qwen runs show it, "code" when it comes from reading the source.
+"run" when the runs show it, "code" when it comes from reading the source.
 
 | # | Finding | State |
 |---|---|---|
@@ -126,8 +147,9 @@ Each item names where the defect lives at `ac394b7`, its state, and the fix to m
   SDK (`client.rs:1232`, `client.rs:1525`, `resource/share.rs:239`).
 - **Misleading doc**: `docs/sdk/api.md:2137-2146`, "Handle a missing resource", catches
   `passbolt.NotFoundError` around `get_resource_view`, which never raises it for a missing ID.
-- **Evidence**: run and code. `not_found` stays at 0/3 on both sides; no after attempt checks
-  `status == 404`, and one reaches `The resource does not exist. (HTTP 404)` and exits 1.
+- **Evidence**: run and code. `not_found` stays at 0/3 for every model, on both sides. The after
+  docs name `NotFoundError` and agents follow them: 9 after attempts catch it, against 4 that
+  check `status == 404` (before, with only `Api` in the docs: 18 checks of 404, 3 of `NotFound`).
 - **Fix**: map a 404 on a single-entity request (`get_resource` and its siblings) to `NotFound`,
   keeping `Api` for the rest; update `an_api_error_keeps_its_status`
   (`crates/passbolt-ffi/tests/session.rs:385`) to match. Until then, fix the example in
@@ -164,8 +186,9 @@ Each item names where the defect lives at `ac394b7`, its state, and the fix to m
   `{error}`, whose `Display` leaves out the source chain. A certificate rejection reads
   `error sending request for url (...)`, with nothing about TLS. `TransportError::Timeout`
   (`crates/passbolt-sdk/src/error.rs:28`) is never built either: a timeout is a `Network` error.
-- **Evidence**: run. Six before attempts fail on that message after forgetting to turn off TLS
-  checks against the self-signed test server, with no hint that TLS is the cause.
+- **Evidence**: run. 40 before attempts, across the three models, fail on that message after
+  forgetting to turn off TLS checks against the self-signed test server, with no hint that TLS is
+  the cause. Gemma gets it 17 times and never adds the option. Qwen, once, blames the URL.
 - **Fix**: append the `source()` chain to the message, and build `Timeout` when
   `error.is_timeout()`; a `Tls` or `Connect` variant would let callers branch without parsing.
 
@@ -225,7 +248,8 @@ Each item names where the defect lives at `ac394b7`, its state, and the fix to m
   `docs/sdk/python.md` grew from 81 to 190 lines, and `AsyncClient` repeats every method of
   `Client` as a coroutine (2,251 tokens).
 - **Evidence**: run. A qwen run costs 26 % more tokens after, although it writes fewer (713
-  output tokens against 1,183).
+  output tokens against 1,183); a llama run costs 72 % more. Gemma hits its output cap in 62 % of
+  after attempts, mostly by copying the docs as comments.
 - **Fix**: describe `AsyncClient` by its difference from `Client` (same methods, awaited) instead
   of repeating each signature in agent-facing references, and keep `docs/sdk/python.md` to what a
   first script needs.
@@ -237,7 +261,7 @@ The harness, the tasks, the graders and the reference solutions are described in
 You need Docker, `uv`, `cargo` and about 5 GB of free RAM; no GPU.
 
 :::caution
-Models run one after the other, on CPU: a full run of 180 runs takes hours. The raw JSONL files
+Models run one after the other, on CPU: a full run of 180 runs takes hours (the 160 that ran here took about 11 hours of compute, 5.4 of them for `gemma3:4b`). The raw JSONL files
 are the reference, since ollama does not return the same output with a cold and a warm cache.
 :::
 

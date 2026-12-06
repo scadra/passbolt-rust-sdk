@@ -3,8 +3,9 @@
 Measure whether small local LLMs can use the Python SDK, before and after the November 2026
 ergonomics changes, by running the scripts they write against a real Passbolt server.
 
-On the partial run committed here, `qwen2.5-coder:3b` solves **0 of 30** runs on the first try with
-the old binding (`e747c12`) and **11 of 30** with the current one (`ac394b7`). Method, full results
+On the run committed here, `qwen2.5-coder:3b` solves **0 of 30** runs on the first try with
+the old binding (`e747c12`) and **11 of 30** with the current one (`ac394b7`); `llama3.2:3b` and
+`gemma3:4b` solve none on either side. Method, full results
 and the API defects they point at: [Agent ergonomics benchmark](../../docs/contributing/agent-benchmark.md).
 
 ## What it does

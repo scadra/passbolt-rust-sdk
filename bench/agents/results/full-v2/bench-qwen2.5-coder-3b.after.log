@@ -95,3 +95,6 @@
 [10:51:54]   not_found rep=2 attempt=2: sdk_error (llm 50s, 10807+258 tok)
 [10:52:49]   not_found rep=2 attempt=3: sdk_error (llm 53s, 11605+258 tok)
 [10:52:49] [30/30] not_found rep=2: success=False attempts=3 class=sdk_error 145s ETA 0 min
+[21:04:37] model=bench-qwen2.5-coder-3b sdk=after tasks=10 reps=3 already done=30 to run=0 out=../results/full-v2/bench-qwen2.5-coder-3b.after.jsonl
+[08:25:04] model=bench-qwen2.5-coder-3b sdk=after tasks=10 reps=3 already done=30 to run=0 out=../results/full-v2/bench-qwen2.5-coder-3b.after.jsonl
+[08:31:31] model=bench-qwen2.5-coder-3b sdk=after tasks=10 reps=3 already done=30 to run=0 out=../results/full-v2/bench-qwen2.5-coder-3b.after.jsonl
