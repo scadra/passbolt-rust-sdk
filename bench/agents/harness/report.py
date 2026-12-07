@@ -21,7 +21,7 @@ from pathlib import Path
 from classify import COARSE, load_overrides, load_runs, reclassify
 from stats import fisher_exact, newcombe_diff, wilson
 
-SDKS = ("before", "after")
+SDKS = ("before", "after", "after-2")
 
 
 def aggregate(runs: list[dict]) -> dict:
@@ -160,13 +160,15 @@ def render_markdown(aggregates: dict, comparisons: dict, tasks: dict, settings: 
             agg = aggregates.get((model, sdk))
             if agg:
                 lines.append(f"| {model} | {sdk} | " + " | ".join(str(agg["error_classes"].get(c, 0)) for c in classes) + " |")
-    lines += ["", "## Final success per task", "", "| task | model | before | after |", "|---|---|---|---|"]
+    present = [sdk for sdk in SDKS if any(s == sdk for _, _, s in tasks)]
+    lines += ["", "## Final success per task", "",
+              "| task | model | " + " | ".join(present) + " |", "|---|---|" + "---|" * len(present)]
     for task, model in sorted({(t, m) for t, m, _ in tasks}):
         cells = []
-        for sdk in SDKS:
+        for sdk in present:
             s, n = tasks.get((task, model, sdk), (0, 0))
             cells.append(f"{s}/{n}" if n else "–")
-        lines.append(f"| {task} | {model} | {cells[0]} | {cells[1]} |")
+        lines.append(f"| {task} | {model} | " + " | ".join(cells) + " |")
     suspected = sum(agg["truncation_suspected"] for (m, _), agg in aggregates.items() if m != "ALL")
     if suspected:
         lines += ["", f"**Warning**: {suspected} run(s) flagged `context_truncation_suspected` (prompt tokens far below the prompt size)."]

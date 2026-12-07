@@ -1,6 +1,6 @@
 """Assemble sdk/<v>/context.md: the Python documentation of the commit + the generated API reference.
 
-Usage: python3 make_context.py <before|after>
+Usage: python3 make_context.py <before|after|after-2>
 
 Same template and order for both versions:
   1. docs/sdk/python.md of the commit, verbatim (only its YAML front matter is removed);

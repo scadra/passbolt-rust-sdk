@@ -84,6 +84,22 @@ def test_report_and_overrides(tmp_path):
     assert table[("m", "before")]["attribute"] == 3 and table[("m", "before")]["signature"] == 1
 
 
+def test_report_shows_the_third_version(tmp_path):
+    rows = [run_row("m", "before", "t1", r, False, False, ["attribute"] * 3) for r in range(2)]
+    rows += [run_row("m", "after", "t1", r, True, False, ["attribute", "none"]) for r in range(2)]
+    rows += [run_row("m", "after-2", "t1", r, True, True, ["none"]) for r in range(2)]
+    results = tmp_path / "r.jsonl"
+    results.write_text("\n".join(json.dumps(r) for r in rows))
+    out = tmp_path / "rep"
+    assert report.main([str(results), "--out-dir", str(out)]) == 0
+    md = (out / "report.md").read_text()
+    assert "| task | model | before | after | after-2 |" in md
+    assert "| t1 | m | 0/2 | 2/2 | 2/2 |" in md
+    assert "| m | after-2 | 2 |" in md
+    chart = json.loads((out / "chart.json").read_text())
+    assert chart["data"][0]["after-2_first_try"] == 100.0
+
+
 def test_load_runs_reads_gzip(tmp_path):
     import gzip
 

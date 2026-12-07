@@ -85,7 +85,7 @@ def entry(name, base, family, why, tags, version):
 def realistic(name):
     """Results of probe_ctx.py (real context.md + real task statements, harness layout)."""
     out = {}
-    for v in ("before", "after"):
+    for v in ("before", "after", "after-2"):
         p = HERE / "probe-results" / f"ctx-{v}-{name}.json"
         if not p.exists():
             continue
