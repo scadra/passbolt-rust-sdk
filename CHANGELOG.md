@@ -63,6 +63,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   new case
 - An unknown resource type names the slugs the server has, and, when a resource of an unknown
   type is shared, its type id and the resource
+- The bindings no longer export the records `ResourceQuery`, `FolderQuery` and `UserQuery`, which
+  no method took: in Java, `ResourceQuery` and `UserQuery` are the builders of the lists, whose
+  classes the generated records replaced, and the sources jar failed on the duplicate
 - CLI: an unknown `mfa_mode` still answers no MFA challenge, as in go-passbolt-cli, but prints a
   warning with the accepted modes first
 - `Rpgp` is a struct with a mode: `Rpgp::default()` is the engine as it was

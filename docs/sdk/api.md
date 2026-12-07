@@ -1986,33 +1986,6 @@ FFI-safe error type exposed to all target languages.
 | `WrongPassphrase` | `reason: string` |
 | `Other` | `reason: string` |
 
-### Records no method takes
-
-Exported with the records, but no method takes them: the list methods take their fields as
-arguments.
-
-#### ResourceQuery
-
-| Field | Type |
-|---|---|
-| `search` | `string?` |
-| `favorites_only` | `bool` |
-| `owned_by_me` | `bool` |
-
-#### FolderQuery
-
-| Field | Type |
-|---|---|
-| `search` | `string?` |
-
-#### UserQuery
-
-| Field | Type |
-|---|---|
-| `search` | `string?` |
-| `group_id` | `string?` |
-| `admin_only` | `bool` |
-
 ## Names in each language
 
 The generators of UniFFI name everything after the Rust names, in the case of the language:
