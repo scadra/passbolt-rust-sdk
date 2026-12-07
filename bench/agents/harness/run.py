@@ -32,6 +32,8 @@ from classify import classify_attempt, final_exception, is_infra_failure
 HARNESS_VERSION = "2"
 LLM_RETRIES = 3
 LLM_RETRY_DELAY_S = 15
+RATE_LIMIT_RETRIES = 8
+RATE_LIMIT_MAX_DELAY_S = 120
 RESET_RETRIES = 2
 HARNESS_DIR = Path(__file__).resolve().parent
 DEFAULT_ROOT = HARNESS_DIR.parent
@@ -110,39 +112,67 @@ def truncate(text: str, limit: int, keep: str = "tail") -> str:
     return text[:limit] + f"\n[... {len(text) - limit} characters cut ...]"
 
 
+def rate_limit_delay(retry_after: str | None, attempt: int) -> int:
+    """Seconds to wait before replaying a rate-limited request.
+
+    @param retry_after The Retry-After header, in seconds, if the provider sent one.
+    @param attempt Rank of this replay, from 1.
+    @returns Retry-After when it is a number, else 5 s doubled at each replay, capped.
+    """
+    if retry_after and retry_after.strip().isdigit():
+        return min(int(retry_after), RATE_LIMIT_MAX_DELAY_S)
+    return min(5 * 2 ** (attempt - 1), RATE_LIMIT_MAX_DELAY_S)
+
+
 class LLMClient:
     """Minimal chat client for an OpenAI-compatible endpoint (or ollama native API)."""
 
-    def __init__(self, base_url: str, api: str, timeout: float) -> None:
+    def __init__(self, base_url: str, api: str, timeout: float, provider: str | None = None) -> None:
         """Create the client.
 
         @param base_url Endpoint, e.g. http://localhost:11434/v1.
         @param api "openai" (/chat/completions) or "ollama" (/api/chat, honours num_ctx).
         @param timeout Request timeout in seconds.
+        @param provider OpenRouter provider to pin, without fallback; None lets OpenRouter route.
         """
+        self.provider = provider
         self.base_url = base_url.rstrip("/")
         self.api = api
-        self.http = httpx.Client(timeout=timeout)
+        # A hosted endpoint (OpenRouter) needs a key; it is read from the environment, never logged.
+        key = os.environ.get("SAB_LLM_API_KEY")
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        self.http = httpx.Client(timeout=timeout, headers=headers)
 
     def post(self, url: str, body: dict) -> httpx.Response:
-        """POST to the LLM server, replaying the same request after a server 5xx.
+        """POST to the LLM server, replaying the same request after a 5xx or a 429.
 
         A 5xx means the server lost the model runner (killed for memory, then reloaded),
         not a model answer: the identical request is sent again, up to LLM_RETRIES times.
+        A 429 means a hosted provider is rate limiting: the request is replayed up to
+        RATE_LIMIT_RETRIES times, after Retry-After or an exponential backoff.
 
         @param url Endpoint URL.
         @param body JSON body.
         @returns The successful response.
-        @throws httpx.HTTPError When the failure persists or is not a 5xx.
+        @throws httpx.HTTPError When the failure persists or is not retryable.
         """
-        for attempt in range(LLM_RETRIES + 1):
+        server_errors = 0
+        rate_limits = 0
+        while True:
             response = self.http.post(url, json=body)
-            if response.status_code < 500 or attempt == LLM_RETRIES:
-                response.raise_for_status()
-                return response
-            log(f"  LLM server {response.status_code}, replaying the request in {LLM_RETRY_DELAY_S}s")
-            time.sleep(LLM_RETRY_DELAY_S)
-        raise AssertionError("unreachable")
+            if response.status_code == 429 and rate_limits < RATE_LIMIT_RETRIES:
+                rate_limits += 1
+                delay = rate_limit_delay(response.headers.get("retry-after"), rate_limits)
+                log(f"  LLM rate limited (429), replaying the request in {delay}s")
+                time.sleep(delay)
+                continue
+            if response.status_code >= 500 and server_errors < LLM_RETRIES:
+                server_errors += 1
+                log(f"  LLM server {response.status_code}, replaying the request in {LLM_RETRY_DELAY_S}s")
+                time.sleep(LLM_RETRY_DELAY_S)
+                continue
+            response.raise_for_status()
+            return response
 
     def chat(self, model: str, messages: list[dict], temperature: float, seed: int,
              max_tokens: int, num_ctx: int) -> dict:
@@ -154,7 +184,7 @@ class LLMClient:
         @param seed Sampling seed.
         @param max_tokens Completion budget.
         @param num_ctx Context window requested from the server.
-        @returns {"content", "prompt_tokens", "completion_tokens", "finish_reason"}.
+        @returns {"content", "prompt_tokens", "completion_tokens", "finish_reason", "provider"}.
         @throws httpx.HTTPError On transport or HTTP failure.
         """
         if self.api == "ollama":
@@ -171,12 +201,15 @@ class LLMClient:
                 "prompt_tokens": data.get("prompt_eval_count"),
                 "completion_tokens": data.get("eval_count"),
                 "finish_reason": data.get("done_reason"),
+                "provider": "ollama",
             }
         body = {
             "model": model, "messages": messages, "temperature": temperature,
             "seed": seed, "max_tokens": max_tokens, "stream": False,
             "options": {"num_ctx": num_ctx},
         }
+        if self.provider:
+            body["provider"] = {"order": [self.provider], "allow_fallbacks": False}
         response = self.post(f"{self.base_url}/chat/completions", body)
         data = response.json()
         usage = data.get("usage") or {}
@@ -186,6 +219,9 @@ class LLMClient:
             "prompt_tokens": usage.get("prompt_tokens"),
             "completion_tokens": usage.get("completion_tokens"),
             "finish_reason": choice.get("finish_reason"),
+            # OpenRouter names the provider that served the request: the same model may run on
+            # different hardware and quantizations from one request to the next.
+            "provider": data.get("provider"),
         }
 
 
@@ -506,7 +542,7 @@ def run_one(args: argparse.Namespace, client: LLMClient, task: dict, rep: int, c
         code, extraction = extract_code(reply["content"])
         attempt: dict[str, Any] = {
             "n": number, "seed": attempt_seed, "extraction": extraction, "code": code, "reply": reply["content"],
-            "finish_reason": reply["finish_reason"], "prompt_tokens": reply["prompt_tokens"],
+            "finish_reason": reply["finish_reason"], "provider": reply.get("provider"), "prompt_tokens": reply["prompt_tokens"],
             "completion_tokens": reply["completion_tokens"], "llm_s": llm_s, "timeout_s": args.exec_timeout,
             "exit_code": None, "timed_out": False, "stdout": "", "stderr": "", "exec_s": None,
             "check": {"pass": False, "reason": "no code extracted"},
@@ -541,7 +577,7 @@ def run_one(args: argparse.Namespace, client: LLMClient, task: dict, rep: int, c
         "temperature": args.temperature, "num_ctx": args.num_ctx,
         "num_ctx_enforced_by": "request" if args.api == "ollama" else "server (Modelfile / OLLAMA_CONTEXT_LENGTH)",
         "max_tokens": args.max_tokens,
-        "api": args.api, "max_attempts": args.max_attempts, "exec_timeout_s": args.exec_timeout,
+        "api": args.api, "base_url": args.base_url, "provider_pinned": args.provider, "max_attempts": args.max_attempts, "exec_timeout_s": args.exec_timeout,
         "reset_mode": "per-attempt",
         "infra_retries": sum(a["infra_retries"] for a in attempts),
         "grader_retries": sum(a["grader_retries"] for a in attempts),
@@ -595,6 +631,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="benchmark root")
     parser.add_argument("--base-url", default=os.environ.get("SAB_LLM_URL", "http://localhost:11434/v1"))
     parser.add_argument("--api", choices=["openai", "ollama"], default="openai")
+    parser.add_argument("--provider", default=None,
+                        help="OpenRouter provider to pin, without fallback (e.g. DeepInfra)")
     parser.add_argument("--temperature", type=float, default=0.6)
     parser.add_argument("--num-ctx", type=int, default=16384)
     parser.add_argument("--max-tokens", type=int, default=2048)
@@ -628,7 +666,7 @@ def main(argv: list[str] | None = None) -> int:
     context = (args.root / "sdk" / args.sdk / "context.md").read_text(encoding="utf-8")
     env_json = json.loads((args.root / "infra" / "env.json").read_text(encoding="utf-8"))
     meta = lookup_meta(args.root, args.model, args.sdk)
-    client = LLMClient(args.base_url, args.api, args.llm_timeout)
+    client = LLMClient(args.base_url, args.api, args.llm_timeout, args.provider)
     args.out.parent.mkdir(parents=True, exist_ok=True)
 
     done = done_keys(args.out)

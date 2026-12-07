@@ -184,3 +184,32 @@ def test_server_lock_is_exclusive(bench_root, fake_llm, tmp_path):
     fcntl.flock(handle, fcntl.LOCK_UN)
     worker.join(timeout=30)
     assert read(out)[0]["success"]
+
+
+def test_rate_limit_delay_follows_retry_after_then_backs_off():
+    assert run.rate_limit_delay("7", 1) == 7
+    assert run.rate_limit_delay("600", 1) == run.RATE_LIMIT_MAX_DELAY_S
+    assert [run.rate_limit_delay(None, n) for n in (1, 2, 3)] == [5, 10, 20]
+    assert run.rate_limit_delay("Wed, 21 Oct 2026 07:28:00 GMT", 10) == run.RATE_LIMIT_MAX_DELAY_S
+
+
+def test_a_429_is_replayed_until_the_provider_answers(monkeypatch):
+    import httpx
+
+    statuses = iter([429, 429, 200])
+    monkeypatch.setattr(run.time, "sleep", lambda _: None)
+    client = run.LLMClient("http://llm.test/v1", "openai", 5)
+    client.http = httpx.Client(transport=httpx.MockTransport(
+        lambda request: httpx.Response(next(statuses), headers={"retry-after": "1"}, json={})))
+    assert client.post("http://llm.test/v1/chat/completions", {}).status_code == 200
+
+
+def test_a_persistent_429_raises(monkeypatch):
+    import httpx
+    import pytest
+
+    monkeypatch.setattr(run.time, "sleep", lambda _: None)
+    client = run.LLMClient("http://llm.test/v1", "openai", 5)
+    client.http = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(429, json={})))
+    with pytest.raises(httpx.HTTPStatusError):
+        client.post("http://llm.test/v1/chat/completions", {})

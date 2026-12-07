@@ -1,0 +1,121 @@
+[12:22:04] model=google/gemma-3-4b-it sdk=before tasks=10 reps=3 already done=0 to run=30 out=../results/openrouter-v1/gemma-3-4b-it.before.jsonl
+[12:22:12]   list_all rep=0 attempt=1: signature (llm 4s, 6295+301 tok)
+[12:22:20]   list_all rep=0 attempt=2: signature (llm 5s, 6739+387 tok)
+[12:22:28]   list_all rep=0 attempt=3: signature (llm 5s, 7258+387 tok)
+[12:22:28] [1/30] list_all rep=0: success=False attempts=3 class=signature 24s ETA 12 min
+[12:22:36]   list_favorites rep=0 attempt=1: signature (llm 3s, 6302+280 tok)
+[12:22:43]   list_favorites rep=0 attempt=2: sdk_error (llm 3s, 6839+277 tok)
+[12:22:51]   list_favorites rep=0 attempt=3: signature (llm 4s, 7699+289 tok)
+[12:22:51] [2/30] list_favorites rep=0: success=False attempts=3 class=signature 24s ETA 11 min
+[12:22:57]   list_owned rep=0 attempt=1: signature (llm 3s, 6315+367 tok)
+[12:23:03]   list_owned rep=0 attempt=2: sdk_error (llm 3s, 6825+355 tok)
+[12:23:11]   list_owned rep=0 attempt=3: signature (llm 5s, 7728+367 tok)
+[12:23:11] [3/30] list_owned rep=0: success=False attempts=3 class=signature 20s ETA 10 min
+[12:23:18]   read_password rep=0 attempt=1: signature (llm 5s, 6291+390 tok)
+[12:23:25]   read_password rep=0 attempt=2: sdk_error (llm 3s, 6823+378 tok)
+[12:23:31]   read_password rep=0 attempt=3: signature (llm 3s, 7747+390 tok)
+[12:23:31] [4/30] read_password rep=0: success=False attempts=3 class=signature 20s ETA 9 min
+[12:23:36]   create_resource rep=0 attempt=1: signature (llm 3s, 6325+298 tok)
+[12:23:42]   create_resource rep=0 attempt=2: sdk_error (llm 3s, 6766+286 tok)
+[12:23:47]   create_resource rep=0 attempt=3: signature (llm 3s, 7597+298 tok)
+[12:23:47] [5/30] create_resource rep=0: success=False attempts=3 class=signature 17s ETA 9 min
+[12:23:53]   share_user_read rep=0 attempt=1: signature (llm 3s, 6350+375 tok)
+[12:24:00]   share_user_read rep=0 attempt=2: sdk_error (llm 4s, 6866+363 tok)
+[12:24:06]   share_user_read rep=0 attempt=3: signature (llm 4s, 7775+375 tok)
+[12:24:06] [6/30] share_user_read rep=0: success=False attempts=3 class=signature 19s ETA 8 min
+[12:24:13]   share_group_update rep=0 attempt=1: signature (llm 5s, 6333+432 tok)
+[12:24:19]   share_group_update rep=0 attempt=2: sdk_error (llm 4s, 6908+420 tok)
+[12:24:25]   share_group_update rep=0 attempt=3: signature (llm 4s, 7875+432 tok)
+[12:24:25] [7/30] share_group_update rep=0: success=False attempts=3 class=signature 20s ETA 8 min
+[12:24:34]   folder_share rep=0 attempt=1: signature (llm 6s, 6375+494 tok)
+[12:24:41]   folder_share rep=0 attempt=2: signature (llm 6s, 7021+536 tok)
+[12:24:51]   folder_share rep=0 attempt=3: sdk_error (llm 7s, 7726+576 tok)
+[12:24:51] [8/30] folder_share rep=0: success=False attempts=3 class=sdk_error 26s ETA 8 min
+[12:24:59]   wrong_passphrase rep=0 attempt=1: signature (llm 5s, 6322+422 tok)
+[12:25:06]   wrong_passphrase rep=0 attempt=2: sdk_error (llm 5s, 6888+410 tok)
+[12:25:13]   wrong_passphrase rep=0 attempt=3: signature (llm 5s, 7844+422 tok)
+[12:25:13] [9/30] wrong_passphrase rep=0: success=False attempts=3 class=signature 22s ETA 7 min
+[12:25:22]   not_found rep=0 attempt=1: signature (llm 6s, 6338+514 tok)
+[12:25:30]   not_found rep=0 attempt=2: signature (llm 6s, 6934+514 tok)
+[12:25:37]   not_found rep=0 attempt=3: signature (llm 4s, 7530+514 tok)
+[12:25:37] [10/30] not_found rep=0: success=False attempts=3 class=signature 24s ETA 7 min
+[12:25:43]   list_all rep=1 attempt=1: signature (llm 3s, 6295+301 tok)
+[12:25:49]   list_all rep=1 attempt=2: sdk_error (llm 2s, 6740+289 tok)
+[12:25:55]   list_all rep=1 attempt=3: signature (llm 3s, 7576+301 tok)
+[12:25:55] [11/30] list_all rep=1: success=False attempts=3 class=signature 19s ETA 7 min
+[12:26:04]   list_favorites rep=1 attempt=1: signature (llm 3s, 6302+320 tok)
+[12:26:13]   list_favorites rep=1 attempt=2: sdk_error (llm 3s, 6767+308 tok)
+[12:26:21]   list_favorites rep=1 attempt=3: signature (llm 3s, 7621+320 tok)
+[12:26:21] [12/30] list_favorites rep=1: success=False attempts=3 class=signature 27s ETA 7 min
+[12:26:28]   list_owned rep=1 attempt=1: name (llm 3s, 6315+354 tok)
+[12:26:38]   list_owned rep=1 attempt=2: name (llm 4s, 6794+354 tok)
+[12:26:43]   list_owned rep=1 attempt=3: name (llm 3s, 7274+354 tok)
+[12:26:43] [13/30] list_owned rep=1: success=False attempts=3 class=name 22s ETA 6 min
+[12:26:49]   read_password rep=1 attempt=1: signature (llm 3s, 6291+362 tok)
+[12:26:55]   read_password rep=1 attempt=2: sdk_error (llm 3s, 6798+350 tok)
+[12:27:02]   read_password rep=1 attempt=3: signature (llm 3s, 7695+362 tok)
+[12:27:02] [14/30] read_password rep=1: success=False attempts=3 class=signature 19s ETA 6 min
+[12:27:11]   create_resource rep=1 attempt=1: signature (llm 2s, 6325+295 tok)
+[12:27:16]   create_resource rep=1 attempt=2: sdk_error (llm 2s, 6763+283 tok)
+[12:27:22]   create_resource rep=1 attempt=3: signature (llm 2s, 7594+295 tok)
+[12:27:22] [15/30] create_resource rep=1: success=False attempts=3 class=signature 20s ETA 5 min
+[12:27:29]   share_user_read rep=1 attempt=1: signature (llm 3s, 6350+378 tok)
+[12:27:35]   share_user_read rep=1 attempt=2: sdk_error (llm 3s, 6872+366 tok)
+[12:27:44]   share_user_read rep=1 attempt=3: signature (llm 3s, 7785+378 tok)
+[12:27:44] [16/30] share_user_read rep=1: success=False attempts=3 class=signature 22s ETA 5 min
+[12:27:50]   share_group_update rep=1 attempt=1: signature (llm 3s, 6333+427 tok)
+[12:27:57]   share_group_update rep=1 attempt=2: sdk_error (llm 3s, 6906+415 tok)
+[12:28:04]   share_group_update rep=1 attempt=3: signature (llm 3s, 7866+462 tok)
+[12:28:04] [17/30] share_group_update rep=1: success=False attempts=3 class=signature 21s ETA 5 min
+[12:28:12]   folder_share rep=1 attempt=1: signature (llm 4s, 6375+609 tok)
+[12:28:20]   folder_share rep=1 attempt=2: signature (llm 4s, 7138+613 tok)
+[12:28:29]   folder_share rep=1 attempt=3: sdk_error (llm 4s, 7911+586 tok)
+[12:28:29] [18/30] folder_share rep=1: success=False attempts=3 class=sdk_error 25s ETA 4 min
+[12:28:36]   wrong_passphrase rep=1 attempt=1: signature (llm 4s, 6322+495 tok)
+[12:28:44]   wrong_passphrase rep=1 attempt=2: signature (llm 4s, 6905+495 tok)
+[12:28:50]   wrong_passphrase rep=1 attempt=3: signature (llm 4s, 7488+499 tok)
+[12:28:50] [19/30] wrong_passphrase rep=1: success=False attempts=3 class=signature 22s ETA 4 min
+[12:28:58]   not_found rep=1 attempt=1: signature (llm 4s, 6338+562 tok)
+[12:29:06]   not_found rep=1 attempt=2: signature (llm 4s, 7202+571 tok)
+[12:29:14]   not_found rep=1 attempt=3: signature (llm 4s, 7856+579 tok)
+[12:29:14] [20/30] not_found rep=1: success=False attempts=3 class=signature 24s ETA 4 min
+[12:29:20]   list_all rep=2 attempt=1: signature (llm 3s, 6295+301 tok)
+[12:29:25]   list_all rep=2 attempt=2: signature (llm 3s, 6741+387 tok)
+[12:29:32]   list_all rep=2 attempt=3: signature (llm 3s, 7260+387 tok)
+[12:29:32] [21/30] list_all rep=2: success=False attempts=3 class=signature 18s ETA 3 min
+[12:29:41]   list_favorites rep=2 attempt=1: signature (llm 2s, 6302+274 tok)
+[12:29:49]   list_favorites rep=2 attempt=2: signature (llm 2s, 6719+274 tok)
+[12:29:56]   list_favorites rep=2 attempt=3: sdk_error (llm 2s, 7138+262 tok)
+[12:29:56] [22/30] list_favorites rep=2: success=False attempts=3 class=sdk_error 25s ETA 3 min
+[12:30:03]   list_owned rep=2 attempt=1: signature (llm 3s, 6315+320 tok)
+[12:30:09]   list_owned rep=2 attempt=2: sdk_error (llm 2s, 6778+308 tok)
+[12:30:15]   list_owned rep=2 attempt=3: signature (llm 3s, 7633+320 tok)
+[12:30:15] [23/30] list_owned rep=2: success=False attempts=3 class=signature 18s ETA 3 min
+[12:30:21]   read_password rep=2 attempt=1: signature (llm 3s, 6291+382 tok)
+[12:30:27]   read_password rep=2 attempt=2: sdk_error (llm 3s, 6817+370 tok)
+[12:30:34]   read_password rep=2 attempt=3: signature (llm 3s, 7734+382 tok)
+[12:30:34] [24/30] read_password rep=2: success=False attempts=3 class=signature 20s ETA 2 min
+[12:30:40]   create_resource rep=2 attempt=1: signature (llm 2s, 6325+271 tok)
+[12:30:46]   create_resource rep=2 attempt=2: sdk_error (llm 2s, 6740+259 tok)
+[12:30:51]   create_resource rep=2 attempt=3: exit_nonzero (llm 2s, 7546+267 tok)
+[12:30:51] [25/30] create_resource rep=2: success=False attempts=3 class=exit_nonzero 18s ETA 2 min
+[12:30:59]   share_user_read rep=2 attempt=1: signature (llm 3s, 6350+322 tok)
+[12:31:05]   share_user_read rep=2 attempt=2: sdk_error (llm 3s, 6814+310 tok)
+[12:31:11]   share_user_read rep=2 attempt=3: signature (llm 3s, 7672+322 tok)
+[12:31:11] [26/30] share_user_read rep=2: success=False attempts=3 class=signature 20s ETA 1 min
+[12:31:18]   share_group_update rep=2 attempt=1: signature (llm 3s, 6333+406 tok)
+[12:31:24]   share_group_update rep=2 attempt=2: sdk_error (llm 3s, 6883+394 tok)
+[12:31:29]   share_group_update rep=2 attempt=3: sdk_error (llm 2s, 7824+360 tok)
+[12:31:29] [27/30] share_group_update rep=2: success=False attempts=3 class=sdk_error 19s ETA 1 min
+[12:31:35]   folder_share rep=2 attempt=1: signature (llm 4s, 6375+587 tok)
+[12:31:43]   folder_share rep=2 attempt=2: signature (llm 4s, 7114+584 tok)
+[12:31:50]   folder_share rep=2 attempt=3: signature (llm 4s, 7848+583 tok)
+[12:31:50] [28/30] folder_share rep=2: success=False attempts=3 class=signature 21s ETA 1 min
+[12:31:56]   wrong_passphrase rep=2 attempt=1: exit_nonzero (llm 3s, 6322+342 tok)
+[12:32:02]   wrong_passphrase rep=2 attempt=2: exit_nonzero (llm 2s, 6746+352 tok)
+[12:32:08]   wrong_passphrase rep=2 attempt=3: exit_nonzero (llm 2s, 7180+352 tok)
+[12:32:08] [29/30] wrong_passphrase rep=2: success=False attempts=3 class=exit_nonzero 19s ETA 0 min
+[12:32:16]   not_found rep=2 attempt=1: signature (llm 3s, 6338+496 tok)
+[12:32:26]   not_found rep=2 attempt=2: sdk_error (llm 3s, 6918+482 tok)
+[12:32:33]   not_found rep=2 attempt=3: signature (llm 4s, 7524+496 tok)
+[12:32:33] [30/30] not_found rep=2: success=False attempts=3 class=signature 25s ETA 0 min

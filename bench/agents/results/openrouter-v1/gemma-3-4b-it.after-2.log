@@ -1,0 +1,105 @@
+[12:46:53] model=google/gemma-3-4b-it sdk=after-2 tasks=10 reps=3 already done=0 to run=30 out=../results/openrouter-v1/gemma-3-4b-it.after-2.jsonl
+[12:47:02]   list_all rep=0 attempt=1: none (llm 2s, 11917+248 tok)
+[12:47:02] [1/30] list_all rep=0: success=True attempts=1 class=None 9s ETA 4 min
+[12:47:15]   list_favorites rep=0 attempt=1: none (llm 5s, 11924+247 tok)
+[12:47:15] [2/30] list_favorites rep=0: success=True attempts=1 class=None 13s ETA 5 min
+[12:47:23]   list_owned rep=0 attempt=1: none (llm 2s, 11937+280 tok)
+[12:47:23] [3/30] list_owned rep=0: success=True attempts=1 class=None 9s ETA 5 min
+[12:47:33]   read_password rep=0 attempt=1: attribute (llm 2s, 11913+286 tok)
+[12:47:43]   read_password rep=0 attempt=2: attribute (llm 2s, 12353+286 tok)
+[12:47:54]   read_password rep=0 attempt=3: attribute (llm 2s, 12793+286 tok)
+[12:47:54] [4/30] read_password rep=0: success=False attempts=3 class=attribute 31s ETA 7 min
+[12:48:05]   create_resource rep=0 attempt=1: wrong_output (llm 2s, 11947+275 tok)
+[12:48:12]   create_resource rep=0 attempt=2: signature (llm 2s, 12401+287 tok)
+[12:48:21]   create_resource rep=0 attempt=3: none (llm 2s, 12941+287 tok)
+[12:48:21] [5/30] create_resource rep=0: success=True attempts=3 class=None 28s ETA 7 min
+[12:48:31]   share_user_read rep=0 attempt=1: wrong_output (llm 3s, 11972+376 tok)
+[12:48:43]   share_user_read rep=0 attempt=2: wrong_output (llm 3s, 12501+376 tok)
+[12:48:55]   share_user_read rep=0 attempt=3: wrong_output (llm 3s, 13030+379 tok)
+[12:48:55] [6/30] share_user_read rep=0: success=False attempts=3 class=wrong_output 35s ETA 8 min
+[12:49:04]   share_group_update rep=0 attempt=1: sdk_error (llm 3s, 11955+437 tok)
+[12:49:11]   share_group_update rep=0 attempt=2: sdk_error (llm 3s, 13215+437 tok)
+[12:49:22]   share_group_update rep=0 attempt=3: wrong_output (llm 3s, 14487+423 tok)
+[12:49:22] [7/30] share_group_update rep=0: success=False attempts=3 class=wrong_output 27s ETA 8 min
+[12:49:36]   folder_share rep=0 attempt=1: wrong_output (llm 4s, 11997+662 tok)
+[12:49:50]   folder_share rep=0 attempt=2: wrong_output (llm 5s, 12855+676 tok)
+[12:50:03]   folder_share rep=0 attempt=3: wrong_output (llm 5s, 13727+776 tok)
+[12:50:03] [8/30] folder_share rep=0: success=False attempts=3 class=wrong_output 42s ETA 9 min
+[12:50:10]   wrong_passphrase rep=0 attempt=1: exit_nonzero (llm 2s, 11944+344 tok)
+[12:50:18]   wrong_passphrase rep=0 attempt=2: exit_nonzero (llm 3s, 12436+344 tok)
+[12:50:25]   wrong_passphrase rep=0 attempt=3: exit_nonzero (llm 2s, 12928+352 tok)
+[12:50:25] [9/30] wrong_passphrase rep=0: success=False attempts=3 class=exit_nonzero 21s ETA 8 min
+[12:50:32]   not_found rep=0 attempt=1: exit_nonzero (llm 2s, 11960+375 tok)
+[12:50:41]   not_found rep=0 attempt=2: exit_nonzero (llm 3s, 12562+375 tok)
+[12:50:50]   not_found rep=0 attempt=3: exit_nonzero (llm 3s, 13164+381 tok)
+[12:50:50] [10/30] not_found rep=0: success=False attempts=3 class=exit_nonzero 25s ETA 8 min
+[12:51:00]   list_all rep=1 attempt=1: none (llm 2s, 11917+270 tok)
+[12:51:00] [11/30] list_all rep=1: success=True attempts=1 class=None 11s ETA 7 min
+[12:51:09]   list_favorites rep=1 attempt=1: attribute (llm 2s, 11924+239 tok)
+[12:51:25]   list_favorites rep=1 attempt=2: attribute (llm 2s, 12316+239 tok)
+[12:51:37]   list_favorites rep=1 attempt=3: attribute (llm 2s, 12708+239 tok)
+[12:51:37] [12/30] list_favorites rep=1: success=False attempts=3 class=attribute 37s ETA 7 min
+[12:51:44]   list_owned rep=1 attempt=1: none (llm 2s, 11937+301 tok)
+[12:51:44] [13/30] list_owned rep=1: success=True attempts=1 class=None 7s ETA 6 min
+[12:51:57]   read_password rep=1 attempt=1: attribute (llm 2s, 11913+288 tok)
+[12:52:07]   read_password rep=1 attempt=2: attribute (llm 3s, 12355+290 tok)
+[12:52:17]   read_password rep=1 attempt=3: attribute (llm 3s, 12801+288 tok)
+[12:52:17] [14/30] read_password rep=1: success=False attempts=3 class=attribute 34s ETA 6 min
+[12:52:29]   create_resource rep=1 attempt=1: wrong_output (llm 3s, 11947+299 tok)
+[12:52:36]   create_resource rep=1 attempt=2: signature (llm 2s, 12422+311 tok)
+[12:52:48]   create_resource rep=1 attempt=3: none (llm 3s, 12889+311 tok)
+[12:52:48] [15/30] create_resource rep=1: success=True attempts=3 class=None 31s ETA 6 min
+[12:53:00]   share_user_read rep=1 attempt=1: wrong_output (llm 3s, 11972+398 tok)
+[12:53:13]   share_user_read rep=1 attempt=2: wrong_output (llm 3s, 12523+398 tok)
+[12:53:26]   share_user_read rep=1 attempt=3: wrong_output (llm 3s, 13074+398 tok)
+[12:53:26] [16/30] share_user_read rep=1: success=False attempts=3 class=wrong_output 38s ETA 6 min
+[12:53:40]   share_group_update rep=1 attempt=1: wrong_output (llm 4s, 11955+437 tok)
+[12:53:51]   share_group_update rep=1 attempt=2: wrong_output (llm 3s, 12540+477 tok)
+[12:54:02]   share_group_update rep=1 attempt=3: wrong_output (llm 3s, 13165+477 tok)
+[12:54:02] [17/30] share_group_update rep=1: success=False attempts=3 class=wrong_output 37s ETA 6 min
+[12:54:12]   folder_share rep=1 attempt=1: exit_nonzero (llm 4s, 11997+509 tok)
+[12:54:23]   folder_share rep=1 attempt=2: exit_nonzero (llm 4s, 12658+509 tok)
+[12:54:35]   folder_share rep=1 attempt=3: exit_nonzero (llm 4s, 13319+509 tok)
+[12:54:35] [18/30] folder_share rep=1: success=False attempts=3 class=exit_nonzero 33s ETA 5 min
+[12:54:43]   wrong_passphrase rep=1 attempt=1: exit_nonzero (llm 2s, 11944+290 tok)
+[12:54:50]   wrong_passphrase rep=1 attempt=2: exit_nonzero (llm 3s, 12432+290 tok)
+[12:54:57]   wrong_passphrase rep=1 attempt=3: exit_nonzero (llm 2s, 12920+290 tok)
+[12:54:57] [19/30] wrong_passphrase rep=1: success=False attempts=3 class=exit_nonzero 23s ETA 5 min
+[12:55:04]   not_found rep=1 attempt=1: exit_nonzero (llm 2s, 11960+333 tok)
+[12:55:10]   not_found rep=1 attempt=2: exit_nonzero (llm 3s, 12468+333 tok)
+[12:55:16]   not_found rep=1 attempt=3: exit_nonzero (llm 3s, 12976+333 tok)
+[12:55:16] [20/30] not_found rep=1: success=False attempts=3 class=exit_nonzero 20s ETA 4 min
+[12:55:24]   list_all rep=2 attempt=1: none (llm 2s, 11917+246 tok)
+[12:55:24] [21/30] list_all rep=2: success=True attempts=1 class=None 8s ETA 4 min
+[12:55:35]   list_favorites rep=2 attempt=1: attribute (llm 2s, 11924+242 tok)
+[12:55:47]   list_favorites rep=2 attempt=2: attribute (llm 3s, 12319+242 tok)
+[12:55:59]   list_favorites rep=2 attempt=3: attribute (llm 2s, 12714+242 tok)
+[12:55:59] [22/30] list_favorites rep=2: success=False attempts=3 class=attribute 36s ETA 3 min
+[12:56:11]   list_owned rep=2 attempt=1: none (llm 3s, 11937+336 tok)
+[12:56:11] [23/30] list_owned rep=2: success=True attempts=1 class=None 11s ETA 3 min
+[12:56:19]   read_password rep=2 attempt=1: none (llm 3s, 11913+339 tok)
+[12:56:19] [24/30] read_password rep=2: success=True attempts=1 class=None 8s ETA 2 min
+[12:56:32]   create_resource rep=2 attempt=1: wrong_output (llm 3s, 11947+319 tok)
+[12:56:39]   create_resource rep=2 attempt=2: signature (llm 3s, 12439+331 tok)
+[12:56:50]   create_resource rep=2 attempt=3: none (llm 3s, 12926+331 tok)
+[12:56:50] [25/30] create_resource rep=2: success=True attempts=3 class=None 32s ETA 2 min
+[12:57:04]   share_user_read rep=2 attempt=1: wrong_output (llm 4s, 11972+354 tok)
+[12:57:16]   share_user_read rep=2 attempt=2: wrong_output (llm 3s, 12477+354 tok)
+[12:57:26]   share_user_read rep=2 attempt=3: wrong_output (llm 3s, 12982+354 tok)
+[12:57:26] [26/30] share_user_read rep=2: success=False attempts=3 class=wrong_output 36s ETA 2 min
+[12:57:37]   share_group_update rep=2 attempt=1: signature (llm 6s, 11955+538 tok)
+[12:57:47]   share_group_update rep=2 attempt=2: signature (llm 5s, 12824+535 tok)
+[12:57:56]   share_group_update rep=2 attempt=3: signature (llm 4s, 13678+529 tok)
+[12:57:56] [27/30] share_group_update rep=2: success=False attempts=3 class=signature 31s ETA 1 min
+[12:58:11]   folder_share rep=2 attempt=1: wrong_output (llm 5s, 11997+572 tok)
+[12:58:24]   folder_share rep=2 attempt=2: wrong_output (llm 5s, 12761+572 tok)
+[12:58:39]   folder_share rep=2 attempt=3: wrong_output (llm 4s, 13525+575 tok)
+[12:58:39] [28/30] folder_share rep=2: success=False attempts=3 class=wrong_output 43s ETA 1 min
+[12:58:46]   wrong_passphrase rep=2 attempt=1: exit_nonzero (llm 3s, 11944+290 tok)
+[12:58:53]   wrong_passphrase rep=2 attempt=2: exit_nonzero (llm 2s, 12432+290 tok)
+[12:59:00]   wrong_passphrase rep=2 attempt=3: none (llm 3s, 12920+292 tok)
+[12:59:00] [29/30] wrong_passphrase rep=2: success=True attempts=3 class=None 22s ETA 0 min
+[12:59:08]   not_found rep=2 attempt=1: exit_nonzero (llm 3s, 11960+402 tok)
+[12:59:13]   not_found rep=2 attempt=2: exit_nonzero (llm 3s, 12509+402 tok)
+[12:59:19]   not_found rep=2 attempt=3: exit_nonzero (llm 3s, 13058+402 tok)
+[12:59:19] [30/30] not_found rep=2: success=False attempts=3 class=exit_nonzero 19s ETA 0 min
