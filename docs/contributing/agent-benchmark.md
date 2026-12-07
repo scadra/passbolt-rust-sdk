@@ -117,16 +117,22 @@ Each item names where the defect lives at `ac394b7`, its state, and the fix to m
 
 | # | Finding | State |
 |---|---|---|
-| 1 | [Positional booleans still documented in Java](#1-positional-booleans-still-documented-in-java) | Fixed in `9c0c394` for the UniFFI languages; open for Java |
-| 2 | [A missing resource is `Api(404)`, not `NotFound`](#2-a-missing-resource-is-api404-not-notfound) | Open |
+| 1 | [Positional booleans still documented in Java](#1-positional-booleans-still-documented-in-java) | Fixed in `9c0c394` for the UniFFI languages, in [#7](https://github.com/scadra/passbolt-rust-sdk/pull/7) for Java (`ResourceQuery`, `ResourceViewQuery`, `UserQuery`) |
+| 2 | [A missing resource is `Api(404)`, not `NotFound`](#2-a-missing-resource-is-api404-not-notfound) | Fixed in [#1](https://github.com/scadra/passbolt-rust-sdk/pull/1) |
 | 3 | [`AuthError::SessionExpired` is never built](#3-autherrorsessionexpired-is-never-built) | Open |
 | 4 | [Auth causes differ only by their text](#4-auth-causes-differ-only-by-their-text) | Fixed on WASM (`e9612f9`); open for UniFFI |
 | 5 | [`Transport` loses the cause](#5-transport-loses-the-cause) | Open |
-| 6 | [`validation_errors` is dropped at the FFI boundary](#6-validation_errors-is-dropped-at-the-ffi-boundary) | Open |
-| 7 | [`mfa_mode` is a string with two spellings](#7-mfa_mode-is-a-string-with-two-spellings) | Open |
-| 8 | [Python doc examples are not checked in CI](#8-python-doc-examples-are-not-checked-in-ci) | Open |
+| 6 | [`validation_errors` is dropped at the FFI boundary](#6-validation_errors-is-dropped-at-the-ffi-boundary) | Fixed in [#2](https://github.com/scadra/passbolt-rust-sdk/pull/2): the message names each invalid field |
+| 7 | [`mfa_mode` is a string with two spellings](#7-mfa_mode-is-a-string-with-two-spellings) | Partly fixed in [#4](https://github.com/scadra/passbolt-rust-sdk/pull/4): `MfaMode`, and a warning for an unknown mode; the secret is not carried by the mode yet |
+| 8 | [Python doc examples are not checked in CI](#8-python-doc-examples-are-not-checked-in-ci) | Fixed in [#3](https://github.com/scadra/passbolt-rust-sdk/pull/3), with Kotlin, Swift and Ruby; `dotnet.md` open |
 | 9 | [The quick start is copied as written](#9-the-quick-start-is-copied-as-written) | Partly fixed in `0420224`; open |
 | 10 | [The longer context costs tokens](#10-the-longer-context-costs-tokens) | Open, trade-off |
+
+Two more changes come from the names the agents invented in the `after` runs, not from a finding
+above: `Client.login(private_key_file=...)` and a key given as `bytes` ([#5](https://github.com/scadra/passbolt-rust-sdk/pull/5)), for the
+`private_key=`, `private_key_path=` and binary reads the agents wrote; and `async with
+AsyncClient.login(...)` without `await` ([#6](https://github.com/scadra/passbolt-rust-sdk/pull/6)). The version with every fix is `after-2` in
+`bench/agents/sdk/versions.json`: it is built and has its context, but it has not been run yet.
 
 ### 1. Positional booleans still documented in Java
 
