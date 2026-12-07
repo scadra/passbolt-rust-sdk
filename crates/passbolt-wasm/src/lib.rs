@@ -74,6 +74,7 @@ const fn error_code(error: &PassboltError) -> &'static str {
             CryptoError::KeyParse(_) => "INVALID_KEY",
             CryptoError::Decrypt(_) => "DECRYPTION_FAILED",
             CryptoError::Encrypt(_) => "ENCRYPTION_FAILED",
+            CryptoError::Verify(_) => "SIGNATURE_INVALID",
             CryptoError::UntrustedMetadataKey { .. } => "UNTRUSTED_METADATA_KEY",
             _ => "CRYPTO",
         },
@@ -1549,6 +1550,7 @@ mod tests {
     #[case::session_expired(AuthError::SessionExpired.into(), "SESSION_EXPIRED")]
     #[case::key_cross_check(AuthError::KeyCrossCheckFailed.into(), "SERVER_IDENTITY_MISMATCH")]
     #[case::decrypt(CryptoError::Decrypt("no key".into()).into(), "DECRYPTION_FAILED")]
+    #[case::verify(CryptoError::Verify("unsigned".into()).into(), "SIGNATURE_INVALID")]
     #[case::api_404(api_error(404), "NOT_FOUND")]
     #[case::api_400(api_error(400), "API")]
     #[case::not_found(PassboltError::NotFound("r1".into()), "NOT_FOUND")]
