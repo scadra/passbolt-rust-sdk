@@ -32,6 +32,8 @@ from classify import classify_attempt, final_exception, is_infra_failure
 HARNESS_VERSION = "2"
 LLM_RETRIES = 3
 LLM_RETRY_DELAY_S = 15
+RATE_LIMIT_RETRIES = 8
+RATE_LIMIT_MAX_DELAY_S = 120
 RESET_RETRIES = 2
 HARNESS_DIR = Path(__file__).resolve().parent
 DEFAULT_ROOT = HARNESS_DIR.parent
@@ -110,6 +112,18 @@ def truncate(text: str, limit: int, keep: str = "tail") -> str:
     return text[:limit] + f"\n[... {len(text) - limit} characters cut ...]"
 
 
+def rate_limit_delay(retry_after: str | None, attempt: int) -> int:
+    """Seconds to wait before replaying a rate-limited request.
+
+    @param retry_after The Retry-After header, in seconds, if the provider sent one.
+    @param attempt Rank of this replay, from 1.
+    @returns Retry-After when it is a number, else 5 s doubled at each replay, capped.
+    """
+    if retry_after and retry_after.strip().isdigit():
+        return min(int(retry_after), RATE_LIMIT_MAX_DELAY_S)
+    return min(5 * 2 ** (attempt - 1), RATE_LIMIT_MAX_DELAY_S)
+
+
 class LLMClient:
     """Minimal chat client for an OpenAI-compatible endpoint (or ollama native API)."""
 
@@ -130,24 +144,35 @@ class LLMClient:
         self.http = httpx.Client(timeout=timeout, headers=headers)
 
     def post(self, url: str, body: dict) -> httpx.Response:
-        """POST to the LLM server, replaying the same request after a server 5xx.
+        """POST to the LLM server, replaying the same request after a 5xx or a 429.
 
         A 5xx means the server lost the model runner (killed for memory, then reloaded),
         not a model answer: the identical request is sent again, up to LLM_RETRIES times.
+        A 429 means a hosted provider is rate limiting: the request is replayed up to
+        RATE_LIMIT_RETRIES times, after Retry-After or an exponential backoff.
 
         @param url Endpoint URL.
         @param body JSON body.
         @returns The successful response.
-        @throws httpx.HTTPError When the failure persists or is not a 5xx.
+        @throws httpx.HTTPError When the failure persists or is not retryable.
         """
-        for attempt in range(LLM_RETRIES + 1):
+        server_errors = 0
+        rate_limits = 0
+        while True:
             response = self.http.post(url, json=body)
-            if response.status_code < 500 or attempt == LLM_RETRIES:
-                response.raise_for_status()
-                return response
-            log(f"  LLM server {response.status_code}, replaying the request in {LLM_RETRY_DELAY_S}s")
-            time.sleep(LLM_RETRY_DELAY_S)
-        raise AssertionError("unreachable")
+            if response.status_code == 429 and rate_limits < RATE_LIMIT_RETRIES:
+                rate_limits += 1
+                delay = rate_limit_delay(response.headers.get("retry-after"), rate_limits)
+                log(f"  LLM rate limited (429), replaying the request in {delay}s")
+                time.sleep(delay)
+                continue
+            if response.status_code >= 500 and server_errors < LLM_RETRIES:
+                server_errors += 1
+                log(f"  LLM server {response.status_code}, replaying the request in {LLM_RETRY_DELAY_S}s")
+                time.sleep(LLM_RETRY_DELAY_S)
+                continue
+            response.raise_for_status()
+            return response
 
     def chat(self, model: str, messages: list[dict], temperature: float, seed: int,
              max_tokens: int, num_ctx: int) -> dict:
