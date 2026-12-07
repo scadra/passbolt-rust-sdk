@@ -27,6 +27,8 @@ const ERIN_PUBLIC: &str = include_str!("../../tests/fixtures/keys/erin_public.as
 const ERIN_SEIPD_V2_PUBLIC: &str =
     include_str!("../../tests/fixtures/keys/erin_seipd_v2_public.asc");
 const ERIN_PASSPHRASE: &str = "erin-passphrase";
+/// A v4 key with a Curve25519 and an ML-KEM-768 encryption subkey.
+const FRANK_PUBLIC: &str = include_str!("../../tests/fixtures/keys/frank_public.asc");
 const EXPIRED_PUBLIC: &str = include_str!("../../tests/fixtures/keys/expired_public.asc");
 const REVOKED_PUBLIC: &str = include_str!("../../tests/fixtures/keys/revoked_public.asc");
 /// Written by OpenPGP.js: see `tests/fixtures/messages/README.md`.
@@ -395,6 +397,39 @@ async fn test_a_message_is_not_verified_without_keys() {
         assert!(
             matches!(error, CryptoError::Verify(_)),
             "{openpgp:?}: {error}"
+        );
+    }
+}
+
+/// The public key algorithm of each session key packet of `armored`.
+fn recipient_algorithms(armored: &str) -> Vec<pgp::crypto::public_key::PublicKeyAlgorithm> {
+    use pgp::composed::{Esk, Message};
+
+    let (message, _) = Message::from_armor(armored.as_bytes()).unwrap();
+    let Message::Encrypted { esk, .. } = message else {
+        panic!("not an encrypted message");
+    };
+    esk.iter()
+        .filter_map(|esk| match esk {
+            Esk::PublicKeyEncryptedSessionKey(pkesk) => pkesk.algorithm().ok(),
+            Esk::SymKeyEncryptedSessionKey(_) => None,
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn test_every_engine_writes_for_the_classical_subkey_of_a_key_with_both() {
+    for openpgp in ENGINES.iter() {
+        let Ok(frank) = openpgp.parse_public_key(FRANK_PUBLIC) else {
+            continue;
+        };
+
+        let armored = encrypt_message(b"secret", &[&frank]).await.unwrap();
+
+        assert_eq!(
+            recipient_algorithms(&armored),
+            [pgp::crypto::public_key::PublicKeyAlgorithm::ECDH],
+            "{openpgp:?}"
         );
     }
 }
