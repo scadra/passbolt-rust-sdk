@@ -316,3 +316,85 @@ async fn test_every_engine_reads_what_the_others_write(#[case] recipient: &str) 
         }
     }
 }
+
+/// A message for erin, signed by the server key, written by `openpgp`.
+async fn signed_by_server(openpgp: &OpenPgp) -> String {
+    let server = openpgp.parse_private_key(SERVER_PRIVATE).unwrap();
+    let erin = openpgp.parse_public_key(ERIN_PUBLIC).unwrap();
+    let signer = Signer {
+        key: &server,
+        passphrase: "",
+    };
+    sign_and_encrypt("signed", &[signer], &[&erin])
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn test_every_engine_verifies_what_every_engine_signs() {
+    for writer in ENGINES.iter() {
+        let armored = signed_by_server(writer).await;
+        for reader in ENGINES.iter() {
+            let erin = reader.parse_private_key(ERIN_PRIVATE).unwrap();
+            let server = reader.parse_public_key(SERVER_PUBLIC).unwrap();
+
+            let plaintext = decrypt_and_verify(&armored, &erin, ERIN_PASSPHRASE, &[&server])
+                .await
+                .unwrap_or_else(|error| panic!("{writer:?} to {reader:?}: {error}"));
+
+            assert_eq!(plaintext, b"signed", "{writer:?} to {reader:?}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn test_a_message_signed_by_another_key_is_refused() {
+    for openpgp in ENGINES.iter() {
+        let armored = signed_by_server(openpgp).await;
+        let erin = openpgp.parse_private_key(ERIN_PRIVATE).unwrap();
+        let metadata = openpgp.parse_public_key(METADATA_PUBLIC).unwrap();
+
+        let error = decrypt_and_verify(&armored, &erin, ERIN_PASSPHRASE, &[&metadata])
+            .await
+            .unwrap_err();
+
+        assert!(
+            matches!(error, CryptoError::Verify(_)),
+            "{openpgp:?}: {error}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn test_an_unsigned_message_is_refused() {
+    for openpgp in ENGINES.iter() {
+        let (erin, erin_public) = keypair(openpgp, ERIN_PRIVATE, ERIN_PUBLIC);
+        let armored = encrypt_message(b"unsigned", &[&erin_public]).await.unwrap();
+
+        let error = decrypt_and_verify(&armored, &erin, ERIN_PASSPHRASE, &[&erin_public])
+            .await
+            .unwrap_err();
+
+        assert!(
+            matches!(error, CryptoError::Verify(_)),
+            "{openpgp:?}: {error}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn test_a_message_is_not_verified_without_keys() {
+    for openpgp in ENGINES.iter() {
+        let armored = signed_by_server(openpgp).await;
+        let erin = openpgp.parse_private_key(ERIN_PRIVATE).unwrap();
+
+        let error = decrypt_and_verify(&armored, &erin, ERIN_PASSPHRASE, &[])
+            .await
+            .unwrap_err();
+
+        assert!(
+            matches!(error, CryptoError::Verify(_)),
+            "{openpgp:?}: {error}"
+        );
+    }
+}
