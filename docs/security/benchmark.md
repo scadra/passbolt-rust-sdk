@@ -148,6 +148,37 @@ xychart-beta horizontal
   bar [5.8, 1890, 11.9, 7.6]
 ```
 
+## Check a signature
+
+`crypto::decrypt_and_verify` decrypts and checks that the expected key signed the secret: the
+user's own key here, Ed25519/X25519.
+
+```mermaid
+---
+config:
+  xyChart:
+    height: 280
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#d40101"
+---
+xychart-beta horizontal
+  title "Decrypt and verify, Ed25519/X25519 key (ms, lower is better)"
+  x-axis ["GopenPGP · 0.114 ms", "OpenPGP.js · 85.3 ms", "Sequoia · 0.144 ms", "rPGP · 0.121 ms"]
+  y-axis "Median (ms)" 0 --> 100
+  bar [0.114, 85.3, 0.144, 0.121]
+```
+
+| Ed25519/X25519 key | GopenPGP | OpenPGP.js | Sequoia | rPGP |
+|---|---:|---:|---:|---:|
+| Decrypt | 0.058 | 18.9 | 0.119 | 0.076 |
+| Decrypt and verify | 0.114 | 85.3 | 0.144 | 0.121 |
+| What the check adds | 0.056 | 66.3 | 0.025 | 0.045 |
+
+Checking an Ed25519 signature costs the native engines a twentieth of a millisecond. OpenPGP.js
+in QuickJS pays 66 ms for it: its Ed25519 runs on `BigInt`. With an RSA-2048 key, the check
+adds less than 0.2 ms on every engine, OpenPGP.js 1.3 ms.
+
 ## rPGP keeps the unlocked key
 
 In 0.1.1 and before, rPGP unlocked the private key again for every operation: about 50 ms of S2K each
