@@ -24,6 +24,10 @@ on:
       - docs/sdk/go.md
       - docs/sdk/java.md
       - docs/sdk/javascript.md
+      - docs/sdk/android.md
+      - docs/sdk/python.md
+      - docs/sdk/ruby.md
+      - docs/sdk/swift.md
   workflow_dispatch:
 
 permissions:
@@ -236,6 +240,11 @@ jobs:
             --git https://github.com/NordSecurity/uniffi-bindgen-cs --tag "$UNIFFI_BINDGEN_CS"
           cargo install --locked uniffi-bindgen-java --version "$UNIFFI_BINDGEN_JAVA"
       - run: bash scripts/sdk-bindings.sh native/libpassbolt_ffi.so bindings
+      - name: Check the examples of the Kotlin, Swift and Ruby pages
+        run: |
+          python3 packaging/doc_names.py kotlin docs/sdk/android.md bindings/kotlin packaging/android
+          python3 packaging/doc_names.py swift docs/sdk/swift.md bindings/swift packaging/swift
+          python3 packaging/doc_names.py ruby docs/sdk/ruby.md bindings/ruby packaging/ruby
       - uses: actions/upload-artifact@v4
         with:
           name: bindings
@@ -297,6 +306,9 @@ jobs:
         run: |
           python -m pip install --no-index --find-links crates/passbolt-ffi/dist switch-case-passbolt-sdk
           python packaging/smoke/smoke.py
+      - name: Check the examples of docs/sdk/python.md
+        if: matrix.smoke && runner.os == 'Linux' && matrix.target == 'x86_64'
+        run: python packaging/python/doc_examples.py docs/sdk/python.md
       - uses: actions/upload-artifact@v4
         with:
           name: sdk-python-${{ matrix.os }}-${{ matrix.target }}

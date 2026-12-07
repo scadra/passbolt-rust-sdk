@@ -86,6 +86,34 @@ Rust error reaches the language as its own error.
 - Go: `smoke.go` and the blocks of `docs/sdk/go.md` (`packaging/go/docexamples`) pass `go vet`
   against the module.
 
+## Check the examples of the language pages
+
+A page an agent or a developer copies must call what the SDK has. The CI checks the examples of
+each language page against the package it describes:
+
+| Page | Check | How |
+|---|---|---|
+| `javascript.md`, the npm README | run | `packaging/smoke/doc-examples.mjs`, against the real API |
+| `java.md` | compiled | `packaging/java/doc-examples.sh`, then `javac` |
+| `go.md` | compiled | `packaging/go/docexamples`, then `go vet` |
+| `python.md` | names and signatures | `packaging/python/doc_examples.py`, against the installed wheel |
+| `android.md`, `swift.md`, `ruby.md` | names and named arguments | `packaging/doc_names.py`, against the generated bindings and the wrappers |
+
+The Python, Kotlin, Swift and Ruby examples are fragments (`client` comes from an earlier one),
+so they are not run. `doc_examples.py` parses each Python example, checks that every name it
+reads from `passbolt` exists, and binds every call to the package or to a client to its
+signature. `doc_names.py` looks up each call on a client in the binding sources and checks that
+the arguments it names are parameters of that method. `dotnet.md` is not checked yet.
+
+To run them on a built wheel and generated bindings:
+
+```bash
+python packaging/python/doc_examples.py docs/sdk/python.md
+python3 packaging/doc_names.py kotlin docs/sdk/android.md bindings/kotlin packaging/android
+python3 packaging/doc_names.py swift docs/sdk/swift.md bindings/swift packaging/swift
+python3 packaging/doc_names.py ruby docs/sdk/ruby.md bindings/ruby packaging/ruby
+```
+
 ## Keep the TypeScript types in step
 
 The objects the JavaScript session takes and returns are declared in
