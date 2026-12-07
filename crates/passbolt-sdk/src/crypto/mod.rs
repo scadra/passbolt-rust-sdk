@@ -23,6 +23,8 @@ mod sequoia;
 
 #[cfg(test)]
 mod engine_tests;
+#[cfg(all(test, feature = "pqc"))]
+mod pqc_tests;
 
 use std::any::Any;
 use std::future::Future;
