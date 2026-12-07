@@ -141,6 +141,9 @@ characters of every set but emoji. `generate_passphrase` gives 9 lowercase words
 `get_resource`, `get_resource_view`, `get_folder`, `get_user` and `get_group` raise
 `NotFoundError` for an id that does not exist or that the user cannot see.
 
+The message of an `ApiError` for a refused request (400) names each invalid field:
+`Could not validate folder data. name: The name should not be empty. (HTTP 400)`.
+
 ### Catch a crypto error and an API error
 
 ```python

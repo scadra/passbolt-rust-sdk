@@ -527,6 +527,32 @@ fn a_refused_logout_is_an_api_error() {
 }
 
 #[test]
+fn a_validation_error_names_the_invalid_field() {
+    let passbolt = Passbolt::new();
+    passbolt.on_status(
+        "POST",
+        "/folders.json",
+        400,
+        &json!({"name": {"_empty": "The name should not be empty."}}),
+    );
+
+    let error = passbolt
+        .login()
+        .create_folder(String::new(), None)
+        .err()
+        .unwrap();
+
+    assert!(
+        matches!(
+            &error,
+            PassboltError::Api { status: 400, reason }
+                if reason.ends_with("name: The name should not be empty.")
+        ),
+        "{error}"
+    );
+}
+
+#[test]
 fn a_missing_resource_view_is_not_found() {
     let passbolt = Passbolt::new();
     passbolt.on_status(

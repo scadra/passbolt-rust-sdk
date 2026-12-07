@@ -10,7 +10,7 @@
 // @link          https://www.passbolt.com Passbolt(tm)
 // @since         0.1.0
 
-use passbolt_sdk::types::PasswordExpirySettings;
+use passbolt_sdk::types::{CreateFolderPayload, PasswordExpirySettings};
 use passbolt_sdk::{ApiError, FolderQuery, GroupQuery, PassboltError, ResourceQuery, UserQuery};
 use serde_json::{json, Value};
 
@@ -59,6 +59,32 @@ async fn delete_resources_deletes_them_one_by_one_as_the_api_has_no_bulk_delete(
         &format!("/resources/{OTHER_RESOURCE_ID}.json"),
     );
     assert!(fake.requests_to("DELETE", "/resources.json").is_empty());
+}
+
+#[tokio::test]
+async fn a_validation_error_says_which_field_to_fix() {
+    let fake = FakePassbolt::new();
+    fake.on_error_with_body(
+        "POST",
+        "/folders.json",
+        400,
+        "Could not validate folder data.",
+        json!({"name": {"_empty": "The name should not be empty."}}),
+    );
+    let client = login_ada(&fake).await;
+
+    let error = client
+        .create_folder(&CreateFolderPayload {
+            name: String::new(),
+            folder_parent_id: None,
+        })
+        .await
+        .unwrap_err();
+
+    assert_eq!(
+        error.to_string(),
+        "API error (400): Could not validate folder data. name: The name should not be empty."
+    );
 }
 
 #[tokio::test]

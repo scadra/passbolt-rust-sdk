@@ -123,7 +123,9 @@ Permission types are Passbolt's: `1` read, `7` update, `15` owner, `-1` to revok
 | Kotlin, Java, .NET | `PassboltException` | Its variant: `Auth`, `Crypto`, `Api` (with the HTTP `status`), `NotFound`, `Transport`, `Config`, `InvalidArgument`, `Other`. |
 | Go, Swift | `PassboltError` | The same variants. |
 
-Each FFI error carries the `reason` of the failure.
+Each FFI error carries the `reason` of the failure. When the server refuses a request it cannot
+validate (400), the reason ends with each invalid field and why:
+`Could not validate folder data. name: The name should not be empty.`
 
 Reading a resource, folder, user or group by its id gives `NotFound` when it does not exist or
 the user cannot see it: the server answers 404 in both cases. Other calls that fail on the server

@@ -86,11 +86,60 @@ pub enum CryptoError {
 
 /// Structured API error with optional validation details.
 #[derive(Debug, Error)]
-#[error("API error ({status}): {message}")]
+#[error("API error ({status}): {}", self.detailed_message())]
 pub struct ApiError {
     pub status: u16,
     pub message: String,
     pub validation_errors: Option<serde_json::Value>,
+}
+
+impl ApiError {
+    /// The server's message followed by each invalid field and why, so that the error says what
+    /// to fix: `Could not validate resource data. name: The name should not be empty.`
+    #[must_use]
+    pub fn detailed_message(&self) -> String {
+        let fields: Vec<String> = self
+            .field_errors()
+            .into_iter()
+            .map(|(path, message)| format!("{path}: {message}"))
+            .collect();
+        if fields.is_empty() {
+            self.message.clone()
+        } else {
+            format!("{} {}", self.message, fields.join(" "))
+        }
+    }
+
+    /// The invalid fields of a validation error, as `(path, message)` pairs.
+    ///
+    /// Passbolt nests its validation body as field, then rule, then message, with
+    /// sub-documents in between (`secrets.0.data`): the path joins the fields with dots and
+    /// leaves the rule names out.
+    #[must_use]
+    pub fn field_errors(&self) -> Vec<(String, String)> {
+        let mut errors = Vec::new();
+        if let Some(serde_json::Value::Object(fields)) = &self.validation_errors {
+            for (field, rules) in fields {
+                collect_field_errors(field, rules, &mut errors);
+            }
+        }
+        errors
+    }
+}
+
+fn collect_field_errors(path: &str, value: &serde_json::Value, errors: &mut Vec<(String, String)>) {
+    let serde_json::Value::Object(entries) = value else {
+        return;
+    };
+    for (key, entry) in entries {
+        match entry {
+            serde_json::Value::String(message) => errors.push((path.to_owned(), message.clone())),
+            serde_json::Value::Object(_) => {
+                collect_field_errors(&format!("{path}.{key}"), entry, errors);
+            }
+            _ => {}
+        }
+    }
 }
 
 // ── Aggregator ───────────────────────────────────────────────────────────────
@@ -155,6 +204,60 @@ mod tests {
     #[case::other(PassboltError::Other("as is".into()), "as is")]
     fn test_error_message(#[case] error: PassboltError, #[case] expected: &str) {
         assert_eq!(error.to_string(), expected);
+    }
+
+    #[test]
+    fn test_field_errors_name_each_invalid_field() {
+        let error = ApiError {
+            status: 400,
+            message: "Could not validate resource data.".into(),
+            validation_errors: Some(serde_json::json!({
+                "name": {"_empty": "The name should not be empty."},
+                "secrets": {"0": {"data": {"isValidOpenPGP": "The message should be a valid OpenPGP message."}}},
+            })),
+        };
+
+        assert_eq!(
+            error.field_errors(),
+            vec![
+                (
+                    "name".to_owned(),
+                    "The name should not be empty.".to_owned()
+                ),
+                (
+                    "secrets.0.data".to_owned(),
+                    "The message should be a valid OpenPGP message.".to_owned()
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_a_validation_error_names_its_fields() {
+        let error: PassboltError = ApiError {
+            status: 400,
+            message: "Could not validate folder data.".into(),
+            validation_errors: Some(serde_json::json!({
+                "name": {"_empty": "The name should not be empty."},
+            })),
+        }
+        .into();
+
+        assert_eq!(
+            error.to_string(),
+            "API error (400): Could not validate folder data. name: The name should not be empty."
+        );
+    }
+
+    #[test]
+    fn test_field_errors_without_validation_body() {
+        let error = ApiError {
+            status: 400,
+            message: "Bad request".into(),
+            validation_errors: Some(serde_json::json!([])),
+        };
+
+        assert_eq!(error.field_errors(), Vec::<(String, String)>::new());
     }
 
     #[test]
