@@ -258,6 +258,7 @@ try {
 |---|---|
 | `NETWORK`, `TIMEOUT` | The server could not be reached. |
 | `LOGIN_FAILED`, `SESSION_EXPIRED` | The login failed, or the session ended. |
+| `WRONG_PASSPHRASE` | The passphrase does not unlock the private key, at login or later. |
 | `MFA_REQUIRED`, `MFA_FAILED`, `MFA_UNSUPPORTED`, `MFA_LOCKED_OUT` | The MFA challenge: no `totpCode`, a wrong one, no TOTP provider, too many attempts. |
 | `SERVER_IDENTITY_MISMATCH`, `UNTRUSTED_METADATA_KEY` | A pinned key does not match. |
 | `INVALID_KEY`, `DECRYPTION_FAILED`, `ENCRYPTION_FAILED`, `SIGNATURE_INVALID`, `CRYPTO` | OpenPGP. |

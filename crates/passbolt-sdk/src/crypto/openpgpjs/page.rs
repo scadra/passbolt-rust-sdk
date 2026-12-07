@@ -162,10 +162,10 @@ fn settle<'a, T: 'a>(
     read: impl FnOnce(JsValue) -> Result<T, String> + 'a,
 ) -> CryptoFuture<'a, T> {
     Box::pin(SendWrapper::new(async move {
-        let promise = promise.map_err(|value| error(reason(&value)))?;
+        let promise = promise.map_err(|value| super::failure(error, reason(&value)))?;
         let value = JsFuture::from(promise)
             .await
-            .map_err(|value| error(reason(&value)))?;
+            .map_err(|value| super::failure(error, reason(&value)))?;
         read(value).map_err(error)
     }))
 }

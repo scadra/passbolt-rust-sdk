@@ -82,7 +82,7 @@ async fn login_stops_after_the_challenge_with_a_wrong_passphrase() {
     let error = login_error(&fake, &config).await;
 
     assert!(
-        matches!(error, PassboltError::Auth(AuthError::LoginFailed(_))),
+        matches!(error, PassboltError::Auth(AuthError::WrongPassphrase)),
         "{error:?}"
     );
     assert_eq!(fake.requests_to("POST", "/auth/login.json").len(), 1);

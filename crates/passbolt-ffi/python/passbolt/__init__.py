@@ -131,6 +131,7 @@ __all__ = [
     "UserProfile",
     "UserQuery",
     "WordCase",
+    "WrongPassphraseError",
     "decrypt_message",
     "default_password_policies",
     "encrypt_message",
@@ -154,6 +155,7 @@ ApiError = PassboltError.Api
 NotFoundError = PassboltError.NotFound
 ConfigError = PassboltError.Config
 InvalidArgumentError = PassboltError.InvalidArgument
+WrongPassphraseError = PassboltError.WrongPassphrase
 
 
 def _error_message(error: PassboltError) -> str:

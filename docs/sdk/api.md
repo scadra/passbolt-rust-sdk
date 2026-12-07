@@ -1983,6 +1983,7 @@ FFI-safe error type exposed to all target languages.
 | `NotFound` | `reason: string` |
 | `Config` | `reason: string` |
 | `InvalidArgument` | `reason: string` |
+| `WrongPassphrase` | `reason: string` |
 | `Other` | `reason: string` |
 
 ### Records no method takes
@@ -2126,8 +2127,8 @@ each with its `reason`; `Api` also has the HTTP `status`.
 
 | Language | Error | Variants |
 |---|---|---|
-| Python | `passbolt.PassboltError` | subclasses `TransportError`, `AuthError`, `CryptoError`, `ApiError`, `NotFoundError`, `ConfigError`, `InvalidArgumentError` |
-| Ruby | `Passbolt::Error`, a module every error includes | `Passbolt::TransportError`, `AuthError`, `CryptoError`, `ApiError`, `NotFoundError`, `ConfigError`, `InvalidArgumentError` |
+| Python | `passbolt.PassboltError` | subclasses `TransportError`, `AuthError`, `CryptoError`, `ApiError`, `NotFoundError`, `ConfigError`, `InvalidArgumentError`, `WrongPassphraseError` |
+| Ruby | `Passbolt::Error`, a module every error includes | `Passbolt::TransportError`, `AuthError`, `CryptoError`, `ApiError`, `NotFoundError`, `ConfigError`, `InvalidArgumentError`, `WrongPassphraseError` |
 | Kotlin | `PassboltException`, a sealed class | `PassboltException.Auth`, `.Api`… |
 | Java | `PassboltException`, checked | nested classes `PassboltException.Auth`, `.Api`… |
 | C# | `PassboltException` | nested classes `PassboltException.Auth`, `.Api`… |

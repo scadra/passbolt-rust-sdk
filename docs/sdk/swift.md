@@ -136,8 +136,8 @@ let strength = secretStrength(secret: password) // .veryStrong, as the extension
 ## Handle errors
 
 Every failing call throws a `PassboltError`: `.Crypto`, `.Api` (with its HTTP `status`),
-`.Auth`, `.NotFound`, `.Transport`, `.Config`, `.InvalidArgument`, `.Other`, each with its
-`reason`. The cases keep the capital of their Rust names. `localizedDescription` gives the
+`.Auth`, `.NotFound`, `.Transport`, `.Config`, `.InvalidArgument`, `.WrongPassphrase` (the
+passphrase does not unlock the private key), `.Other`, each with its `reason`. The cases keep the capital of their Rust names. `localizedDescription` gives the
 message, such as `Auth error: …`.
 
 ### Catch a missing resource and an API error

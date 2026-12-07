@@ -941,7 +941,7 @@ fn an_async_api_error_keeps_its_status() {
 }
 
 #[test]
-fn an_async_login_with_a_wrong_passphrase_is_an_auth_error() {
+fn an_async_login_with_a_wrong_passphrase_is_a_wrong_passphrase_error() {
     let passbolt = Passbolt::new();
 
     let error = block_on(AsyncPassboltClient::login(
@@ -952,7 +952,10 @@ fn an_async_login_with_a_wrong_passphrase_is_an_auth_error() {
     .err()
     .unwrap();
 
-    assert!(matches!(error, PassboltError::Auth { .. }), "{error}");
+    assert!(
+        matches!(error, PassboltError::WrongPassphrase { .. }),
+        "{error}"
+    );
 }
 
 #[test]

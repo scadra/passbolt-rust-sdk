@@ -130,7 +130,8 @@ Passbolt.secret_entropy(password) # in bits
 ## Handle errors
 
 Every error of the SDK is a `Passbolt::Error`: `TransportError`, `AuthError`, `CryptoError`,
-`ApiError` (with the HTTP `status`), `NotFoundError`, `ConfigError` or `InvalidArgumentError`.
+`ApiError` (with the HTTP `status`), `NotFoundError`, `ConfigError`, `InvalidArgumentError` or
+`WrongPassphraseError`, when the passphrase does not unlock the private key.
 
 ### Catch a crypto error and an API error
 

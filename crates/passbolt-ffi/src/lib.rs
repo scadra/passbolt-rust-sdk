@@ -1192,9 +1192,7 @@ pub fn decrypt_message(
             &key,
             &passphrase,
         ))
-        .map_err(|error| PassboltError::Crypto {
-            reason: error.to_string(),
-        })
+        .map_err(|error| passbolt_sdk::PassboltError::from(error).into())
 }
 
 /// Encrypt a plaintext message for one or more PGP public keys.
@@ -1426,12 +1424,15 @@ mod tests {
     }
 
     #[test]
-    fn test_decrypt_message_with_wrong_passphrase_is_crypto_error() {
+    fn test_decrypt_message_with_wrong_passphrase_is_a_wrong_passphrase_error() {
         let armored = encrypt_message(b"for ada".to_vec(), vec![ADA_PUBLIC.into()]).unwrap();
 
         let error = decrypt_message(armored, ADA_PRIVATE.into(), "wrong".into()).unwrap_err();
 
-        assert!(matches!(error, PassboltError::Crypto { .. }), "{error}");
+        assert!(
+            matches!(error, PassboltError::WrongPassphrase { .. }),
+            "{error}"
+        );
     }
 
     #[test]

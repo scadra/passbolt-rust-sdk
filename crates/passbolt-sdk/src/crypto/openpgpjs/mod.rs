@@ -40,6 +40,20 @@ use crate::error::CryptoError;
 /// The name the engine is chosen by.
 const NAME: &str = "openpgpjs";
 
+/// The start of the message `engine.js` throws when a passphrase does not unlock a key.
+const WRONG_PASSPHRASE: &str = "wrong passphrase: ";
+
+/// The error of a failed operation: `WrongPassphrase` when `engine.js` says so, else `error`.
+fn failure(
+    error: fn(String) -> crate::error::CryptoError,
+    reason: String,
+) -> crate::error::CryptoError {
+    if let Some(rest) = reason.strip_prefix(WRONG_PASSPHRASE) {
+        return crate::error::CryptoError::WrongPassphrase(rest.to_owned());
+    }
+    error(reason)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 const ENGINE_JS: &str = include_str!("engine.js");
 

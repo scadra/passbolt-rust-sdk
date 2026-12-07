@@ -136,7 +136,9 @@ impl OpenPgpJs {
             .js
             .lock()
             .map_err(|_| error("the OpenPGP.js runtime failed".into()))?;
-        js.context.with(|ctx| operation(&ctx)).map_err(error)
+        js.context
+            .with(|ctx| operation(&ctx))
+            .map_err(|reason| super::failure(error, reason))
     }
 
     /// The armored text of a key this runtime holds.

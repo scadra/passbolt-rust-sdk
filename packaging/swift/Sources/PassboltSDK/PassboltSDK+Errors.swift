@@ -12,6 +12,7 @@ extension PassboltError: LocalizedError {
         case let .NotFound(reason): return "Not found: \(reason)"
         case let .Config(reason): return "Config error: \(reason)"
         case let .InvalidArgument(reason): return "Invalid argument: \(reason)"
+        case let .WrongPassphrase(reason): return "Wrong passphrase: \(reason)"
         case let .Other(reason): return reason
         }
     }

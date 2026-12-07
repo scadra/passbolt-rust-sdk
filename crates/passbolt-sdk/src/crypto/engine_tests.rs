@@ -168,7 +168,10 @@ async fn test_a_wrong_passphrase_is_refused_even_after_the_right_one() {
             .await
             .is_ok());
         assert!(
-            decrypt_message(&armored, &secret, "wrong").await.is_err(),
+            matches!(
+                decrypt_message(&armored, &secret, "wrong").await,
+                Err(CryptoError::WrongPassphrase(_))
+            ),
             "{openpgp:?}"
         );
     }

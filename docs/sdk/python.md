@@ -138,7 +138,11 @@ characters of every set but emoji. `generate_passphrase` gives 9 lowercase words
 ## Handle errors
 
 `passbolt.PassboltError` is the base of `TransportError`, `AuthError`, `CryptoError`, `ApiError`
-(with the HTTP `status`), `NotFoundError`, `ConfigError` and `InvalidArgumentError`.
+(with the HTTP `status`), `NotFoundError`, `ConfigError`, `InvalidArgumentError` and
+`WrongPassphraseError`.
+
+`WrongPassphraseError` means the passphrase does not unlock the private key: at login, or when
+a function such as `decrypt_message` is given the key.
 
 `get_resource`, `get_resource_view`, `get_folder`, `get_user` and `get_group` raise
 `NotFoundError` for an id that does not exist or that the user cannot see.

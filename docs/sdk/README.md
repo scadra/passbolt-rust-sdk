@@ -119,8 +119,8 @@ Permission types are Passbolt's: `1` read, `7` update, `15` owner, `-1` to revok
 |---|---|---|
 | Rust | `PassboltError` | Its variant. |
 | JavaScript | An `Error` named `PassboltError` | Its `code`: `NOT_FOUND`, `API` with the HTTP `status`… |
-| Python, Ruby | Subclasses of `passbolt.PassboltError` and `Passbolt::Error` | `AuthError`, `CryptoError`, `ApiError` (with the HTTP `status`), `NotFoundError`, `TransportError`, `ConfigError`, `InvalidArgumentError`. |
-| Kotlin, Java, .NET | `PassboltException` | Its variant: `Auth`, `Crypto`, `Api` (with the HTTP `status`), `NotFound`, `Transport`, `Config`, `InvalidArgument`, `Other`. |
+| Python, Ruby | Subclasses of `passbolt.PassboltError` and `Passbolt::Error` | `AuthError`, `CryptoError`, `ApiError` (with the HTTP `status`), `NotFoundError`, `TransportError`, `ConfigError`, `InvalidArgumentError`, `WrongPassphraseError`. |
+| Kotlin, Java, .NET | `PassboltException` | Its variant: `Auth`, `Crypto`, `Api` (with the HTTP `status`), `NotFound`, `Transport`, `Config`, `InvalidArgument`, `WrongPassphrase`, `Other`. |
 | Go, Swift | `PassboltError` | The same variants. |
 
 Each FFI error carries the `reason` of the failure. When the server refuses a request it cannot
