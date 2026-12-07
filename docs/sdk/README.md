@@ -84,7 +84,8 @@ icon among them, are the JSON objects `metadata_json` and `secret_json`.
   `folder_parent_id`, `expired`, `resource_type`, and the JSON objects `metadata_fields_json` and
   `secret_fields_json` for the other fields.
 - When you leave `resource_type` out, the type follows the fields and the server's default
-  version.
+  version. A `resource_type` the server does not have is an `InvalidArgument` error that lists
+  the slugs it has (`password-and-description`, `v5-default`…).
 
 `updateResource` / `update_resource` takes only the fields to change (`ResourceChanges` in the FFI
 bindings).

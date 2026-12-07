@@ -61,6 +61,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - A wrong passphrase was an `Auth` error at login and a `Crypto` error elsewhere: it is now
   `WrongPassphrase`. A `switch` over every case of `PassboltError` in Swift or Kotlin needs the
   new case
+- An unknown resource type names the slugs the server has, and, when a resource of an unknown
+  type is shared, its type id and the resource
 - CLI: an unknown `mfa_mode` still answers no MFA challenge, as in go-passbolt-cli, but prints a
   warning with the accepted modes first
 - `Rpgp` is a struct with a mode: `Rpgp::default()` is the engine as it was
