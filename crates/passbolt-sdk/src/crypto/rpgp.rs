@@ -868,9 +868,6 @@ mod tests {
         secret: &SignedSecretKey,
         signers: &[&SignedPublicKey],
     ) -> String {
-        use pgp::composed::VerificationResult;
-        use pgp::types::VerifyingKey;
-
         let mut message = parse_message(armored)
             .unwrap()
             .decrypt(&Password::empty(), secret)
@@ -933,6 +930,66 @@ mod tests {
             ),
             "signed é"
         );
+    }
+
+    fn signed_by_server(recipient: &SignedPublicKey) -> String {
+        let (server_secret, _) = keypair(SERVER_PRIVATE, SERVER_PUBLIC);
+        let signer = SigningKey {
+            key: &server_secret,
+            passphrase: "",
+        };
+        sign_and_encrypt("signed", &[signer], &[recipient], false).unwrap()
+    }
+
+    #[test]
+    fn test_a_message_signed_by_the_expected_key_is_verified() {
+        let (metadata_secret, metadata_public) = keypair(METADATA_PRIVATE, METADATA_PUBLIC);
+        let server_public = parse_public_key(SERVER_PUBLIC).unwrap();
+        let armored = signed_by_server(&metadata_public);
+
+        let plaintext =
+            decrypt_and_verify(&armored, &metadata_secret, "", &[&server_public]).unwrap();
+
+        assert_eq!(plaintext, b"signed");
+    }
+
+    #[test]
+    fn test_one_of_the_expected_keys_is_enough() {
+        let (metadata_secret, metadata_public) = keypair(METADATA_PRIVATE, METADATA_PUBLIC);
+        let server_public = parse_public_key(SERVER_PUBLIC).unwrap();
+        let armored = signed_by_server(&metadata_public);
+
+        let plaintext = decrypt_and_verify(
+            &armored,
+            &metadata_secret,
+            "",
+            &[&metadata_public, &server_public],
+        )
+        .unwrap();
+
+        assert_eq!(plaintext, b"signed");
+    }
+
+    #[test]
+    fn test_a_message_signed_by_another_key_is_refused() {
+        let (metadata_secret, metadata_public) = keypair(METADATA_PRIVATE, METADATA_PUBLIC);
+        let armored = signed_by_server(&metadata_public);
+
+        let error =
+            decrypt_and_verify(&armored, &metadata_secret, "", &[&metadata_public]).unwrap_err();
+
+        assert!(matches!(error, CryptoError::Verify(_)), "{error}");
+    }
+
+    #[test]
+    fn test_an_unsigned_message_is_refused() {
+        let (metadata_secret, metadata_public) = keypair(METADATA_PRIVATE, METADATA_PUBLIC);
+        let armored = encrypt_message(b"unsigned", &[&metadata_public], false).unwrap();
+
+        let error =
+            decrypt_and_verify(&armored, &metadata_secret, "", &[&metadata_public]).unwrap_err();
+
+        assert!(matches!(error, CryptoError::Verify(_)), "{error}");
     }
 
     #[test]
