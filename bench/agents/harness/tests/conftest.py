@@ -50,7 +50,7 @@ def bench_root(tmp_path):
         "users": {"ada": {"private_key_path": "ada.key", "passphrase": "pw-ada", "user_id": "uid-ada"},
                   "betty": {"private_key_path": "ada.key", "passphrase": "pw-betty", "user_id": "uid-betty"}},
     }))
-    for version in ("before", "after", "after-2"):
+    for version in ("before", "after", "after-2", "after-3"):
         lib = root / "sdk" / version / "lib"
         lib.mkdir(parents=True)
         (lib / "passbolt.py").write_text(FAKE_SDK)

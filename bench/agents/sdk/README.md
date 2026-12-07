@@ -1,11 +1,11 @@
 # sdk/ : the Python bindings under test
 
-| | before | after | after-2 |
-|---|---|---|---|
-| commit | `e747c12` (2026-11-03, parent of `3bb99cd`, first Python ergonomics commit) | `ac394b7` | `d5de9f9` (after + the fixes of the benchmark, #1 to #7) |
-| import | `import passbolt_ffi` (the `passbolt` package does not exist yet: intended) | `import passbolt` | `import passbolt` |
-| python | `sdk/before/venv/bin/python` | `sdk/after/venv/bin/python` | `sdk/after-2/venv/bin/python` |
-| LLM doc | `sdk/before/context.md` (~5.1k tokens) | `sdk/after/context.md` (~9.7k tokens) | `sdk/after-2/context.md` (~10.0k tokens) |
+| | before | after | after-2 | after-3 |
+|---|---|---|---|---|
+| commit | `e747c12` (2026-11-03, parent of `3bb99cd`, first Python ergonomics commit) | `ac394b7` | `d5de9f9` (after + the fixes of the benchmark, #1 to #7) | `c19fb9e` (after-2 + #9 to #14) |
+| import | `import passbolt_ffi` (the `passbolt` package does not exist yet: intended) | `import passbolt` | `import passbolt` | `import passbolt` |
+| python | `sdk/before/venv/bin/python` | `sdk/after/venv/bin/python` | `sdk/after-2/venv/bin/python` | `sdk/after-3/venv/bin/python` |
+| LLM doc | `sdk/before/context.md` (~5.1k tokens) | `sdk/after/context.md` (~9.7k tokens) | `sdk/after-2/context.md` (~10.0k tokens) | `sdk/after-3/context.md` (~10.7k tokens) |
 
 Details, justification and the API differences: `versions.json` (diff extracted by
 `scripts/api_diff.py`, raw output `api-diff.json`). `api.json`, `dist/`, `venv/`, `target/` and
@@ -20,13 +20,14 @@ Details, justification and the API differences: `versions.json` (diff extracted 
 sdk/scripts/build.sh before   # ~5 min, CARGO_BUILD_JOBS=8 by default
 sdk/scripts/build.sh after    # ~10 min
 sdk/scripts/build.sh after-2  # ~10 min
-for v in before:passbolt_ffi after:passbolt after-2:passbolt; do
+sdk/scripts/build.sh after-3  # ~10 min
+for v in before:passbolt_ffi after:passbolt after-2:passbolt after-3:passbolt; do
   sdk/${v%%:*}/venv/bin/python -I sdk/scripts/introspect.py ${v#*:} \
     --markdown sdk/${v%%:*}/api.md --json sdk/${v%%:*}/api.json
   python3 sdk/scripts/make_context.py ${v%%:*}
 done
 python3 sdk/scripts/api_diff.py > sdk/api-diff.json
-uvx --with tiktoken python -I sdk/scripts/count_tokens.py sdk/before/context.md sdk/after/context.md sdk/after-2/context.md
+uvx --with tiktoken python -I sdk/scripts/count_tokens.py sdk/before/context.md sdk/after/context.md sdk/after-2/context.md sdk/after-3/context.md
 ```
 
 ## Smoke tests (need infra/env.json and the server up)
