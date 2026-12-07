@@ -80,7 +80,8 @@ another server answering at the same address.
 ## MFA
 
 Choose how the CLI answers MFA with `--mfa-mode` (`mfa_mode` in the config file). Three modes are
-supported: `interactive-totp`, `noninteractive-totp` and `none`.
+supported: `interactive-totp`, `noninteractive-totp` and `none`. Any other value answers no MFA
+challenge, as in go-passbolt-cli, after a warning on stderr that lists these three.
 
 ### Type the TOTP code: `interactive-totp`
 

@@ -450,7 +450,7 @@ fn gendoc_refuses_an_unknown_format() {
 }
 
 #[test]
-fn an_unknown_mfa_mode_is_none_as_for_go_passbolt_cli() {
+fn an_unknown_mfa_mode_warns_then_is_none_as_for_go_passbolt_cli() {
     let directory = tempfile::tempdir().unwrap();
 
     passbolt()
@@ -468,8 +468,12 @@ fn an_unknown_mfa_mode_is_none_as_for_go_passbolt_cli() {
         .args(["--mfaMode", "interactive", "list", "resource"])
         .assert()
         .code(1)
+        .stderr(contains(
+            "warning: Configuration error: unknown MFA mode \"interactive\": none, \
+             interactive-totp or noninteractive-totp; no MFA challenge will be answered",
+        ))
         .stderr(contains("127.0.0.1:1"))
-        .stderr(contains("MFA").not());
+        .stderr(contains("MFA required").not());
 }
 
 #[test]
