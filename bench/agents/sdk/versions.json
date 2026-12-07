@@ -24,6 +24,24 @@
   "openpgp_engine": "openpgpjs (OpenPGP.js in embedded QuickJS). The CI release wheels use --features gopenpgp; Go is not installed here, so the wheel is built without that feature and passbolt-sdk falls back to its default engine (passbolt.openpgp_engine() == 'openpgpjs'). The public Python API is identical with or without the feature.",
   "v4_server_check": "OK: on the infra server (metadata types settings: default_resource_types=v4, allow_creation_of_v5_resources=False), Client.create_resource(NewResource(name=..., username=..., password=...)) creates a 'password-and-description' (v4) resource, created.metadata is None, get_resource_view returns the password; then deleted. No v5 forced. The before version also creates 'password-and-description' from its JSON create_resource."
  },
+ "after-2": {
+  "commit": "d5de9f9",
+  "subject": "Merge branch 'feat/java-list-queries' (2026-12-07), master after the fixes of the benchmark",
+  "justification": "after (ac394b7) plus the pull requests the first run led to: #1 NotFound on reads by id, #2 field names in validation errors, #3 doc examples checked in CI, #4 MfaMode, #5 Client.login(private_key_file=...) and bytes keys, #6 async with AsyncClient.login(...) without await, #7 Java list queries (no change to the Python binding). Everything else as in after.",
+  "import": "passbolt",
+  "docs": [
+   "docs/sdk/python.md",
+   "crates/passbolt-ffi/src/lib.rs (//! Quick start (Python))"
+  ],
+  "openpgp_engine": "openpgpjs, as after (built without --features gopenpgp)",
+  "api_changes_from_after": [
+   "Client.login and AsyncClient.login: private_key_armored and passphrase optional positionals, private_key_file keyword (str or os.PathLike), private_key_armored may be bytes; both or neither key, or no passphrase, raise TypeError",
+   "AsyncClient.login returns an awaitable that is also an async context manager",
+   "get_resource, get_resource_view, get_folder, get_user, get_group raise NotFoundError (was ApiError, status 404)",
+   "ApiError message ends with each invalid field and its reason",
+   "python.md: first example logs in with private_key_file; async example without await"
+  ]
+ },
  "build": {
   "recipe": "sdk/scripts/build.sh <v>: from crates/passbolt-ffi, `uvx maturin build --release --locked` (maturin>=1.8,<2, bindings = uniffi from pyproject.toml), CARGO_PROFILE_RELEASE_STRIP=false (as .github/workflows/sdk.yml: maturin reads the UniFFI metadata), CARGO_BUILD_JOBS=8, CARGO_TARGET_DIR=sdk/<v>/target; then `uv venv` + `uv pip install` of the wheel. Not in a manylinux container (local build), so wheel tags are manylinux_2_34/2_35 of this host.",
   "python": "3.13.18 (uv-managed interpreter chosen by `uv venv --python python3`)",
