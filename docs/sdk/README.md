@@ -125,6 +125,10 @@ Permission types are Passbolt's: `1` read, `7` update, `15` owner, `-1` to revok
 
 Each FFI error carries the `reason` of the failure.
 
+Reading a resource, folder, user or group by its id gives `NotFound` when it does not exist or
+the user cannot see it: the server answers 404 in both cases. Other calls that fail on the server
+give `Api` with the HTTP `status`.
+
 ## What the API covers
 
 The same operations in every language:

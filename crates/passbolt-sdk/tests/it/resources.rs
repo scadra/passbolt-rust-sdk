@@ -121,7 +121,7 @@ async fn fetches_the_secret_when_not_embedded() {
 }
 
 #[tokio::test]
-async fn api_errors_keep_the_status() {
+async fn an_unknown_resource_is_not_found() {
     let fake = FakePassbolt::new();
     fake.on_error("GET", &resource_path(), 404);
     let client = login_ada(&fake).await;
@@ -129,7 +129,21 @@ async fn api_errors_keep_the_status() {
     let error = client.get_resource(RESOURCE_ID).await.unwrap_err();
 
     assert!(
-        matches!(error, PassboltError::Api(ApiError { status: 404, .. })),
+        matches!(&error, PassboltError::NotFound(what) if what == &format!("resource {RESOURCE_ID}")),
+        "{error:?}"
+    );
+}
+
+#[tokio::test]
+async fn api_errors_keep_the_status() {
+    let fake = FakePassbolt::new();
+    fake.on_error("GET", &resource_path(), 500);
+    let client = login_ada(&fake).await;
+
+    let error = client.get_resource(RESOURCE_ID).await.unwrap_err();
+
+    assert!(
+        matches!(error, PassboltError::Api(ApiError { status: 500, .. })),
         "{error:?}"
     );
 }

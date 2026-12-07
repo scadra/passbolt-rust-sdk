@@ -527,7 +527,7 @@ fn a_refused_logout_is_an_api_error() {
 }
 
 #[test]
-fn a_missing_resource_view_keeps_the_not_found_status() {
+fn a_missing_resource_view_is_not_found() {
     let passbolt = Passbolt::new();
     passbolt.on_status(
         "GET",
@@ -543,11 +543,30 @@ fn a_missing_resource_view_keeps_the_not_found_status() {
         .unwrap();
 
     assert!(
-        matches!(
-            error,
-            PassboltError::Api { status: 404, .. } | PassboltError::NotFound { .. }
-        ),
+        matches!(&error, PassboltError::NotFound { reason } if reason.contains(RESOURCE_ID)),
         "{error}"
+    );
+}
+
+#[test]
+fn a_missing_resource_is_not_found_with_its_id() {
+    let passbolt = Passbolt::new();
+    passbolt.on_status(
+        "GET",
+        &format!("/resources/{RESOURCE_ID}.json"),
+        404,
+        &Value::Null,
+    );
+
+    let error = passbolt
+        .login()
+        .get_resource(RESOURCE_ID.into())
+        .err()
+        .unwrap();
+
+    assert_eq!(
+        error.to_string(),
+        format!("Not found: resource {RESOURCE_ID}")
     );
 }
 

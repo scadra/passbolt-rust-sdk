@@ -475,6 +475,21 @@ impl<H: HttpClient> PassboltSdk<H> {
         self.parse_response(&response)
     }
 
+    /// Read one item by its id: the server answers 404 both when it does not exist and when the
+    /// user cannot see it, which is `NotFound` here rather than an API error.
+    async fn get_by_id<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        missing: impl FnOnce() -> String,
+    ) -> Result<T, PassboltError> {
+        match self.get(path).await {
+            Err(PassboltError::Api(ApiError { status: 404, .. })) => {
+                Err(PassboltError::NotFound(missing()))
+            }
+            result => result,
+        }
+    }
+
     async fn get_with_query<T, K, V>(
         &self,
         path: &str,
@@ -1098,11 +1113,17 @@ impl<H: HttpClient> PassboltSdk<H> {
         Ok(found)
     }
 
+    /// The resource with the user's permission and secret.
+    ///
+    /// # Errors
+    ///
+    /// `NotFound` when the resource does not exist or the user cannot see it.
     pub async fn get_resource(&self, id: &str) -> Result<Resource, PassboltError> {
         let id = uuid_segment(id)?;
-        self.get(&format!(
-            "/resources/{id}.json?contain[permission]=1&contain[secret]=1"
-        ))
+        self.get_by_id(
+            &format!("/resources/{id}.json?contain[permission]=1&contain[secret]=1"),
+            || format!("resource {id}"),
+        )
         .await
     }
 
@@ -1276,11 +1297,16 @@ impl<H: HttpClient> PassboltSdk<H> {
     }
 
     /// The folder with its permissions and the user's own one.
+    ///
+    /// # Errors
+    ///
+    /// `NotFound` when the folder does not exist or the user cannot see it.
     pub async fn get_folder(&self, id: &str) -> Result<Folder, PassboltError> {
         let id = uuid_segment(id)?;
-        self.get(&format!(
-            "/folders/{id}.json?contain[permission]=1&contain[permissions]=1"
-        ))
+        self.get_by_id(
+            &format!("/folders/{id}.json?contain[permission]=1&contain[permissions]=1"),
+            || format!("folder {id}"),
+        )
         .await
     }
 
@@ -1351,11 +1377,17 @@ impl<H: HttpClient> PassboltSdk<H> {
             .await
     }
 
+    /// The user with their role and public key; `me` is the logged-in user.
+    ///
+    /// # Errors
+    ///
+    /// `NotFound` when the user does not exist.
     pub async fn get_user(&self, id: &str) -> Result<User, PassboltError> {
         let id = if id == "me" { id } else { uuid_segment(id)? };
-        self.get(&format!(
-            "/users/{id}.json?contain[role]=1&contain[gpgkey]=1"
-        ))
+        self.get_by_id(
+            &format!("/users/{id}.json?contain[role]=1&contain[gpgkey]=1"),
+            || format!("user {id}"),
+        )
         .await
     }
 
@@ -1400,11 +1432,19 @@ impl<H: HttpClient> PassboltSdk<H> {
             .await
     }
 
+    /// The group with its members.
+    ///
+    /// # Errors
+    ///
+    /// `NotFound` when the group does not exist.
     pub async fn get_group(&self, id: &str) -> Result<Group, PassboltError> {
         let id = uuid_segment(id)?;
-        self.get(&format!(
-            "/groups/{id}.json?contain[groups_users]=1&contain[groups_users.user.profile]=1"
-        ))
+        self.get_by_id(
+            &format!(
+                "/groups/{id}.json?contain[groups_users]=1&contain[groups_users.user.profile]=1"
+            ),
+            || format!("group {id}"),
+        )
         .await
     }
 
@@ -1522,7 +1562,7 @@ impl<H: HttpClient> PassboltSdk<H> {
             .find(|role| role["name"].as_str() == Some(role_name))
             .and_then(|role| role["id"].as_str())
             .map(str::to_owned)
-            .ok_or_else(|| PassboltError::NotFound(format!("Role not found: {role_name}")))
+            .ok_or_else(|| PassboltError::NotFound(format!("role {role_name}")))
     }
 
     // ── Resource types ────────────────────────────────────────────────────────
