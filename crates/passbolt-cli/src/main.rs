@@ -214,6 +214,7 @@ fn apply_cli_overrides(cli: &Cli) -> Vec<(&'static str, String)> {
         ("timeout", cli.timeout.clone()),
         ("workers", cli.workers.map(|value| value.to_string())),
         ("debug", cli.debug.map(|value| value.to_string())),
+        ("pqc", cli.pqc.map(|value| value.to_string())),
     ];
     texts
         .into_iter()
@@ -1069,6 +1070,8 @@ mod tests {
     #[case(&["--workers", "4"], "workers", "4")]
     #[case(&["--debug"], "debug", "true")]
     #[case(&["--debug=1"], "debug", "true")]
+    #[case(&["--pqc"], "pqc", "true")]
+    #[case(&["--pqc=false"], "pqc", "false")]
     #[case(&["--debug=false"], "debug", "false")]
     fn test_flags_of_both_spellings(
         #[case] arguments: &[&str],

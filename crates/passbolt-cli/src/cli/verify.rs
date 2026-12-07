@@ -30,7 +30,7 @@ pub struct VerifyArgs {
 pub async fn run(args: &VerifyArgs, config: &Config) -> Result<()> {
     let mut config = config.clone();
     session::require_credentials(&mut config)?;
-    let openpgp = passbolt_sdk::OpenPgp::default();
+    let openpgp = config.openpgp()?;
     let private_key = openpgp.parse_private_key(&config.private_key_text()?)?;
     let http = session::http_client(&config)?;
     let base_url = config.server_address.trim_end_matches('/').to_string();

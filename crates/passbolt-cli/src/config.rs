@@ -149,6 +149,7 @@ const SETTINGS: &[Setting] = &[
     setting("timeout", "timeout", Kind::Duration, true),
     setting("workers", "workers", Kind::Count, true),
     setting("debug", "debug", Kind::Bool, true),
+    setting("pqc", "pqc", Kind::Bool, false),
     setting("server_verify_token", "serverVerifyToken", Kind::Text, true),
     setting(
         "server_verify_enc_token",
@@ -256,6 +257,16 @@ fn parse_resolve(value: &str) -> Result<Option<(String, std::net::SocketAddr)>> 
 /// The settings one source gives, by setting name.
 type Layer = Vec<(&'static Setting, String)>;
 
+/// How messages are written for a recipient with both a classical and a post-quantum subkey.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum OpenPgpMode {
+    /// For the classical subkey, as Passbolt writes messages today.
+    #[default]
+    Classical,
+    /// For the ML-KEM subkey (`pqc`), with rPGP.
+    PostQuantum,
+}
+
 /// Full configuration for passbolt-rs.
 ///
 /// Derives `Zeroize`/`ZeroizeOnDrop` so that all fields — including the private
@@ -291,6 +302,9 @@ pub struct Config {
     pub server_verify_token: String,
     pub server_verify_enc_token: String,
     pub debug: bool,
+    /// `pqc`: the mode of the `OpenPGP` engine.
+    #[zeroize(skip)]
+    pub openpgp_mode: OpenPgpMode,
     /// HTTP/HTTPS proxy URL (empty = no proxy)
     pub proxy: String,
     /// `host:port:address` pinning, like `curl --resolve` (empty = DNS)
@@ -492,6 +506,13 @@ impl Config {
             "timeout" => self.timeout = value,
             "workers" => self.workers = usize::try_from(count()?)?,
             "debug" => self.debug = flag(),
+            "pqc" => {
+                self.openpgp_mode = if flag() {
+                    OpenPgpMode::PostQuantum
+                } else {
+                    OpenPgpMode::Classical
+                };
+            }
             "server_verify_token" => self.server_verify_token = value,
             "server_verify_enc_token" => self.server_verify_enc_token = value,
             "server_public_key" => self.server_public_key = value,
@@ -523,6 +544,9 @@ impl Config {
                 i64::try_from(self.workers).unwrap_or(0),
             )),
             "debug" => Some(toml::Value::Boolean(self.debug)),
+            "pqc" => Some(toml::Value::Boolean(
+                self.openpgp_mode == OpenPgpMode::PostQuantum,
+            )),
             "server_verify_token" => text(&self.server_verify_token),
             "server_verify_enc_token" => text(&self.server_verify_enc_token),
             "server_public_key" => text(&self.server_public_key),
@@ -617,8 +641,21 @@ impl Config {
             metadata_key_fingerprint: self.metadata_key_fingerprint.clone(),
             server_verify_enc_token: self.server_verify_enc_token.clone(),
             server_verify_token: self.server_verify_token.clone(),
-            openpgp: passbolt_sdk::OpenPgp::default(),
+            openpgp: self.openpgp()?,
         })
+    }
+
+    /// The `OpenPGP` engine: rPGP in the post-quantum mode with `pqc`, else the default one.
+    // Refused only when built without the pqc feature.
+    #[cfg_attr(feature = "pqc", allow(clippy::unnecessary_wraps))]
+    pub fn openpgp(&self) -> Result<passbolt_sdk::OpenPgp> {
+        if self.openpgp_mode == OpenPgpMode::Classical {
+            return Ok(passbolt_sdk::OpenPgp::default());
+        }
+        #[cfg(feature = "pqc")]
+        return Ok(passbolt_sdk::OpenPgp::rpgp_post_quantum());
+        #[cfg(not(feature = "pqc"))]
+        anyhow::bail!("pqc: this passbolt is built without post-quantum OpenPGP (the pqc feature)")
     }
 
     /// The TOTP clock offset, in whole seconds.
@@ -1078,6 +1115,36 @@ mod tests {
         let config = load(Some(&path), &[], &[("tls_skip_verify", "false")]).unwrap();
 
         assert!(!config.tls_skip_verify);
+    }
+
+    #[test]
+    fn test_the_default_engine_is_used_without_pqc() {
+        let config = load(None, &[], &[]).unwrap();
+
+        assert_eq!(
+            config.openpgp().unwrap().name(),
+            passbolt_sdk::OpenPgp::default().name()
+        );
+    }
+
+    #[cfg(feature = "pqc")]
+    #[test]
+    fn test_pqc_uses_rpgp_in_the_post_quantum_mode() {
+        let environment = [layer(Origin::Environment, &[("pqc", "true")])];
+
+        let config = load(None, &environment, &[]).unwrap();
+
+        assert_eq!(config.openpgp().unwrap().name(), "rpgp-pqc");
+    }
+
+    #[cfg(not(feature = "pqc"))]
+    #[test]
+    fn test_pqc_is_refused_without_the_pqc_feature() {
+        let config = load(None, &[], &[("pqc", "true")]).unwrap();
+
+        let error = config.openpgp().err().unwrap();
+
+        assert!(error.to_string().contains("pqc feature"), "{error}");
     }
 
     #[test]
