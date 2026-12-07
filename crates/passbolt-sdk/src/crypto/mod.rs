@@ -100,13 +100,7 @@ pub trait Engine: Send + Sync {
         private_key: &'a KeyHandle,
         passphrase: &'a str,
         verification_keys: &'a [&'a KeyHandle],
-    ) -> CryptoFuture<'a, Vec<u8>> {
-        let _ = (armored_message, private_key, passphrase, verification_keys);
-        ready(Err(CryptoError::Verify(format!(
-            "the {} engine does not check signatures",
-            self.name()
-        ))))
-    }
+    ) -> CryptoFuture<'a, Vec<u8>>;
 
     /// Encrypt `plaintext` for `recipients`, as a binary literal.
     fn encrypt<'a>(
