@@ -37,3 +37,55 @@ fn test_post_quantum_keys_are_read(
     assert_eq!(private.fingerprint, public.fingerprint);
     assert_eq!(public.fingerprint.len(), fingerprint_length);
 }
+
+#[rstest]
+#[case::v4_with_a_post_quantum_subkey(FRANK_PRIVATE, FRANK_PUBLIC, "frank-passphrase")]
+#[case::v6(GRACE_PRIVATE, GRACE_PUBLIC, "grace-passphrase")]
+#[tokio::test]
+async fn test_a_message_for_a_post_quantum_key_is_decrypted(
+    #[case] private: &str,
+    #[case] public: &str,
+    #[case] passphrase: &str,
+) {
+    let openpgp = OpenPgp::rpgp();
+    let private = openpgp.parse_private_key(private).unwrap();
+    let public = openpgp.parse_public_key(public).unwrap();
+
+    let armored = encrypt_message(b"secret", &[&public]).await.unwrap();
+
+    assert_eq!(
+        decrypt_message(&armored, &private, passphrase)
+            .await
+            .unwrap(),
+        b"secret"
+    );
+}
+
+#[rstest]
+#[case::v4_with_a_post_quantum_subkey(FRANK_PRIVATE, FRANK_PUBLIC, "frank-passphrase")]
+#[case::v6(GRACE_PRIVATE, GRACE_PUBLIC, "grace-passphrase")]
+#[tokio::test]
+async fn test_a_signed_message_for_a_post_quantum_key_is_decrypted(
+    #[case] private: &str,
+    #[case] public: &str,
+    #[case] passphrase: &str,
+) {
+    let openpgp = OpenPgp::rpgp();
+    let private = openpgp.parse_private_key(private).unwrap();
+    let public = openpgp.parse_public_key(public).unwrap();
+    let signer = Signer {
+        key: &private,
+        passphrase,
+    };
+
+    let armored = sign_and_encrypt("secret", &[signer], &[&public])
+        .await
+        .unwrap();
+
+    assert_eq!(
+        decrypt_message(&armored, &private, passphrase)
+            .await
+            .unwrap(),
+        b"secret"
+    );
+}
