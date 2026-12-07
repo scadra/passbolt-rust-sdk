@@ -4,8 +4,14 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Post-quantum OpenPGP ([RFC 9980](https://www.rfc-editor.org/rfc/rfc9980)), `pqc` feature: rPGP
+  reads and writes ML-KEM and ML-DSA keys, v4 subkeys and v6 keys. `OpenPgp::rpgp_post_quantum()`
+  writes messages for the ML-KEM subkey of each recipient that has one; by default, messages
+  are written as today, readable by the browser extension. In the CLI (`--features pqc`):
+  `--pqc`, `PASSBOLT_PQC` or `pqc = true`
 - `examples/engine_bench.rs`: the time of each OpenPGP operation on every engine built in
-  (`cargo run --release -p passbolt-sdk --example engine_bench --features gopenpgp,sequoia`)
+  (`cargo run --release -p passbolt-sdk --example engine_bench --features gopenpgp,sequoia,pqc`),
+  with the post-quantum keys and mode, and the size of keys and messages
 - Security docs in sections (`docs/security/`): secrets, network and server trust, OpenPGP
   engines (builds per target, maintenance, security of each engine), benchmark, post-quantum
   cryptography, tests
@@ -28,6 +34,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   blocking client. The Android AAR now depends on kotlinx-coroutines
 
 ### Changed
+- `Rpgp` is a struct with a mode: `Rpgp::default()` is the engine as it was
 - The rPGP engine unlocks a private key once per passphrase, until its last handle is dropped,
   instead of running its S2K again for each decryption and signature: about 600 times faster
   with the test keys
