@@ -156,6 +156,18 @@ Natively, OpenPGP.js runs the unmodified `openpgp.min.js` in a
 [QuickJS](https://github.com/DelSkayn/rquickjs) runtime, with Rust digests, AES and HKDF as its
 WebCrypto, one operation at a time. GopenPGP runs operations in parallel.
 
+## Check who signed a message
+
+`crypto::decrypt_and_verify` decrypts, and checks that a valid signature of one of the given
+public keys covers the message: the key of the user who wrote a secret, the metadata key for
+shared metadata. A signature from the primary key or a signing subkey counts. A message signed
+by another key, or not signed, is refused with `CryptoError::Verify`. Every engine implements
+it, and each checks what the others sign.
+
+```rust
+let plaintext = crypto::decrypt_and_verify(&message, &private_key, passphrase, &[&author]).await?;
+```
+
 ## Related
 
 - [Benchmark](benchmark.md): the speed of each engine.

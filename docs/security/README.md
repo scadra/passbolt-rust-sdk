@@ -51,8 +51,8 @@ The client trusts:
 
 ## Known limits
 
-- Signatures are written, not checked: a decrypted secret or metadata is not verified against its
-  signer's key.
+- Signatures are checked only when asked: `crypto::decrypt_and_verify` refuses a message its
+  expected signer did not sign, but the CLI and the SDK reads of resources do not call it yet.
 - The Sequoia engine does not read the GnuPG AEAD (OCB) container, which the server writes for
   keys that ask for it: Sequoia reads SEIPD v1 and v2 only.
 - The rPGP engine relies on the `rsa` crate, open to the Marvin timing attack on RSA decryption
