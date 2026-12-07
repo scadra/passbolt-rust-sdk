@@ -124,6 +124,28 @@ included on rPGP and GopenPGP. See [OpenPGP engines](openpgp-engines.md#check-wh
 - The browser extension needs OpenPGP.js 7 to read what the post-quantum mode writes.
 - The SDK does not generate keys: the post-quantum test keys were generated once with rPGP.
 
+## Measured
+
+From the [benchmark](benchmark.md) (median, milliseconds, Linux aarch64), on rPGP:
+
+| Operation | Ed25519/X25519 (today) | v4 + ML-KEM-768, post-quantum mode | v6 ML-DSA-65, ML-KEM-768 |
+|---|---:|---:|---:|
+| Encrypt | 0.075 | 0.135 | 0.151 |
+| Decrypt | 0.073 | 0.143 | 0.148 |
+| Sign and encrypt | 0.107 | 0.165 | 1.02 |
+| Decrypt and verify | 0.117 | 0.188 | 0.335 |
+| Read the private key | 0.113 | 0.184 | 0.782 |
+
+| Size (bytes, armored) | Ed25519/X25519 | v4 + ML-KEM-768, post-quantum mode | v6 ML-DSA-65, ML-KEM-768 |
+|---|---:|---:|---:|
+| Public key | 628 | 2,464 | 18,548 |
+| Secret | 374 | 1,837 | 1,906 |
+| Signed secret | 557 | 2,020 | 6,655 |
+
+Post-quantum costs time in fractions of a millisecond: about twice the time of X25519 to encrypt
+and decrypt, and an ML-DSA signature near 1 ms. The cost is in size: each secret grows by about
+1.5 KB per ML-KEM recipient, and an ML-DSA signature adds about 4.7 KB.
+
 ## Sources
 
 - RFC 9980 drafts and status: [draft-ietf-openpgp-pqc](https://datatracker.ietf.org/doc/draft-ietf-openpgp-pqc/)
@@ -139,4 +161,4 @@ included on rPGP and GopenPGP. See [OpenPGP engines](openpgp-engines.md#check-wh
 ## Related
 
 - [OpenPGP engines](openpgp-engines.md): what each engine builds on and guarantees.
-- [Benchmark](benchmark.md): the speed of each engine today.
+- [Benchmark](benchmark.md): the speed of each engine, post-quantum keys included.
