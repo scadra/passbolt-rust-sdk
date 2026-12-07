@@ -26,6 +26,7 @@ import (
 	"sync"
 
 	"github.com/ProtonMail/go-crypto/openpgp/packet"
+	openpgp "github.com/ProtonMail/go-crypto/openpgp/v2"
 	"github.com/ProtonMail/gopenpgp/v3/constants"
 	"github.com/ProtonMail/gopenpgp/v3/crypto"
 )
@@ -377,6 +378,9 @@ func encrypt(data []byte, text bool, signers []signer, armoredRecipients []strin
 		if err != nil {
 			return "", err
 		}
+		if key, err = classicalFirst(key); err != nil {
+			return "", err
+		}
 		recipients = append(recipients, key)
 	}
 	recipientRing, err := keyRing(recipients...)
@@ -408,4 +412,34 @@ func encrypt(data []byte, text bool, signers []signer, armoredRecipients []strin
 		return "", err
 	}
 	return encrypted.Armor()
+}
+
+// isPostQuantum tells whether `algorithm` is an ML-KEM one (RFC 9980).
+func isPostQuantum(algorithm packet.PublicKeyAlgorithm) bool {
+	return algorithm == packet.PubKeyAlgoMlkem768X25519 || algorithm == packet.PubKeyAlgoMlkem1024X448
+}
+
+// classicalFirst gives `key` without its ML-KEM subkeys when it has a classical one too: a message
+// is written for the classical subkey, as Passbolt writes messages today and the browser extension
+// reads them. go-crypto would choose the newest subkey, whatever its algorithm.
+func classicalFirst(key *crypto.Key) (*crypto.Key, error) {
+	entity := key.GetEntity()
+	classical := make([]openpgp.Subkey, 0, len(entity.Subkeys))
+	for _, subkey := range entity.Subkeys {
+		if !isPostQuantum(subkey.PublicKey.PubKeyAlgo) {
+			classical = append(classical, subkey)
+		}
+	}
+	hasClassicalEncryption := false
+	for _, subkey := range classical {
+		if subkey.PublicKey.PubKeyAlgo.CanEncrypt() {
+			hasClassicalEncryption = true
+		}
+	}
+	if !hasClassicalEncryption || len(classical) == len(entity.Subkeys) {
+		return key, nil
+	}
+	withoutPostQuantum := *entity
+	withoutPostQuantum.Subkeys = classical
+	return crypto.NewKeyFromEntity(&withoutPostQuantum)
 }
