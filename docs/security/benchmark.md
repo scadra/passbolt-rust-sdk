@@ -179,6 +179,98 @@ Checking an Ed25519 signature costs the native engines a twentieth of a millisec
 in QuickJS pays 66 ms for it: its Ed25519 runs on `BigInt`. With an RSA-2048 key, the check
 adds less than 0.2 ms on every engine, OpenPGP.js 1.3 ms.
 
+## Post-quantum keys
+
+The keys of `tests/fixtures/keys`: `erin` (Ed25519/X25519, as Passbolt keys are today),
+`frank` (the same v4 key with an ML-KEM-768 + X25519 subkey) and `grace` (v6,
+ML-DSA-65 + Ed25519, ML-KEM-768 + X25519). On rPGP, in its classical and post-quantum modes:
+the classical mode writes for frank's X25519 subkey, the post-quantum mode for its ML-KEM one.
+
+```mermaid
+---
+config:
+  xyChart:
+    height: 280
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#d40101"
+---
+xychart-beta horizontal
+  title "rPGP, decrypt a secret (ms, lower is better)"
+  x-axis ["Ed25519/X25519 · 0.076 ms", "v4 + ML-KEM, classical mode · 0.077 ms", "v4 + ML-KEM, post-quantum mode · 0.143 ms", "v6 ML-DSA, ML-KEM · 0.148 ms"]
+  y-axis "Median (ms)" 0 --> 0.2
+  bar [0.076, 0.077, 0.143, 0.148]
+```
+
+```mermaid
+---
+config:
+  xyChart:
+    height: 280
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#d40101"
+---
+xychart-beta horizontal
+  title "rPGP, sign and encrypt a secret (ms, lower is better)"
+  x-axis ["Ed25519/X25519 · 0.111 ms", "v4 + ML-KEM, classical mode · 0.111 ms", "v4 + ML-KEM, post-quantum mode · 0.165 ms", "v6 ML-DSA, ML-KEM · 1.02 ms"]
+  y-axis "Median (ms)" 0 --> 1.2
+  bar [0.111, 0.111, 0.165, 1.02]
+```
+
+```mermaid
+---
+config:
+  xyChart:
+    height: 210
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#d40101"
+---
+xychart-beta horizontal
+  title "Signed secret, armored (bytes, lower is better)"
+  x-axis ["Ed25519/X25519 · 557 B", "v4 + ML-KEM, post-quantum mode · 2,020 B", "v6 ML-DSA, ML-KEM · 6,655 B"]
+  y-axis "Bytes" 0 --> 7000
+  bar [557, 2020, 6655]
+```
+
+```mermaid
+---
+config:
+  xyChart:
+    height: 210
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#d40101"
+---
+xychart-beta horizontal
+  title "Public key, armored (bytes, lower is better)"
+  x-axis ["Ed25519/X25519 · 628 B", "v4 + ML-KEM · 2,464 B", "v6 ML-DSA, ML-KEM · 18,548 B"]
+  y-axis "Bytes" 0 --> 20000
+  bar [628, 2464, 18548]
+```
+
+The v6 key on the two engines that read it (OpenPGP.js 6 does not; Sequoia on Nettle cannot
+check its ML-DSA signatures):
+
+| v6 ML-DSA-65, ML-KEM-768 | GopenPGP | rPGP |
+|---|---:|---:|
+| Read the private key | 0.365 | 0.819 |
+| Encrypt | 0.319 | 0.154 |
+| Sign and encrypt | 1.01 | 1.06 |
+| Decrypt | 0.316 | 0.155 |
+| Decrypt and verify | 0.683 | 0.354 |
+
+- **ML-KEM costs about 0.07 ms more** than X25519 to encrypt or decrypt: twice the time, still
+  well under a millisecond.
+- **ML-DSA signs in about 1 ms** on both engines, ten times Ed25519, and checks in about 0.2 ms
+  on rPGP.
+- **Size is the real cost**: each ML-KEM recipient adds about 1.5 KB to a secret, an ML-DSA
+  signature about 4.7 KB, and a v6 public key weighs 18.5 KB, 30 times an Ed25519 one. A secret
+  shared with 100 users in the post-quantum mode weighs about 150 KB more.
+
+See [Post-quantum cryptography](post-quantum.md) for what each mode writes and who reads it.
+
 ## rPGP keeps the unlocked key
 
 In 0.1.1 and before, rPGP unlocked the private key again for every operation: about 50 ms of S2K each
