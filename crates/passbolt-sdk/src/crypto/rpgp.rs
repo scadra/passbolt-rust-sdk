@@ -20,12 +20,15 @@ use std::sync::{Arc, Mutex};
 use pgp::composed::{
     ArmorOptions, DecryptionOptions, Deserializable, DummyReader, Edata, Encryption, Message,
     MessageBuilder, PlainSessionKey, RawSessionKey, SignedPublicKey, SignedSecretKey, TheRing,
+    VerificationResult,
 };
 use pgp::crypto::aead::{AeadAlgorithm, ChunkSize};
 use pgp::crypto::hash::HashAlgorithm;
 use pgp::crypto::sym::SymmetricKeyAlgorithm;
 use pgp::packet::{DataMode, Features, ProtectedDataConfig, SymEncryptedProtectedDataConfig};
-use pgp::types::{DecryptionKey, EskType, KeyDetails, KeyVersion, Password, PkeskVersion};
+use pgp::types::{
+    DecryptionKey, EskType, KeyDetails, KeyVersion, Password, PkeskVersion, VerifyingKey,
+};
 use sha2::{Digest, Sha256};
 
 use super::{key_of, ready, CryptoFuture, Engine, KeyHandle, SessionKey};
@@ -162,6 +165,25 @@ impl Engine for Rpgp {
         ready(decrypt_with_session_key(armored_message, session_key))
     }
 
+    fn decrypt_and_verify<'a>(
+        &'a self,
+        armored_message: &'a str,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+        verification_keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, Vec<u8>> {
+        let verified = || {
+            let key = unlock_for_decryption(private_key, passphrase)?;
+            decrypt_and_verify(
+                armored_message,
+                &key,
+                UNLOCKED,
+                &public_keys(verification_keys)?,
+            )
+        };
+        ready(verified())
+    }
+
     fn encrypt<'a>(
         &'a self,
         plaintext: &'a [u8],
@@ -250,6 +272,49 @@ fn decrypt_message(
         ..TheRing::default()
     };
     content(decrypt(parse_message(armored_message)?, ring)?)
+}
+
+/// Decrypt with `private_key`; refused unless a valid signature of one of `signers` covers the
+/// literal data.
+fn decrypt_and_verify(
+    armored_message: &str,
+    private_key: &SignedSecretKey,
+    passphrase: &str,
+    signers: &[&SignedPublicKey],
+) -> Result<Vec<u8>, CryptoError> {
+    let password = Password::from(passphrase);
+    let ring = TheRing {
+        secret_keys: vec![private_key],
+        key_passwords: vec![&password],
+        ..TheRing::default()
+    };
+    let (message, data) = read(decrypt(parse_message(armored_message)?, ring)?)?;
+    // A signature may come from the primary key or a signing subkey (OpenPGP.js and GnuPG sign
+    // with the subkey when there is one).
+    let keys: Vec<&dyn VerifyingKey> = signers
+        .iter()
+        .flat_map(|signer| {
+            std::iter::once(&signer.primary_key as &dyn VerifyingKey).chain(
+                signer
+                    .public_subkeys
+                    .iter()
+                    .filter(|subkey| subkey.key.algorithm().can_sign())
+                    .map(|subkey| subkey as &dyn VerifyingKey),
+            )
+        })
+        .collect();
+    let results = message
+        .verify_nested(&keys)
+        .map_err(|error| CryptoError::Verify(error.to_string()))?;
+    if results
+        .iter()
+        .any(|result| matches!(result, VerificationResult::Valid(_)))
+    {
+        return Ok(data);
+    }
+    Err(CryptoError::Verify(
+        "no valid signature of the expected keys".into(),
+    ))
 }
 
 /// Decrypt `message` with what `ring` holds. Besides SEIPD v1 and v2, the GnuPG AEAD (OCB)
@@ -371,7 +436,13 @@ fn parse_message(armored_message: &str) -> Result<Message<'_>, CryptoError> {
 /// The literal content of a decrypted message, decompressed (GnuPG, the Passbolt server,
 /// compresses by default). Text keeps the LF line endings it was written with, as OpenPGP.js
 /// reads it: the literal carries CR LF.
-fn content(mut message: Message<'_>) -> Result<Vec<u8>, CryptoError> {
+fn content(message: Message<'_>) -> Result<Vec<u8>, CryptoError> {
+    read(message).map(|(_, data)| data)
+}
+
+/// The literal content of `message`, as [`content`] gives it, and the message read to the end,
+/// whose signatures can then be checked.
+fn read(mut message: Message<'_>) -> Result<(Message<'_>, Vec<u8>), CryptoError> {
     if message.is_compressed() {
         message = message
             .decompress()
@@ -384,13 +455,13 @@ fn content(mut message: Message<'_>) -> Result<Vec<u8>, CryptoError> {
         .as_data_vec()
         .map_err(|error| CryptoError::Decrypt(format!("read: {error}")))?;
     if !is_text {
-        return Ok(data);
+        return Ok((message, data));
     }
-    Ok(
-        String::from_utf8(data).map_or_else(std::string::FromUtf8Error::into_bytes, |text| {
+    let data = String::from_utf8(data)
+        .map_or_else(std::string::FromUtf8Error::into_bytes, |text| {
             text.replace("\r\n", "\n").into_bytes()
-        }),
-    )
+        });
+    Ok((message, data))
 }
 
 fn encrypt_message(
