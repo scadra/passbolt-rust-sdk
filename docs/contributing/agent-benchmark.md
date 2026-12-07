@@ -151,6 +151,25 @@ causes, by the error of their last attempt:
 Every stderr also began with a `SyntaxWarning` of the generated bindings, sent back to the model
 at each attempt ([#9](https://github.com/scadra/passbolt-rust-sdk/pull/9)). The version with these fixes is `after-3`.
 
+`after-3` was run with the four models (`results/openrouter-v1`, Qwen in `results/full-v2`).
+Final success out of 30:
+
+| Model | after-2 | after-3 |
+|---|---|---|
+| Ministral 3B | 22 | 27 |
+| Qwen2.5-Coder 3B | 11 | 14 |
+| Gemma 3 4B | 12 | 12 |
+| Llama 3.2 3B | 0 | 7 |
+
+Two failures of Qwen remain in `after-3`, both new to read:
+
+- `wrong_passphrase`: it now catches `WrongPassphraseError`, but prints `WRONG_PASSPHRASE` on stderr,
+  as the error script of the Python page does, where the task wants stdout. The example is
+  copied as written; it is not changed to fit the task.
+- `share_user_read`: the error of an unknown type lists every type of the server, the v5 ones
+  too, and the model then picks `v5-default`, which the server's settings refuse to create. The
+  list should hold only the types the settings allow.
+
 ### 1. Positional booleans still documented in Java
 
 - **Where**: `docs/sdk/java.md:148-150` tells you to write `listResources(null, false, false)`
