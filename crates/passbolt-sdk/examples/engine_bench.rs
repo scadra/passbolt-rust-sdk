@@ -20,6 +20,8 @@
 //! Markdown table of the median and the 95th percentile, in milliseconds, as
 //! `docs/security/benchmark.md` shows them.
 //!
+//! A second table gives the size of each key and message, in bytes, as armored text.
+//!
 //! With the `pqc` feature, rPGP runs in the post-quantum mode too (`rpgp-pqc`). The
 //! post-quantum users, frank and grace, are skipped by the engines that cannot read their keys.
 
@@ -107,6 +109,31 @@ fn print_row(engine: &str, operation: &str, timing: &Timing) {
         milliseconds(timing.median),
         milliseconds(timing.percentile_95)
     );
+}
+
+/// The armored size of the keys of `user`, and of a secret for them, plain and signed; `None`
+/// when `openpgp` cannot read their keys.
+fn sizes(openpgp: &OpenPgp, user: &User) -> BenchResult<Option<[usize; 4]>> {
+    let private_armored = armored_key(&format!("{}_private.asc", user.name))?;
+    let public_armored = armored_key(&format!("{}_public.asc", user.name))?;
+    let (Ok(private), Ok(public)) = (
+        openpgp.parse_private_key(&private_armored),
+        openpgp.parse_public_key(&public_armored),
+    ) else {
+        return Ok(None);
+    };
+    let signer = Signer {
+        key: &private,
+        passphrase: user.passphrase,
+    };
+    let message = block_on(crypto::encrypt_message(SECRET.as_bytes(), &[&public]))?;
+    let signed = block_on(crypto::sign_and_encrypt(SECRET, &[signer], &[&public]))?;
+    Ok(Some([
+        public_armored.len(),
+        private_armored.len(),
+        message.len(),
+        signed.len(),
+    ]))
 }
 
 fn bench_user(openpgp: &OpenPgp, user: &User, iterations: usize) -> BenchResult<()> {
@@ -244,6 +271,20 @@ fn main() -> BenchResult<()> {
             bench_user(openpgp, user, iterations)?;
         }
         bench_sharing(openpgp, iterations)?;
+    }
+
+    println!("\n| Engine | Keys | Public key | Private key | Secret | Signed secret |");
+    println!("|---|---|---:|---:|---:|---:|");
+    for openpgp in &engines {
+        for user in &USERS {
+            if let Some([public, private, message, signed]) = sizes(openpgp, user)? {
+                println!(
+                    "| {} | {} | {public} | {private} | {message} | {signed} |",
+                    openpgp.name(),
+                    user.algorithms
+                );
+            }
+        }
     }
     Ok(())
 }
