@@ -1,0 +1,261 @@
+[13:01:16] model=meta-llama/llama-3.2-3b-instruct sdk=after-2 tasks=10 reps=3 already done=0 to run=30 out=../results/openrouter-v1/llama-3.2-3b-instruct.after-2.jsonl
+[13:01:24]   list_all rep=0 attempt=1: other_exception (llm 3s, 10233+190 tok)
+Traceback (most recent call last):
+  File "/home/scadra/Projects/passbolt-rust-sdk/bench/agents/harness/run.py", line 666, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk/bench/agents/harness/run.py", line 653, in main
+    record = run_one(args, client, task, rep, context, env_json, meta)
+  File "/home/scadra/Projects/passbolt-rust-sdk/bench/agents/harness/run.py", line 515, in run_one
+    reply = client.chat(args.model, messages, args.temperature, attempt_seed, args.max_tokens, args.num_ctx)
+  File "/home/scadra/Projects/passbolt-rust-sdk/bench/agents/harness/run.py", line 188, in chat
+    response = self.post(f"{self.base_url}/chat/completions", body)
+  File "/home/scadra/Projects/passbolt-rust-sdk/bench/agents/harness/run.py", line 146, in post
+    response.raise_for_status()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk/bench/agents/harness/.venv/lib/python3.13/site-packages/httpx/_models.py", line 829, in raise_for_status
+    raise HTTPStatusError(message, request=request, response=self)
+httpx.HTTPStatusError: Client error '429 Too Many Requests' for url 'https://openrouter.ai/api/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+usage: run.py [-h] --model MODEL --sdk {before,after,after-2} [--tasks TASKS]
+              [--reps REPS] [--max-attempts MAX_ATTEMPTS] --out OUT
+              [--root ROOT] [--base-url BASE_URL] [--api {openai,ollama}]
+              [--temperature TEMPERATURE] [--num-ctx NUM_CTX]
+              [--max-tokens MAX_TOKENS] [--exec-timeout EXEC_TIMEOUT]
+              [--llm-timeout LLM_TIMEOUT] [--infra-retries INFRA_RETRIES]
+              [--reset-timeout RESET_TIMEOUT]
+              [--checker-python CHECKER_PYTHON]
+run.py: error: unrecognized arguments: --provider Parasail
+Using CPython 3.13.18
+Creating virtual environment at: .venv
+Installed 13 packages in 36ms
+[14:19:35] model=meta-llama/llama-3.2-3b-instruct sdk=after-2 tasks=10 reps=3 already done=0 to run=30 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-v1/llama-3.2-3b-instruct.after-2.jsonl
+[14:19:40]   list_all rep=0 attempt=1: other_exception (llm 3s, 10233+228 tok)
+[14:19:41]   LLM rate limited (429), replaying the request in 5s
+[14:19:46]   LLM rate limited (429), replaying the request in 10s
+[14:19:57]   LLM rate limited (429), replaying the request in 20s
+[14:20:22]   list_all rep=0 attempt=2: other_exception (llm 40s, 11119+228 tok)
+[14:20:29]   list_all rep=0 attempt=3: other_exception (llm 3s, 12005+229 tok)
+[14:20:29] [1/30] list_all rep=0: success=False attempts=3 class=other_exception 53s ETA 26 min
+[14:20:35]   list_favorites rep=0 attempt=1: other_exception (llm 3s, 10240+243 tok)
+[14:20:41]   list_favorites rep=0 attempt=2: other_exception (llm 2s, 11141+243 tok)
+[14:20:41]   LLM rate limited (429), replaying the request in 5s
+[14:20:55]   list_favorites rep=0 attempt=3: signature (llm 9s, 12042+244 tok)
+[14:20:55] [2/30] list_favorites rep=0: success=False attempts=3 class=signature 26s ETA 19 min
+[14:21:01]   list_owned rep=0 attempt=1: other_exception (llm 4s, 10253+322 tok)
+[14:21:10]   list_owned rep=0 attempt=2: other_exception (llm 7s, 11234+322 tok)
+[14:21:10]   LLM rate limited (429), replaying the request in 5s
+[14:21:16]   LLM rate limited (429), replaying the request in 10s
+[14:21:31]   list_owned rep=0 attempt=3: exit_nonzero (llm 19s, 12214+328 tok)
+[14:21:31] [3/30] list_owned rep=0: success=False attempts=3 class=exit_nonzero 37s ETA 17 min
+[14:21:36]   read_password rep=0 attempt=1: other_exception (llm 2s, 10229+217 tok)
+[14:21:40]   read_password rep=0 attempt=2: other_exception (llm 2s, 11105+217 tok)
+[14:21:40]   LLM rate limited (429), replaying the request in 5s
+[14:21:51]   read_password rep=0 attempt=3: other_exception (llm 9s, 11979+224 tok)
+[14:21:51] [4/30] read_password rep=0: success=False attempts=3 class=other_exception 20s ETA 15 min
+[14:21:57]   create_resource rep=0 attempt=1: other_exception (llm 3s, 10262+295 tok)
+[14:22:03]   create_resource rep=0 attempt=2: other_exception (llm 4s, 11215+295 tok)
+[14:22:04]   LLM rate limited (429), replaying the request in 5s
+[14:22:09]   LLM rate limited (429), replaying the request in 10s
+[14:22:24]   create_resource rep=0 attempt=3: other_exception (llm 19s, 12168+295 tok)
+[14:22:24] [5/30] create_resource rep=0: success=False attempts=3 class=other_exception 33s ETA 14 min
+[14:22:30]   share_user_read rep=0 attempt=1: other_exception (llm 4s, 10282+374 tok)
+[14:22:30]   LLM rate limited (429), replaying the request in 5s
+[14:22:36]   LLM rate limited (429), replaying the request in 10s
+[14:22:52]   share_user_read rep=0 attempt=2: signature (llm 20s, 10802+386 tok)
+[14:23:00]   share_user_read rep=0 attempt=3: other_exception (llm 4s, 11330+355 tok)
+[14:23:00] [6/30] share_user_read rep=0: success=False attempts=3 class=other_exception 35s ETA 14 min
+[14:23:06]   share_group_update rep=0 attempt=1: exit_nonzero (llm 4s, 10268+290 tok)
+[14:23:13]   share_group_update rep=0 attempt=2: exit_nonzero (llm 5s, 10895+412 tok)
+[14:23:20]   share_group_update rep=0 attempt=3: exit_nonzero (llm 5s, 11644+404 tok)
+[14:23:20] [7/30] share_group_update rep=0: success=False attempts=3 class=exit_nonzero 21s ETA 12 min
+[14:23:28]   folder_share rep=0 attempt=1: other_exception (llm 6s, 10307+563 tok)
+[14:23:28]   LLM rate limited (429), replaying the request in 5s
+[14:23:34]   LLM rate limited (429), replaying the request in 10s
+[14:23:44]   LLM rate limited (429), replaying the request in 20s
+[14:24:04]   LLM rate limited (429), replaying the request in 40s
+[14:24:45]   LLM rate limited (429), replaying the request in 80s
+[14:26:05]   LLM rate limited (429), replaying the request in 120s
+[14:28:06]   LLM rate limited (429), replaying the request in 120s
+[14:30:06]   LLM rate limited (429), replaying the request in 120s
+Traceback (most recent call last):
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 691, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 678, in main
+    record = run_one(args, client, task, rep, context, env_json, meta)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 540, in run_one
+    reply = client.chat(args.model, messages, args.temperature, attempt_seed, args.max_tokens, args.num_ctx)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 213, in chat
+    response = self.post(f"{self.base_url}/chat/completions", body)
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/run.py", line 174, in post
+    response.raise_for_status()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/harness/.venv/lib/python3.13/site-packages/httpx/_models.py", line 829, in raise_for_status
+    raise HTTPStatusError(message, request=request, response=self)
+httpx.HTTPStatusError: Client error '429 Too Many Requests' for url 'https://openrouter.ai/api/v1/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+[14:38:22] model=meta-llama/llama-3.2-3b-instruct sdk=after-2 tasks=10 reps=3 already done=7 to run=23 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-v1/llama-3.2-3b-instruct.after-2.jsonl
+[14:38:31]   folder_share rep=0 attempt=1: other_exception (llm 6s, 10307+563 tok)
+[14:38:32]   LLM rate limited (429), replaying the request in 5s
+[14:38:37]   LLM rate limited (429), replaying the request in 10s
+[14:38:48]   LLM rate limited (429), replaying the request in 20s
+[14:39:08]   LLM rate limited (429), replaying the request in 40s
+[14:39:58]   folder_share rep=0 attempt=2: other_exception (llm 85s, 11529+563 tok)
+[14:39:58]   LLM rate limited (429), replaying the request in 5s
+[14:40:04]   LLM rate limited (429), replaying the request in 10s
+[14:40:14]   LLM rate limited (429), replaying the request in 20s
+[14:40:44]   folder_share rep=0 attempt=3: other_exception (llm 44s, 12749+563 tok)
+[14:40:44] [1/23] folder_share rep=0: success=False attempts=3 class=other_exception 142s ETA 52 min
+[14:40:50]   wrong_passphrase rep=0 attempt=1: other_exception (llm 4s, 10257+337 tok)
+[14:40:50]   LLM rate limited (429), replaying the request in 5s
+[14:40:56]   LLM rate limited (429), replaying the request in 10s
+[14:41:06]   LLM rate limited (429), replaying the request in 20s
+[14:41:33]   wrong_passphrase rep=0 attempt=2: other_exception (llm 41s, 11322+351 tok)
+[14:41:40]   wrong_passphrase rep=0 attempt=3: signature (llm 5s, 12395+348 tok)
+[14:41:40] [2/23] wrong_passphrase rep=0: success=False attempts=3 class=signature 56s ETA 35 min
+[14:41:46]   not_found rep=0 attempt=1: sdk_error (llm 4s, 10271+364 tok)
+[14:41:53]   not_found rep=0 attempt=2: exit_nonzero (llm 3s, 11135+395 tok)
+[14:41:53]   LLM rate limited (429), replaying the request in 5s
+[14:42:07]   not_found rep=0 attempt=3: exit_nonzero (llm 11s, 11634+395 tok)
+[14:42:07] [3/23] not_found rep=0: success=False attempts=3 class=exit_nonzero 27s ETA 25 min
+[14:42:15]   list_all rep=1 attempt=1: other_exception (llm 5s, 10233+414 tok)
+[14:42:26]   list_all rep=1 attempt=2: wrong_output (llm 5s, 11306+423 tok)
+[14:42:27]   LLM rate limited (429), replaying the request in 5s
+[14:42:32]   LLM rate limited (429), replaying the request in 10s
+[14:42:43]   LLM rate limited (429), replaying the request in 20s
+[14:43:03]   LLM rate limited (429), replaying the request in 40s
+[14:43:53]   list_all rep=1 attempt=3: wrong_output (llm 82s, 11800+423 tok)
+[14:43:53] [4/23] list_all rep=1: success=False attempts=3 class=wrong_output 106s ETA 26 min
+[14:43:59]   list_favorites rep=1 attempt=1: signature (llm 3s, 10240+249 tok)
+[14:44:05]   list_favorites rep=1 attempt=2: signature (llm 2s, 11005+255 tok)
+[14:44:05]   LLM rate limited (429), replaying the request in 5s
+[14:44:10]   LLM rate limited (429), replaying the request in 10s
+[14:44:21]   LLM rate limited (429), replaying the request in 20s
+[14:44:41]   LLM rate limited (429), replaying the request in 40s
+[14:45:28]   list_favorites rep=1 attempt=3: signature (llm 80s, 11776+241 tok)
+[14:45:28] [5/23] list_favorites rep=1: success=False attempts=3 class=signature 95s ETA 26 min
+[14:45:34]   list_owned rep=1 attempt=1: other_exception (llm 4s, 10253+254 tok)
+[14:45:34]   LLM rate limited (429), replaying the request in 5s
+[14:45:40]   LLM rate limited (429), replaying the request in 10s
+[14:45:50]   LLM rate limited (429), replaying the request in 20s
+[14:46:11]   LLM rate limited (429), replaying the request in 40s
+[14:46:51]   LLM rate limited (429), replaying the request in 80s
+[14:48:12]   LLM rate limited (429), replaying the request in 120s
+[14:50:19]   list_owned rep=1 attempt=2: other_exception (llm 282s, 11165+258 tok)
+[14:50:22]   LLM rate limited (429), replaying the request in 5s
+[14:50:27]   LLM rate limited (429), replaying the request in 10s
+[14:50:45]   list_owned rep=1 attempt=3: wrong_output (llm 21s, 12080+267 tok)
+[14:50:45] [6/23] list_owned rep=1: success=False attempts=3 class=wrong_output 317s ETA 35 min
+[14:50:49]   read_password rep=1 attempt=1: signature (llm 2s, 10229+246 tok)
+[14:50:49]   LLM rate limited (429), replaying the request in 5s
+[14:51:00]   read_password rep=1 attempt=2: signature (llm 7s, 10991+246 tok)
+[14:51:01]   LLM rate limited (429), replaying the request in 5s
+[14:51:14]   read_password rep=1 attempt=3: sdk_error (llm 9s, 11752+250 tok)
+[14:51:14] [7/23] read_password rep=1: success=False attempts=3 class=sdk_error 29s ETA 29 min
+[14:51:14]   LLM rate limited (429), replaying the request in 5s
+[14:51:20]   LLM rate limited (429), replaying the request in 10s
+[14:51:30]   LLM rate limited (429), replaying the request in 20s
+[14:51:55]   create_resource rep=1 attempt=1: signature (llm 39s, 10262+287 tok)
+[14:51:56]   LLM rate limited (429), replaying the request in 5s
+[14:52:05]   create_resource rep=1 attempt=2: signature (llm 7s, 11062+287 tok)
+[14:52:06]   LLM rate limited (429), replaying the request in 5s
+[14:52:11]   LLM rate limited (429), replaying the request in 10s
+[14:52:22]   LLM rate limited (429), replaying the request in 20s
+[14:52:47]   create_resource rep=1 attempt=3: signature (llm 40s, 11866+273 tok)
+[14:52:47] [8/23] create_resource rep=1: success=False attempts=3 class=signature 93s ETA 27 min
+[14:52:54]   share_user_read rep=1 attempt=1: other_exception (llm 4s, 10282+337 tok)
+[14:52:54]   LLM rate limited (429), replaying the request in 5s
+[14:53:00]   LLM rate limited (429), replaying the request in 10s
+[14:53:10]   LLM rate limited (429), replaying the request in 20s
+[14:53:31]   LLM rate limited (429), replaying the request in 40s
+[14:54:11]   LLM rate limited (429), replaying the request in 80s
+[14:55:36]   share_user_read rep=1 attempt=2: other_exception (llm 160s, 11278+336 tok)
+[14:55:40]   share_user_read rep=1 attempt=3: other_exception (llm 2s, 12270+336 tok)
+[14:55:40] [9/23] share_user_read rep=1: success=False attempts=3 class=other_exception 173s ETA 27 min
+[14:55:45]   share_group_update rep=1 attempt=1: other_exception (llm 3s, 10268+331 tok)
+[14:55:51]   share_group_update rep=1 attempt=2: other_exception (llm 3s, 11256+373 tok)
+[14:55:59]   share_group_update rep=1 attempt=3: sdk_error (llm 4s, 12288+382 tok)
+[14:55:59] [10/23] share_group_update rep=1: success=False attempts=3 class=sdk_error 19s ETA 23 min
+[14:56:09]   folder_share rep=1 attempt=1: other_exception (llm 7s, 10307+430 tok)
+[14:56:15]   folder_share rep=1 attempt=2: other_exception (llm 4s, 11394+430 tok)
+[14:56:15]   LLM rate limited (429), replaying the request in 5s
+[14:56:21]   LLM rate limited (429), replaying the request in 10s
+[14:56:37]   folder_share rep=1 attempt=3: name (llm 19s, 12481+431 tok)
+[14:56:37] [11/23] folder_share rep=1: success=False attempts=3 class=name 38s ETA 20 min
+[14:56:37]   LLM rate limited (429), replaying the request in 5s
+[14:56:48]   wrong_passphrase rep=1 attempt=1: other_exception (llm 9s, 10257+293 tok)
+[14:56:49]   LLM rate limited (429), replaying the request in 5s
+[14:57:01]   wrong_passphrase rep=1 attempt=2: other_exception (llm 10s, 11208+321 tok)
+[14:57:11]   wrong_passphrase rep=1 attempt=3: other_exception (llm 7s, 12188+349 tok)
+[14:57:11] [12/23] wrong_passphrase rep=1: success=False attempts=3 class=other_exception 34s ETA 17 min
+[14:57:12]   LLM rate limited (429), replaying the request in 5s
+[14:57:22]   not_found rep=1 attempt=1: other_exception (llm 8s, 10271+321 tok)
+[14:57:26]   not_found rep=1 attempt=2: other_exception (llm 2s, 11251+321 tok)
+[14:57:31]   not_found rep=1 attempt=3: other_exception (llm 2s, 12230+361 tok)
+[14:57:31] [13/23] not_found rep=1: success=False attempts=3 class=other_exception 19s ETA 15 min
+[14:57:34]   list_all rep=2 attempt=1: exit_nonzero (llm 1s, 10233+230 tok)
+[14:57:40]   list_all rep=2 attempt=2: exit_nonzero (llm 4s, 10513+258 tok)
+[14:57:46]   list_all rep=2 attempt=3: exit_nonzero (llm 3s, 10821+272 tok)
+[14:57:46] [14/23] list_all rep=2: success=False attempts=3 class=exit_nonzero 15s ETA 12 min
+[14:57:46]   LLM rate limited (429), replaying the request in 5s
+[14:57:51]   LLM rate limited (429), replaying the request in 10s
+[14:58:11]   list_favorites rep=2 attempt=1: other_exception (llm 22s, 10240+234 tok)
+[14:58:17]   list_favorites rep=2 attempt=2: other_exception (llm 3s, 11132+234 tok)
+[14:58:17]   LLM rate limited (429), replaying the request in 5s
+[14:58:23]   LLM rate limited (429), replaying the request in 10s
+[14:58:33]   LLM rate limited (429), replaying the request in 20s
+[14:59:01]   list_favorites rep=2 attempt=3: other_exception (llm 40s, 12024+234 tok)
+[14:59:01] [15/23] list_favorites rep=2: success=False attempts=3 class=other_exception 75s ETA 11 min
+[14:59:10]   list_owned rep=2 attempt=1: other_exception (llm 7s, 10253+250 tok)
+[14:59:16]   list_owned rep=2 attempt=2: other_exception (llm 3s, 11160+255 tok)
+[14:59:25]   list_owned rep=2 attempt=3: wrong_output (llm 4s, 12073+262 tok)
+[14:59:25] [16/23] list_owned rep=2: success=False attempts=3 class=wrong_output 24s ETA 9 min
+[14:59:25]   LLM rate limited (429), replaying the request in 5s
+[14:59:37]   read_password rep=2 attempt=1: signature (llm 10s, 10229+297 tok)
+[14:59:37]   LLM rate limited (429), replaying the request in 5s
+[14:59:43]   LLM rate limited (429), replaying the request in 10s
+[14:59:58]   read_password rep=2 attempt=2: name (llm 19s, 11043+296 tok)
+[14:59:59]   LLM rate limited (429), replaying the request in 5s
+[15:00:13]   read_password rep=2 attempt=3: signature (llm 12s, 11436+300 tok)
+[15:00:13] [17/23] read_password rep=2: success=False attempts=3 class=signature 48s ETA 8 min
+[15:00:19]   create_resource rep=2 attempt=1: name (llm 4s, 10262+298 tok)
+[15:00:25]   create_resource rep=2 attempt=2: other_exception (llm 4s, 10674+301 tok)
+[15:00:35]   create_resource rep=2 attempt=3: signature (llm 6s, 11634+302 tok)
+[15:00:35] [18/23] create_resource rep=2: success=False attempts=3 class=signature 22s ETA 6 min
+[15:00:35]   LLM rate limited (429), replaying the request in 5s
+[15:00:48]   share_user_read rep=2 attempt=1: other_exception (llm 11s, 10282+299 tok)
+[15:00:49]   LLM rate limited (429), replaying the request in 5s
+[15:00:54]   LLM rate limited (429), replaying the request in 10s
+[15:01:05]   LLM rate limited (429), replaying the request in 20s
+[15:01:32]   share_user_read rep=2 attempt=2: exit_nonzero (llm 41s, 10781+300 tok)
+[15:01:40]   share_user_read rep=2 attempt=3: wrong_output (llm 5s, 11190+308 tok)
+[15:01:40] [19/23] share_user_read rep=2: success=False attempts=3 class=wrong_output 65s ETA 5 min
+[15:01:40]   LLM rate limited (429), replaying the request in 5s
+[15:01:46]   LLM rate limited (429), replaying the request in 10s
+[15:02:04]   share_group_update rep=2 attempt=1: exit_nonzero (llm 22s, 10268+367 tok)
+[15:02:13]   share_group_update rep=2 attempt=2: exit_nonzero (llm 6s, 10737+368 tok)
+[15:02:20]   share_group_update rep=2 attempt=3: exit_nonzero (llm 5s, 11207+376 tok)
+[15:02:20] [20/23] share_group_update rep=2: success=False attempts=3 class=exit_nonzero 40s ETA 4 min
+[15:02:27]   folder_share rep=2 attempt=1: other_exception (llm 5s, 10307+409 tok)
+[15:02:28]   LLM rate limited (429), replaying the request in 5s
+[15:02:42]   folder_share rep=2 attempt=2: name (llm 11s, 11374+417 tok)
+[15:02:51]   folder_share rep=2 attempt=3: sdk_error (llm 6s, 11923+421 tok)
+[15:02:51] [21/23] folder_share rep=2: success=False attempts=3 class=sdk_error 31s ETA 2 min
+[15:02:51]   LLM rate limited (429), replaying the request in 5s
+[15:02:57]   LLM rate limited (429), replaying the request in 10s
+[15:03:07]   LLM rate limited (429), replaying the request in 20s
+[15:03:35]   wrong_passphrase rep=2 attempt=1: exit_nonzero (llm 42s, 10257+390 tok)
+[15:03:36]   LLM rate limited (429), replaying the request in 5s
+[15:03:41]   LLM rate limited (429), replaying the request in 10s
+[15:04:00]   wrong_passphrase rep=2 attempt=2: exit_nonzero (llm 22s, 10733+384 tok)
+[15:04:11]   wrong_passphrase rep=2 attempt=3: exit_nonzero (llm 8s, 11203+384 tok)
+[15:04:11] [22/23] wrong_passphrase rep=2: success=False attempts=3 class=exit_nonzero 80s ETA 1 min
+[15:04:11]   LLM rate limited (429), replaying the request in 5s
+[15:04:17]   LLM rate limited (429), replaying the request in 10s
+[15:04:27]   LLM rate limited (429), replaying the request in 20s
+[15:04:55]   not_found rep=2 attempt=1: other_exception (llm 42s, 10271+362 tok)
+[15:04:55]   LLM rate limited (429), replaying the request in 5s
+[15:05:12]   not_found rep=2 attempt=2: other_exception (llm 14s, 11291+409 tok)
+[15:05:20]   not_found rep=2 attempt=3: other_exception (llm 6s, 12359+434 tok)
+[15:05:20] [23/23] not_found rep=2: success=False attempts=3 class=other_exception 69s ETA 0 min
