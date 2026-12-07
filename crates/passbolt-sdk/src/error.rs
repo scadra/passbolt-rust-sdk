@@ -73,6 +73,10 @@ pub enum CryptoError {
     #[error("PGP encryption failed: {0}")]
     Encrypt(String),
 
+    /// A message without a valid signature of the keys it must be signed by.
+    #[error("PGP signature verification failed: {0}")]
+    Verify(String),
+
     #[error(
         "The shared metadata key changed: {pinned} was trusted, the server now uses {active}. \
          Check the new key with your administrator, then run `passbolt verify` to trust it."
