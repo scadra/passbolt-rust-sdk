@@ -17,6 +17,8 @@ interop = []
 gopenpgp = []
 # The Sequoia engine, on Nettle: needs Nettle and GMP (`nettle-dev`) and libclang to build.
 sequoia = ["dep:sequoia-openpgp"]
+# Post-quantum OpenPGP (RFC 9980) in the rPGP engine: ML-KEM and ML-DSA keys.
+pqc = ["pgp/pqc"]
 # The OpenPGP.js engine: in an embedded QuickJS, or in WebAssembly the OpenPGP.js of the page,
 # else the bundled one. The default engine, after gopenpgp when it is built; else rPGP.
 openpgpjs = [

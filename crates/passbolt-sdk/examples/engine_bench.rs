@@ -13,12 +13,17 @@
 //! The time of each `OpenPGP` operation of the SDK, on every engine built in.
 //!
 //! ```bash
-//! cargo run --release -p passbolt-sdk --example engine_bench --features gopenpgp,sequoia
+//! cargo run --release -p passbolt-sdk --example engine_bench --features gopenpgp,sequoia,pqc
 //! ```
 //!
 //! `BENCH_ITERATIONS` (default 50) sets the runs per operation, after one warm-up run. Prints a
 //! Markdown table of the median and the 95th percentile, in milliseconds, as
 //! `docs/security/benchmark.md` shows them.
+//!
+//! A second table gives the size of each key and message, in bytes, as armored text.
+//!
+//! With the `pqc` feature, rPGP runs in the post-quantum mode too (`rpgp-pqc`). The
+//! post-quantum users, frank and grace, are skipped by the engines that cannot read their keys.
 
 use std::error::Error;
 use std::time::{Duration, Instant};
@@ -42,7 +47,7 @@ struct User {
     algorithms: &'static str,
 }
 
-const USERS: [User; 2] = [
+const USERS: [User; 4] = [
     User {
         name: "ada",
         passphrase: "ada-passphrase",
@@ -52,6 +57,16 @@ const USERS: [User; 2] = [
         name: "erin",
         passphrase: "erin-passphrase",
         algorithms: "Ed25519/X25519",
+    },
+    User {
+        name: "frank",
+        passphrase: "frank-passphrase",
+        algorithms: "v4 Ed25519, X25519 + ML-KEM-768",
+    },
+    User {
+        name: "grace",
+        passphrase: "grace-passphrase",
+        algorithms: "v6 ML-DSA-65, ML-KEM-768",
     },
 ];
 
@@ -96,16 +111,54 @@ fn print_row(engine: &str, operation: &str, timing: &Timing) {
     );
 }
 
-fn bench_user(openpgp: &OpenPgp, user: &User, iterations: usize) -> BenchResult<()> {
+/// The armored size of the keys of `user`, and of a secret for them, plain and signed; `None`
+/// when `openpgp` cannot read their keys, an error when it cannot use them.
+fn sizes(openpgp: &OpenPgp, user: &User) -> BenchResult<Option<[usize; 4]>> {
     let private_armored = armored_key(&format!("{}_private.asc", user.name))?;
     let public_armored = armored_key(&format!("{}_public.asc", user.name))?;
-    let private: PrivateKey = openpgp.parse_private_key(&private_armored)?;
-    let public: PublicKey = openpgp.parse_public_key(&public_armored)?;
+    let (Ok(private), Ok(public)) = (
+        openpgp.parse_private_key(&private_armored),
+        openpgp.parse_public_key(&public_armored),
+    ) else {
+        return Ok(None);
+    };
     let signer = Signer {
         key: &private,
         passphrase: user.passphrase,
     };
     let message = block_on(crypto::encrypt_message(SECRET.as_bytes(), &[&public]))?;
+    let signed = block_on(crypto::sign_and_encrypt(SECRET, &[signer], &[&public]))?;
+    Ok(Some([
+        public_armored.len(),
+        private_armored.len(),
+        message.len(),
+        signed.len(),
+    ]))
+}
+
+fn bench_user(openpgp: &OpenPgp, user: &User, iterations: usize) -> BenchResult<()> {
+    let private_armored = armored_key(&format!("{}_private.asc", user.name))?;
+    let public_armored = armored_key(&format!("{}_public.asc", user.name))?;
+    let (private, public): (PrivateKey, PublicKey) = match (
+        openpgp.parse_private_key(&private_armored),
+        openpgp.parse_public_key(&public_armored),
+    ) {
+        (Ok(private), Ok(public)) => (private, public),
+        (Err(error), _) | (_, Err(error)) => {
+            eprintln!("{}: skips {}: {error}", openpgp.name(), user.name);
+            return Ok(());
+        }
+    };
+    let signer = Signer {
+        key: &private,
+        passphrase: user.passphrase,
+    };
+    let message = block_on(crypto::encrypt_message(SECRET.as_bytes(), &[&public]))?;
+    let signed = block_on(crypto::sign_and_encrypt(
+        SECRET,
+        std::slice::from_ref(&signer),
+        &[&public],
+    ))?;
     let (_, session_key) = block_on(crypto::decrypt_message_keeping_session_key(
         &message,
         &private,
@@ -145,6 +198,21 @@ fn bench_user(openpgp: &OpenPgp, user: &User, iterations: usize) -> BenchResult<
         Ok(())
     })?;
     print_row(engine, &format!("{algorithms}: decrypt"), &timing);
+
+    let timing = measure(iterations, || {
+        block_on(crypto::decrypt_and_verify(
+            &signed,
+            &private,
+            user.passphrase,
+            &[&public],
+        ))?;
+        Ok(())
+    })?;
+    print_row(
+        engine,
+        &format!("{algorithms}: decrypt and verify"),
+        &timing,
+    );
 
     let timing = measure(iterations, || {
         block_on(openpgp.decrypt_with_session_key(&message, &session_key))?;
@@ -187,6 +255,8 @@ fn main() -> BenchResult<()> {
     engines.push(OpenPgp::gopenpgp());
     #[cfg(feature = "sequoia")]
     engines.push(OpenPgp::sequoia());
+    #[cfg(feature = "pqc")]
+    engines.push(OpenPgp::rpgp_post_quantum());
 
     println!(
         "{} runs per operation, on {} {}\n",
@@ -198,9 +268,26 @@ fn main() -> BenchResult<()> {
     println!("|---|---|---:|---:|");
     for openpgp in &engines {
         for user in &USERS {
-            bench_user(openpgp, user, iterations)?;
+            // Sequoia on Nettle reads a v6 ML-DSA key, but cannot check its binding signatures.
+            if let Err(error) = bench_user(openpgp, user, iterations) {
+                eprintln!("{}: skips {}: {error}", openpgp.name(), user.name);
+            }
         }
         bench_sharing(openpgp, iterations)?;
+    }
+
+    println!("\n| Engine | Keys | Public key | Private key | Secret | Signed secret |");
+    println!("|---|---|---:|---:|---:|---:|");
+    for openpgp in &engines {
+        for user in &USERS {
+            if let Ok(Some([public, private, message, signed])) = sizes(openpgp, user) {
+                println!(
+                    "| {} | {} | {public} | {private} | {message} | {signed} |",
+                    openpgp.name(),
+                    user.algorithms
+                );
+            }
+        }
     }
     Ok(())
 }

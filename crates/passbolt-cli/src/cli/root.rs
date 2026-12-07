@@ -151,6 +151,17 @@ pub struct Cli {
     )]
     pub debug: Option<bool>,
 
+    /// Post-quantum mode: messages for the ML-KEM subkey of each recipient that has one
+    #[arg(
+        long,
+        global = true,
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true",
+        value_parser = crate::config::parse_go_bool
+    )]
+    pub pqc: Option<bool>,
+
     /// Output JSON instead of a table
     #[arg(short = 'j', long, global = true)]
     pub json: bool,

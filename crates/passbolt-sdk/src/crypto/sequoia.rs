@@ -24,7 +24,7 @@ use sequoia_openpgp::packet::key::{SecretParts, UnspecifiedRole};
 use sequoia_openpgp::packet::signature::SignatureBuilder;
 use sequoia_openpgp::packet::{Key, PKESK, SKESK};
 use sequoia_openpgp::parse::stream::{
-    DecryptionHelper, DecryptorBuilder, MessageStructure, VerificationHelper,
+    DecryptionHelper, DecryptorBuilder, MessageLayer, MessageStructure, VerificationHelper,
 };
 use sequoia_openpgp::parse::{PacketParser, Parse};
 use sequoia_openpgp::policy::StandardPolicy;
@@ -164,6 +164,33 @@ impl Engine for Sequoia {
         ready(decrypt(armored_message, helper).map(|(plaintext, _)| plaintext))
     }
 
+    fn decrypt_and_verify<'a>(
+        &'a self,
+        armored_message: &'a str,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+        verification_keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, Vec<u8>> {
+        ready(key_of(private_key).and_then(|key: &PrivateKey| {
+            let helper = Helper {
+                signers: Some(
+                    public_keys(verification_keys)?
+                        .into_iter()
+                        .cloned()
+                        .collect(),
+                ),
+                ..Helper::with_keys(key.unlock(passphrase).map_err(CryptoError::Decrypt)?)
+            };
+            let (plaintext, helper) = decrypt(armored_message, helper)?;
+            if !helper.verified {
+                return Err(CryptoError::Verify(
+                    "no valid signature of the expected keys".into(),
+                ));
+            }
+            Ok(plaintext)
+        }))
+    }
+
     fn encrypt<'a>(
         &'a self,
         plaintext: &'a [u8],
@@ -234,6 +261,10 @@ struct Helper {
     session_key: Option<SessionKey>,
     /// Whether the literal is text.
     is_text: bool,
+    /// The keys a signature must come from, when signatures are checked.
+    signers: Option<Vec<Cert>>,
+    /// Whether a valid signature of one of `signers` covers the message.
+    verified: bool,
 }
 
 impl Helper {
@@ -259,11 +290,16 @@ impl VerificationHelper for Helper {
         &mut self,
         _ids: &[sequoia_openpgp::KeyHandle],
     ) -> sequoia_openpgp::Result<Vec<Cert>> {
-        Ok(Vec::new())
+        Ok(self.signers.clone().unwrap_or_default())
     }
 
-    /// Signatures are not checked, as with the other engines.
-    fn check(&mut self, _structure: MessageStructure) -> sequoia_openpgp::Result<()> {
+    /// Notes whether a valid signature of the expected keys covers the message; the caller
+    /// refuses it otherwise. Without expected keys, signatures are not checked.
+    fn check(&mut self, structure: MessageStructure) -> sequoia_openpgp::Result<()> {
+        self.verified = structure.into_iter().any(|layer| match layer {
+            MessageLayer::SignatureGroup { results } => results.iter().any(Result::is_ok),
+            _ => false,
+        });
         Ok(())
     }
 }

@@ -116,6 +116,16 @@ impl Engine for Unavailable {
         ready(Err(CryptoError::Decrypt(self.0.clone())))
     }
 
+    fn decrypt_and_verify<'a>(
+        &'a self,
+        _armored_message: &'a str,
+        _private_key: &'a KeyHandle,
+        _passphrase: &'a str,
+        _verification_keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, Vec<u8>> {
+        ready(Err(CryptoError::Decrypt(self.0.clone())))
+    }
+
     fn encrypt<'a>(
         &'a self,
         _plaintext: &'a [u8],

@@ -81,6 +81,8 @@ tui = ["dep:ratatui", "dep:arboard"]
 e2e = []
 # The gopenpgp engine as the default one, as the released binaries are built: needs Go.
 gopenpgp = ["passbolt-sdk/gopenpgp"]
+# Post-quantum OpenPGP (RFC 9980): `--pqc` writes messages for ML-KEM subkeys, with rPGP.
+pqc = ["passbolt-sdk/pqc"]
 
 [[test]]
 name = "e2e"

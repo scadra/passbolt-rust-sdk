@@ -27,6 +27,8 @@ const ERIN_PUBLIC: &str = include_str!("../../tests/fixtures/keys/erin_public.as
 const ERIN_SEIPD_V2_PUBLIC: &str =
     include_str!("../../tests/fixtures/keys/erin_seipd_v2_public.asc");
 const ERIN_PASSPHRASE: &str = "erin-passphrase";
+/// A v4 key with a Curve25519 and an ML-KEM-768 encryption subkey.
+const FRANK_PUBLIC: &str = include_str!("../../tests/fixtures/keys/frank_public.asc");
 const EXPIRED_PUBLIC: &str = include_str!("../../tests/fixtures/keys/expired_public.asc");
 const REVOKED_PUBLIC: &str = include_str!("../../tests/fixtures/keys/revoked_public.asc");
 /// Written by OpenPGP.js: see `tests/fixtures/messages/README.md`.
@@ -314,5 +316,120 @@ async fn test_every_engine_reads_what_the_others_write(#[case] recipient: &str) 
                 "{pair}"
             );
         }
+    }
+}
+
+/// A message for erin, signed by the server key, written by `openpgp`.
+async fn signed_by_server(openpgp: &OpenPgp) -> String {
+    let server = openpgp.parse_private_key(SERVER_PRIVATE).unwrap();
+    let erin = openpgp.parse_public_key(ERIN_PUBLIC).unwrap();
+    let signer = Signer {
+        key: &server,
+        passphrase: "",
+    };
+    sign_and_encrypt("signed", &[signer], &[&erin])
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn test_every_engine_verifies_what_every_engine_signs() {
+    for writer in ENGINES.iter() {
+        let armored = signed_by_server(writer).await;
+        for reader in ENGINES.iter() {
+            let erin = reader.parse_private_key(ERIN_PRIVATE).unwrap();
+            let server = reader.parse_public_key(SERVER_PUBLIC).unwrap();
+
+            let plaintext = decrypt_and_verify(&armored, &erin, ERIN_PASSPHRASE, &[&server])
+                .await
+                .unwrap_or_else(|error| panic!("{writer:?} to {reader:?}: {error}"));
+
+            assert_eq!(plaintext, b"signed", "{writer:?} to {reader:?}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn test_a_message_signed_by_another_key_is_refused() {
+    for openpgp in ENGINES.iter() {
+        let armored = signed_by_server(openpgp).await;
+        let erin = openpgp.parse_private_key(ERIN_PRIVATE).unwrap();
+        let metadata = openpgp.parse_public_key(METADATA_PUBLIC).unwrap();
+
+        let error = decrypt_and_verify(&armored, &erin, ERIN_PASSPHRASE, &[&metadata])
+            .await
+            .unwrap_err();
+
+        assert!(
+            matches!(error, CryptoError::Verify(_)),
+            "{openpgp:?}: {error}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn test_an_unsigned_message_is_refused() {
+    for openpgp in ENGINES.iter() {
+        let (erin, erin_public) = keypair(openpgp, ERIN_PRIVATE, ERIN_PUBLIC);
+        let armored = encrypt_message(b"unsigned", &[&erin_public]).await.unwrap();
+
+        let error = decrypt_and_verify(&armored, &erin, ERIN_PASSPHRASE, &[&erin_public])
+            .await
+            .unwrap_err();
+
+        assert!(
+            matches!(error, CryptoError::Verify(_)),
+            "{openpgp:?}: {error}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn test_a_message_is_not_verified_without_keys() {
+    for openpgp in ENGINES.iter() {
+        let armored = signed_by_server(openpgp).await;
+        let erin = openpgp.parse_private_key(ERIN_PRIVATE).unwrap();
+
+        let error = decrypt_and_verify(&armored, &erin, ERIN_PASSPHRASE, &[])
+            .await
+            .unwrap_err();
+
+        assert!(
+            matches!(error, CryptoError::Verify(_)),
+            "{openpgp:?}: {error}"
+        );
+    }
+}
+
+/// The public key algorithm of each session key packet of `armored`.
+fn recipient_algorithms(armored: &str) -> Vec<pgp::crypto::public_key::PublicKeyAlgorithm> {
+    use pgp::composed::{Esk, Message};
+
+    let (message, _) = Message::from_armor(armored.as_bytes()).unwrap();
+    let Message::Encrypted { esk, .. } = message else {
+        panic!("not an encrypted message");
+    };
+    esk.iter()
+        .filter_map(|esk| match esk {
+            Esk::PublicKeyEncryptedSessionKey(pkesk) => pkesk.algorithm().ok(),
+            Esk::SymKeyEncryptedSessionKey(_) => None,
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn test_every_engine_writes_for_the_classical_subkey_of_a_key_with_both() {
+    for openpgp in ENGINES.iter() {
+        let Ok(frank) = openpgp.parse_public_key(FRANK_PUBLIC) else {
+            continue;
+        };
+
+        let armored = encrypt_message(b"secret", &[&frank]).await.unwrap();
+
+        assert_eq!(
+            recipient_algorithms(&armored),
+            [pgp::crypto::public_key::PublicKeyAlgorithm::ECDH],
+            "{openpgp:?}"
+        );
     }
 }

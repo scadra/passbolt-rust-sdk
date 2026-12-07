@@ -23,6 +23,8 @@ mod sequoia;
 
 #[cfg(test)]
 mod engine_tests;
+#[cfg(all(test, feature = "pqc"))]
+mod pqc_tests;
 
 use std::any::Any;
 use std::future::Future;
@@ -90,6 +92,16 @@ pub trait Engine: Send + Sync {
         session_key: &'a SessionKey,
     ) -> CryptoFuture<'a, Vec<u8>>;
 
+    /// Decrypt, and check that a valid signature of one of `verification_keys` covers the
+    /// literal data: [`CryptoError::Verify`] otherwise.
+    fn decrypt_and_verify<'a>(
+        &'a self,
+        armored_message: &'a str,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+        verification_keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, Vec<u8>>;
+
     /// Encrypt `plaintext` for `recipients`, as a binary literal.
     fn encrypt<'a>(
         &'a self,
@@ -126,7 +138,15 @@ impl OpenPgp {
 
     #[must_use]
     pub fn rpgp() -> Self {
-        Self::new(Rpgp)
+        Self::new(Rpgp::default())
+    }
+
+    /// The rpgp engine in the post-quantum mode: a message is written for the ML-KEM subkey of
+    /// each recipient that has one, which the browser extension (OpenPGP.js 6) cannot read.
+    #[cfg(feature = "pqc")]
+    #[must_use]
+    pub fn rpgp_post_quantum() -> Self {
+        Self::new(Rpgp::post_quantum())
     }
 
     /// The OpenPGP.js engine, the library of the browser extension, in a JavaScript runtime
@@ -299,6 +319,29 @@ pub async fn decrypt_message_keeping_session_key(
         .openpgp
         .0
         .decrypt_keeping_session_key(armored_message, &private_key.handle, passphrase)
+        .await
+}
+
+/// Decrypt with `private_key`, and check that the message is signed by one of `signers`.
+///
+/// A valid signature of theirs must cover it, else [`CryptoError::Verify`]. Passbolt clients sign
+/// secrets with the key of the user who wrote them, shared metadata with the metadata key too.
+pub async fn decrypt_and_verify(
+    armored_message: &str,
+    private_key: &PrivateKey,
+    passphrase: &str,
+    signers: &[&PublicKey],
+) -> Result<Vec<u8>, CryptoError> {
+    if signers.is_empty() {
+        return Err(CryptoError::Verify(
+            "no key to check the signature with".into(),
+        ));
+    }
+    let handles: Vec<&KeyHandle> = signers.iter().map(|key| &key.handle).collect();
+    private_key
+        .openpgp
+        .0
+        .decrypt_and_verify(armored_message, &private_key.handle, passphrase, &handles)
         .await
 }
 

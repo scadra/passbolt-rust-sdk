@@ -61,6 +61,9 @@ workers                = 0        # 0 = auto (number of CPU cores)
 
 # Debug
 debug                  = false
+
+# Post-quantum OpenPGP: needs a passbolt built with `--features pqc`
+# pqc                    = true
 ```
 
 :::caution
@@ -150,6 +153,7 @@ file under its name with underscores (`--mfa-totp-offset` is `mfa_totp_offset`).
 | `--timeout <DURATION>` | `PASSBOLT_TIMEOUT` | Time each request and the whole command may take; `0` for no limit. Raise it to export a large vault. Default: `1m`. |
 | `--workers <N>` | `PASSBOLT_WORKERS` | Parallel workers; `0` for the number of CPU cores. Default: `0`. |
 | `--debug` | `PASSBOLT_DEBUG` | Debug output on stderr: config file, files read, worker count, requests (no secrets). Default: `false`. |
+| `--pqc` | `PASSBOLT_PQC` | Post-quantum mode: messages for the ML-KEM subkey of each recipient that has one, with rPGP. Needs a passbolt built with `--features pqc`. See [post-quantum cryptography](../security/post-quantum.md). Default: `false`. |
 | `-j, --json` | — | JSON output. Default: `false`. |
 | `-v, --version` | — | Print `passbolt version X (Built on DATE from Git SHA SHA)`. `-V` works too. |
 

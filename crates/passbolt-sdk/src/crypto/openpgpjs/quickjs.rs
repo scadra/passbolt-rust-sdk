@@ -204,6 +204,30 @@ impl OpenPgpJs {
         })
     }
 
+    fn decrypted_and_verified(
+        &self,
+        armored_message: &str,
+        private_key: &KeyHandle,
+        passphrase: &str,
+        verification_keys: &[&KeyHandle],
+    ) -> Result<Vec<u8>, CryptoError> {
+        let key = self.armored(private_key)?;
+        let verifiers = self.armored_all(verification_keys)?;
+        let (data, verify_error) = self.run(CryptoError::Decrypt, |ctx| {
+            let decrypted: Object = call(
+                ctx,
+                "decryptAndVerify",
+                (armored_message, key, passphrase, verifiers),
+            )?;
+            let read = || -> rquickjs::Result<(Vec<u8>, Option<String>)> {
+                let data: TypedArray<u8> = decrypted.get("data")?;
+                Ok((webcrypto::bytes(&data), decrypted.get("verifyError")?))
+            };
+            read().map_err(|error| error.to_string())
+        })?;
+        verify_error.map_or(Ok(data), |reason| Err(CryptoError::Verify(reason)))
+    }
+
     fn decrypted_with_session_key(
         &self,
         armored_message: &str,
@@ -295,6 +319,21 @@ impl Engine for OpenPgpJs {
         session_key: &'a SessionKey,
     ) -> CryptoFuture<'a, Vec<u8>> {
         ready(self.decrypted_with_session_key(armored_message, session_key))
+    }
+
+    fn decrypt_and_verify<'a>(
+        &'a self,
+        armored_message: &'a str,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+        verification_keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, Vec<u8>> {
+        ready(self.decrypted_and_verified(
+            armored_message,
+            private_key,
+            passphrase,
+            verification_keys,
+        ))
     }
 
     fn encrypt<'a>(

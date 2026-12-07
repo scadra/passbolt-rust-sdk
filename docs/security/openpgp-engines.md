@@ -147,6 +147,19 @@ In JavaScript, the `openpgp` option of `PassboltSession.login` takes the page's 
 the SDK uses the OpenPGP.js it bundles. Either way, keys are read by rPGP, for their fingerprint;
 OpenPGP.js reads and writes the messages.
 
+### The post-quantum mode
+
+With the `pqc` feature, `OpenPgp::rpgp_post_quantum()` is rPGP in the post-quantum mode: a
+message is written for the ML-KEM subkey of each recipient that has one, which the browser
+extension (OpenPGP.js 6) cannot read. Without it, every engine writes for the classical subkey
+of a key that has both, as Passbolt does today. Either way, a key with a single kind of
+encryption subkey gets the message for it. In the CLI: `--pqc`. See
+[Post-quantum cryptography](post-quantum.md).
+
+```toml title="Cargo.toml"
+passbolt-sdk = { version = "0.1", features = ["pqc"] }
+```
+
 ### Where OpenPGP.js comes from
 
 `crates/passbolt-sdk/vendor/openpgpjs/README.md` gives the SHA-256 of the embedded files and how
@@ -155,6 +168,18 @@ to check them against the npm registry.
 Natively, OpenPGP.js runs the unmodified `openpgp.min.js` in a
 [QuickJS](https://github.com/DelSkayn/rquickjs) runtime, with Rust digests, AES and HKDF as its
 WebCrypto, one operation at a time. GopenPGP runs operations in parallel.
+
+## Check who signed a message
+
+`crypto::decrypt_and_verify` decrypts, and checks that a valid signature of one of the given
+public keys covers the message: the key of the user who wrote a secret, the metadata key for
+shared metadata. A signature from the primary key or a signing subkey counts. A message signed
+by another key, or not signed, is refused with `CryptoError::Verify`. Every engine implements
+it, and each checks what the others sign.
+
+```rust
+let plaintext = crypto::decrypt_and_verify(&message, &private_key, passphrase, &[&author]).await?;
+```
 
 ## Related
 

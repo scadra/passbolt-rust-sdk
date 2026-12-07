@@ -114,6 +114,21 @@ export function createEngine(openpgp) {
       };
     },
 
+    /**
+     * Decrypt, and check that a valid signature of one of `armoredVerifiers` covers the message.
+     * Gives `{ data }`, else `{ verifyError }` and no data.
+     */
+    async decryptAndVerify(armoredMessage, armoredKey, passphrase, armoredVerifiers) {
+      const message = await openpgp.readMessage({ armoredMessage });
+      const decrypted = await message.decrypt([await unlock(armoredKey, passphrase)]);
+      const data = content(decrypted);
+      const signatures = await decrypted.verify(await recipientKeys(armoredVerifiers));
+      const verified = await Promise.any(signatures.map(({ verified }) => verified)).catch(() => false);
+      return verified
+        ? { data }
+        : { data: new Uint8Array(), verifyError: "no valid signature of the expected keys" };
+    },
+
     async decryptWithSessionKey(armoredMessage, algorithm, key) {
       const message = await openpgp.readMessage({ armoredMessage });
       const sessionKey = { data: key, algorithm: openpgp.enums.read(openpgp.enums.symmetric, algorithm) };

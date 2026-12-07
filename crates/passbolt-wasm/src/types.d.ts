@@ -69,6 +69,7 @@ export type PassboltErrorCode =
   | "INVALID_KEY"
   | "DECRYPTION_FAILED"
   | "ENCRYPTION_FAILED"
+  | "SIGNATURE_INVALID"
   | "UNTRUSTED_METADATA_KEY"
   | "CRYPTO"
   | "NOT_FOUND"

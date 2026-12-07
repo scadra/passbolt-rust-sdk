@@ -15,22 +15,21 @@ is in bold.
 
 | Operation | GopenPGP | OpenPGP.js | Sequoia | rPGP |
 |---|---:|---:|---:|---:|
-| Decrypt a secret, Ed25519/X25519 key | **0.059** | 19.7 | 0.117 | 0.083 |
-| Decrypt a secret, RSA-2048 key | **1.13** | 14.7 | 1.50 | 1.61 |
-| Sign and encrypt a secret, Ed25519/X25519 key | **0.124** | 74.1 | 0.916 | 0.125 |
-| Sign and encrypt a secret, RSA-2048 key | **1.22** | 39.7 | 2.27 | 1.61 |
-| Share a secret with 5 users | **0.264** | 41.5 | 1.52 | 0.829 |
-| Decrypt with the session key | **0.010** | 0.450 | 0.037 | 0.037 |
-| Read a private key, Ed25519/X25519 | **0.017** | 0.482 | 0.052 | 0.134 |
+| Decrypt a secret, Ed25519/X25519 key | **0.058** | 18.9 | 0.119 | 0.076 |
+| Decrypt a secret, RSA-2048 key | **1.14** | 13.8 | 1.78 | 1.54 |
+| Sign and encrypt a secret, Ed25519/X25519 key | 0.118 | 70.5 | 0.898 | **0.111** |
+| Sign and encrypt a secret, RSA-2048 key | **1.16** | 36.8 | 2.70 | 1.62 |
+| Share a secret with 5 users | **0.262** | 39.1 | 1.52 | 0.772 |
+| Decrypt with the session key | **0.010** | 0.449 | 0.039 | 0.034 |
+| Read a private key, Ed25519/X25519 | **0.018** | 0.495 | 0.048 | 0.118 |
 
 What stands out:
 
-- **GopenPGP is the fastest on every operation**, which is why it is the default of the native
-  packages.
-- **rPGP is a close second**: within 1.5 times GopenPGP on decryption and signing. It is ahead
-  of Sequoia on encrypting, signing, decrypting with an ECC key and sharing; behind it on RSA
-  decryption and on reading keys.
-- **Sequoia stays under 2.5 ms** on every operation. Encrypting costs it more than GopenPGP
+- **GopenPGP is the fastest on almost every operation**, which is why it is the default of the
+  native packages.
+- **rPGP is a close second**: within 1.4 times GopenPGP on decryption and signing, and ahead of
+  it on signing with an Ed25519 key. It is ahead of Sequoia on everything but reading keys.
+- **Sequoia stays under 3 ms** on every operation. Encrypting costs it more than GopenPGP
   and rPGP.
 - **OpenPGP.js is the slowest natively**: QuickJS has no JIT. Its X25519 runs on `BigInt`, which
   makes encrypting for an ECC key slower than for an RSA key.
@@ -50,9 +49,9 @@ config:
 ---
 xychart-beta horizontal
   title "Decrypt, Ed25519/X25519 key (ms, lower is better)"
-  x-axis ["GopenPGP · 0.059 ms", "OpenPGP.js · 19.7 ms", "Sequoia · 0.117 ms", "rPGP · 0.083 ms"]
+  x-axis ["GopenPGP · 0.058 ms", "OpenPGP.js · 18.9 ms", "Sequoia · 0.119 ms", "rPGP · 0.076 ms"]
   y-axis "Median (ms)" 0 --> 25
-  bar [0.059, 19.7, 0.117, 0.083]
+  bar [0.058, 18.9, 0.119, 0.076]
 ```
 
 ```mermaid
@@ -66,9 +65,9 @@ config:
 ---
 xychart-beta horizontal
   title "Decrypt, RSA-2048 key (ms, lower is better)"
-  x-axis ["GopenPGP · 1.13 ms", "OpenPGP.js · 14.7 ms", "Sequoia · 1.50 ms", "rPGP · 1.61 ms"]
+  x-axis ["GopenPGP · 1.14 ms", "OpenPGP.js · 13.8 ms", "Sequoia · 1.78 ms", "rPGP · 1.54 ms"]
   y-axis "Median (ms)" 0 --> 20
-  bar [1.13, 14.7, 1.5, 1.61]
+  bar [1.14, 13.8, 1.78, 1.54]
 ```
 
 ## Sign and encrypt a secret
@@ -86,9 +85,9 @@ config:
 ---
 xychart-beta horizontal
   title "Sign and encrypt, Ed25519/X25519 key (ms, lower is better)"
-  x-axis ["GopenPGP · 0.124 ms", "OpenPGP.js · 74.1 ms", "Sequoia · 0.916 ms", "rPGP · 0.125 ms"]
+  x-axis ["GopenPGP · 0.118 ms", "OpenPGP.js · 70.5 ms", "Sequoia · 0.898 ms", "rPGP · 0.111 ms"]
   y-axis "Median (ms)" 0 --> 90
-  bar [0.124, 74.1, 0.916, 0.125]
+  bar [0.118, 70.5, 0.898, 0.111]
 ```
 
 ```mermaid
@@ -102,9 +101,9 @@ config:
 ---
 xychart-beta horizontal
   title "Sign and encrypt, RSA-2048 key (ms, lower is better)"
-  x-axis ["GopenPGP · 1.22 ms", "OpenPGP.js · 39.7 ms", "Sequoia · 2.27 ms", "rPGP · 1.61 ms"]
+  x-axis ["GopenPGP · 1.16 ms", "OpenPGP.js · 36.8 ms", "Sequoia · 2.70 ms", "rPGP · 1.62 ms"]
   y-axis "Median (ms)" 0 --> 50
-  bar [1.22, 39.7, 2.27, 1.61]
+  bar [1.16, 36.8, 2.7, 1.62]
 ```
 
 ## Share a secret
@@ -123,9 +122,9 @@ config:
 ---
 xychart-beta horizontal
   title "Encrypt for 5 users (ms, lower is better)"
-  x-axis ["GopenPGP · 0.264 ms", "OpenPGP.js · 41.5 ms", "Sequoia · 1.52 ms", "rPGP · 0.829 ms"]
+  x-axis ["GopenPGP · 0.262 ms", "OpenPGP.js · 39.1 ms", "Sequoia · 1.52 ms", "rPGP · 0.772 ms"]
   y-axis "Median (ms)" 0 --> 50
-  bar [0.264, 41.5, 1.52, 0.829]
+  bar [0.262, 39.1, 1.52, 0.772]
 ```
 
 ## Decrypt 100 secrets
@@ -144,10 +143,133 @@ config:
 ---
 xychart-beta horizontal
   title "100 decryptions, Ed25519/X25519 key (ms, lower is better)"
-  x-axis ["GopenPGP · 5.9 ms", "OpenPGP.js · 1.97 s", "Sequoia · 11.7 ms", "rPGP · 8.3 ms"]
+  x-axis ["GopenPGP · 5.8 ms", "OpenPGP.js · 1.89 s", "Sequoia · 11.9 ms", "rPGP · 7.6 ms"]
   y-axis "Milliseconds" 0 --> 2500
-  bar [5.9, 1973, 11.7, 8.3]
+  bar [5.8, 1890, 11.9, 7.6]
 ```
+
+## Check a signature
+
+`crypto::decrypt_and_verify` decrypts and checks that the expected key signed the secret: the
+user's own key here, Ed25519/X25519.
+
+```mermaid
+---
+config:
+  xyChart:
+    height: 280
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#d40101"
+---
+xychart-beta horizontal
+  title "Decrypt and verify, Ed25519/X25519 key (ms, lower is better)"
+  x-axis ["GopenPGP · 0.114 ms", "OpenPGP.js · 85.3 ms", "Sequoia · 0.144 ms", "rPGP · 0.121 ms"]
+  y-axis "Median (ms)" 0 --> 100
+  bar [0.114, 85.3, 0.144, 0.121]
+```
+
+| Ed25519/X25519 key | GopenPGP | OpenPGP.js | Sequoia | rPGP |
+|---|---:|---:|---:|---:|
+| Decrypt | 0.058 | 18.9 | 0.119 | 0.076 |
+| Decrypt and verify | 0.114 | 85.3 | 0.144 | 0.121 |
+| What the check adds | 0.056 | 66.3 | 0.025 | 0.045 |
+
+Checking an Ed25519 signature costs the native engines a twentieth of a millisecond. OpenPGP.js
+in QuickJS pays 66 ms for it: its Ed25519 runs on `BigInt`. With an RSA-2048 key, the check
+adds less than 0.2 ms on every engine, OpenPGP.js 1.3 ms.
+
+## Post-quantum keys
+
+The keys of `tests/fixtures/keys`: `erin` (Ed25519/X25519, as Passbolt keys are today),
+`frank` (the same v4 key with an ML-KEM-768 + X25519 subkey) and `grace` (v6,
+ML-DSA-65 + Ed25519, ML-KEM-768 + X25519). On rPGP, in its classical and post-quantum modes:
+the classical mode writes for frank's X25519 subkey, the post-quantum mode for its ML-KEM one.
+
+```mermaid
+---
+config:
+  xyChart:
+    height: 280
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#d40101"
+---
+xychart-beta horizontal
+  title "rPGP, decrypt a secret (ms, lower is better)"
+  x-axis ["Ed25519/X25519 · 0.076 ms", "v4 + ML-KEM, classical mode · 0.077 ms", "v4 + ML-KEM, post-quantum mode · 0.143 ms", "v6 ML-DSA, ML-KEM · 0.148 ms"]
+  y-axis "Median (ms)" 0 --> 0.2
+  bar [0.076, 0.077, 0.143, 0.148]
+```
+
+```mermaid
+---
+config:
+  xyChart:
+    height: 280
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#d40101"
+---
+xychart-beta horizontal
+  title "rPGP, sign and encrypt a secret (ms, lower is better)"
+  x-axis ["Ed25519/X25519 · 0.111 ms", "v4 + ML-KEM, classical mode · 0.111 ms", "v4 + ML-KEM, post-quantum mode · 0.165 ms", "v6 ML-DSA, ML-KEM · 1.02 ms"]
+  y-axis "Median (ms)" 0 --> 1.2
+  bar [0.111, 0.111, 0.165, 1.02]
+```
+
+```mermaid
+---
+config:
+  xyChart:
+    height: 210
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#d40101"
+---
+xychart-beta horizontal
+  title "Signed secret, armored (bytes, lower is better)"
+  x-axis ["Ed25519/X25519 · 557 B", "v4 + ML-KEM, post-quantum mode · 2,020 B", "v6 ML-DSA, ML-KEM · 6,655 B"]
+  y-axis "Bytes" 0 --> 7000
+  bar [557, 2020, 6655]
+```
+
+```mermaid
+---
+config:
+  xyChart:
+    height: 210
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#d40101"
+---
+xychart-beta horizontal
+  title "Public key, armored (bytes, lower is better)"
+  x-axis ["Ed25519/X25519 · 628 B", "v4 + ML-KEM · 2,464 B", "v6 ML-DSA, ML-KEM · 18,548 B"]
+  y-axis "Bytes" 0 --> 20000
+  bar [628, 2464, 18548]
+```
+
+The v6 key on the two engines that read it (OpenPGP.js 6 does not; Sequoia on Nettle cannot
+check its ML-DSA signatures):
+
+| v6 ML-DSA-65, ML-KEM-768 | GopenPGP | rPGP |
+|---|---:|---:|
+| Read the private key | 0.365 | 0.819 |
+| Encrypt | 0.319 | 0.154 |
+| Sign and encrypt | 1.01 | 1.06 |
+| Decrypt | 0.316 | 0.155 |
+| Decrypt and verify | 0.683 | 0.354 |
+
+- **ML-KEM costs about 0.07 ms more** than X25519 to encrypt or decrypt: twice the time, still
+  well under a millisecond.
+- **ML-DSA signs in about 1 ms** on both engines, ten times Ed25519, and checks in about 0.2 ms
+  on rPGP.
+- **Size is the real cost**: each ML-KEM recipient adds about 1.5 KB to a secret, an ML-DSA
+  signature about 4.7 KB, and a v6 public key weighs 18.5 KB, 30 times an Ed25519 one. A secret
+  shared with 100 users in the post-quantum mode weighs about 150 KB more.
+
+See [Post-quantum cryptography](post-quantum.md) for what each mode writes and who reads it.
 
 ## rPGP keeps the unlocked key
 
@@ -166,9 +288,9 @@ config:
 ---
 xychart-beta horizontal
   title "rPGP, decrypt, Ed25519/X25519 key (ms, lower is better)"
-  x-axis ["Unlocked each time · 49.9 ms", "Unlocked once · 0.083 ms"]
+  x-axis ["Unlocked each time · 49.9 ms", "Unlocked once · 0.076 ms"]
   y-axis "Median (ms)" 0 --> 60
-  bar [49.9, 0.083]
+  bar [49.9, 0.076]
 ```
 
 ## Every result
@@ -177,63 +299,135 @@ Median and 95th percentile of 50 runs, after one warm-up run, in milliseconds.
 
 | Engine | Operation | Median | p95 |
 |---|---|---:|---:|
-| GopenPGP | RSA-2048: read the private key | 0.032 | 0.039 |
-| GopenPGP | RSA-2048: encrypt | 0.053 | 0.065 |
-| GopenPGP | RSA-2048: sign and encrypt | 1.216 | 1.474 |
-| GopenPGP | RSA-2048: decrypt | 1.131 | 1.367 |
-| GopenPGP | RSA-2048: decrypt with the session key | 0.012 | 0.022 |
-| GopenPGP | Ed25519/X25519: read the private key | 0.017 | 0.020 |
-| GopenPGP | Ed25519/X25519: encrypt | 0.081 | 0.089 |
-| GopenPGP | Ed25519/X25519: sign and encrypt | 0.124 | 0.246 |
-| GopenPGP | Ed25519/X25519: decrypt | 0.059 | 0.065 |
-| GopenPGP | Ed25519/X25519: decrypt with the session key | 0.010 | 0.012 |
-| GopenPGP | share: encrypt for 5 users | 0.264 | 0.375 |
-| OpenPGP.js | RSA-2048: read the private key | 0.614 | 1.171 |
-| OpenPGP.js | RSA-2048: encrypt | 0.789 | 1.060 |
-| OpenPGP.js | RSA-2048: sign and encrypt | 39.657 | 52.366 |
-| OpenPGP.js | RSA-2048: decrypt | 14.732 | 15.916 |
-| OpenPGP.js | RSA-2048: decrypt with the session key | 0.535 | 0.743 |
-| OpenPGP.js | Ed25519/X25519: read the private key | 0.482 | 0.672 |
-| OpenPGP.js | Ed25519/X25519: encrypt | 38.809 | 52.340 |
-| OpenPGP.js | Ed25519/X25519: sign and encrypt | 74.139 | 81.666 |
-| OpenPGP.js | Ed25519/X25519: decrypt | 19.725 | 20.191 |
-| OpenPGP.js | Ed25519/X25519: decrypt with the session key | 0.450 | 0.592 |
-| OpenPGP.js | share: encrypt for 5 users | 41.458 | 46.205 |
-| Sequoia | RSA-2048: read the private key | 0.038 | 0.044 |
-| Sequoia | RSA-2048: encrypt | 0.578 | 0.714 |
-| Sequoia | RSA-2048: sign and encrypt | 2.266 | 2.475 |
-| Sequoia | RSA-2048: decrypt | 1.502 | 1.774 |
-| Sequoia | RSA-2048: decrypt with the session key | 0.038 | 0.040 |
-| Sequoia | Ed25519/X25519: read the private key | 0.052 | 0.116 |
-| Sequoia | Ed25519/X25519: encrypt | 0.736 | 1.211 |
-| Sequoia | Ed25519/X25519: sign and encrypt | 0.916 | 1.155 |
-| Sequoia | Ed25519/X25519: decrypt | 0.117 | 0.154 |
-| Sequoia | Ed25519/X25519: decrypt with the session key | 0.037 | 0.038 |
-| Sequoia | share: encrypt for 5 users | 1.522 | 1.797 |
-| rPGP | RSA-2048: read the private key | 0.197 | 0.211 |
-| rPGP | RSA-2048: encrypt | 0.185 | 0.292 |
-| rPGP | RSA-2048: sign and encrypt | 1.612 | 2.050 |
-| rPGP | RSA-2048: decrypt | 1.614 | 2.599 |
-| rPGP | RSA-2048: decrypt with the session key | 0.032 | 0.036 |
-| rPGP | Ed25519/X25519: read the private key | 0.134 | 0.273 |
-| rPGP | Ed25519/X25519: encrypt | 0.090 | 0.134 |
-| rPGP | Ed25519/X25519: sign and encrypt | 0.125 | 0.199 |
-| rPGP | Ed25519/X25519: decrypt | 0.083 | 0.126 |
-| rPGP | Ed25519/X25519: decrypt with the session key | 0.037 | 0.118 |
-| rPGP | share: encrypt for 5 users | 0.829 | 1.311 |
+| GopenPGP | RSA-2048: read the private key | 0.032 | 0.035 |
+| GopenPGP | RSA-2048: encrypt | 0.052 | 0.058 |
+| GopenPGP | RSA-2048: sign and encrypt | 1.164 | 1.377 |
+| GopenPGP | RSA-2048: decrypt | 1.136 | 1.274 |
+| GopenPGP | RSA-2048: decrypt and verify | 1.085 | 1.335 |
+| GopenPGP | RSA-2048: decrypt with the session key | 0.013 | 0.026 |
+| GopenPGP | Ed25519/X25519: read the private key | 0.018 | 0.023 |
+| GopenPGP | Ed25519/X25519: encrypt | 0.084 | 0.093 |
+| GopenPGP | Ed25519/X25519: sign and encrypt | 0.118 | 0.129 |
+| GopenPGP | Ed25519/X25519: decrypt | 0.058 | 0.119 |
+| GopenPGP | Ed25519/X25519: decrypt and verify | 0.114 | 0.119 |
+| GopenPGP | Ed25519/X25519: decrypt with the session key | 0.010 | 0.018 |
+| GopenPGP | v4 Ed25519, X25519 + ML-KEM-768: read the private key | 0.058 | 0.084 |
+| GopenPGP | v4 Ed25519, X25519 + ML-KEM-768: encrypt | 0.097 | 0.108 |
+| GopenPGP | v4 Ed25519, X25519 + ML-KEM-768: sign and encrypt | 0.144 | 0.164 |
+| GopenPGP | v4 Ed25519, X25519 + ML-KEM-768: decrypt | 0.085 | 0.108 |
+| GopenPGP | v4 Ed25519, X25519 + ML-KEM-768: decrypt and verify | 0.144 | 0.164 |
+| GopenPGP | v4 Ed25519, X25519 + ML-KEM-768: decrypt with the session key | 0.012 | 0.019 |
+| GopenPGP | v6 ML-DSA-65, ML-KEM-768: read the private key | 0.285 | 0.477 |
+| GopenPGP | v6 ML-DSA-65, ML-KEM-768: encrypt | 0.269 | 0.322 |
+| GopenPGP | v6 ML-DSA-65, ML-KEM-768: sign and encrypt | 0.830 | 1.445 |
+| GopenPGP | v6 ML-DSA-65, ML-KEM-768: decrypt | 0.228 | 0.243 |
+| GopenPGP | v6 ML-DSA-65, ML-KEM-768: decrypt and verify | 0.568 | 0.910 |
+| GopenPGP | v6 ML-DSA-65, ML-KEM-768: decrypt with the session key | 0.033 | 0.340 |
+| GopenPGP | share: encrypt for 5 users | 0.262 | 0.290 |
+| OpenPGP.js | RSA-2048: read the private key | 0.520 | 0.548 |
+| OpenPGP.js | RSA-2048: encrypt | 0.695 | 0.776 |
+| OpenPGP.js | RSA-2048: sign and encrypt | 36.764 | 38.939 |
+| OpenPGP.js | RSA-2048: decrypt | 13.802 | 14.516 |
+| OpenPGP.js | RSA-2048: decrypt and verify | 15.087 | 15.283 |
+| OpenPGP.js | RSA-2048: decrypt with the session key | 0.496 | 0.526 |
+| OpenPGP.js | Ed25519/X25519: read the private key | 0.495 | 0.522 |
+| OpenPGP.js | Ed25519/X25519: encrypt | 36.778 | 37.908 |
+| OpenPGP.js | Ed25519/X25519: sign and encrypt | 70.464 | 72.587 |
+| OpenPGP.js | Ed25519/X25519: decrypt | 18.903 | 19.477 |
+| OpenPGP.js | Ed25519/X25519: decrypt and verify | 85.251 | 89.876 |
+| OpenPGP.js | Ed25519/X25519: decrypt with the session key | 0.449 | 0.488 |
+| OpenPGP.js | v4 Ed25519, X25519 + ML-KEM-768: read the private key | 0.865 | 0.903 |
+| OpenPGP.js | v4 Ed25519, X25519 + ML-KEM-768: encrypt | 36.986 | 40.804 |
+| OpenPGP.js | v4 Ed25519, X25519 + ML-KEM-768: sign and encrypt | 70.919 | 79.885 |
+| OpenPGP.js | v4 Ed25519, X25519 + ML-KEM-768: decrypt | 19.333 | 21.396 |
+| OpenPGP.js | v4 Ed25519, X25519 + ML-KEM-768: decrypt and verify | 85.690 | 95.179 |
+| OpenPGP.js | v4 Ed25519, X25519 + ML-KEM-768: decrypt with the session key | 0.621 | 0.808 |
+| OpenPGP.js | share: encrypt for 5 users | 39.057 | 41.174 |
+| Sequoia | RSA-2048: read the private key | 0.039 | 0.040 |
+| Sequoia | RSA-2048: encrypt | 0.562 | 0.566 |
+| Sequoia | RSA-2048: sign and encrypt | 2.703 | 2.749 |
+| Sequoia | RSA-2048: decrypt | 1.775 | 1.792 |
+| Sequoia | RSA-2048: decrypt and verify | 1.806 | 1.864 |
+| Sequoia | RSA-2048: decrypt with the session key | 0.039 | 0.040 |
+| Sequoia | Ed25519/X25519: read the private key | 0.048 | 0.049 |
+| Sequoia | Ed25519/X25519: encrypt | 0.722 | 0.735 |
+| Sequoia | Ed25519/X25519: sign and encrypt | 0.898 | 0.909 |
+| Sequoia | Ed25519/X25519: decrypt | 0.119 | 0.121 |
+| Sequoia | Ed25519/X25519: decrypt and verify | 0.144 | 0.146 |
+| Sequoia | Ed25519/X25519: decrypt with the session key | 0.039 | 0.040 |
+| Sequoia | v4 Ed25519, X25519 + ML-KEM-768: read the private key | 0.072 | 0.073 |
+| Sequoia | v4 Ed25519, X25519 + ML-KEM-768: encrypt | 0.722 | 0.728 |
+| Sequoia | v4 Ed25519, X25519 + ML-KEM-768: sign and encrypt | 0.899 | 0.905 |
+| Sequoia | v4 Ed25519, X25519 + ML-KEM-768: decrypt | 0.119 | 0.120 |
+| Sequoia | v4 Ed25519, X25519 + ML-KEM-768: decrypt and verify | 0.148 | 0.151 |
+| Sequoia | v4 Ed25519, X25519 + ML-KEM-768: decrypt with the session key | 0.039 | 0.040 |
+| Sequoia | share: encrypt for 5 users | 1.520 | 1.532 |
+| rPGP | RSA-2048: read the private key | 0.202 | 0.209 |
+| rPGP | RSA-2048: encrypt | 0.187 | 0.192 |
+| rPGP | RSA-2048: sign and encrypt | 1.616 | 1.852 |
+| rPGP | RSA-2048: decrypt | 1.541 | 1.754 |
+| rPGP | RSA-2048: decrypt and verify | 1.628 | 2.332 |
+| rPGP | RSA-2048: decrypt with the session key | 0.035 | 0.036 |
+| rPGP | Ed25519/X25519: read the private key | 0.118 | 0.123 |
+| rPGP | Ed25519/X25519: encrypt | 0.078 | 0.083 |
+| rPGP | Ed25519/X25519: sign and encrypt | 0.111 | 0.113 |
+| rPGP | Ed25519/X25519: decrypt | 0.076 | 0.080 |
+| rPGP | Ed25519/X25519: decrypt and verify | 0.121 | 0.125 |
+| rPGP | Ed25519/X25519: decrypt with the session key | 0.034 | 0.035 |
+| rPGP | v4 Ed25519, X25519 + ML-KEM-768: read the private key | 0.186 | 0.193 |
+| rPGP | v4 Ed25519, X25519 + ML-KEM-768: encrypt | 0.079 | 0.085 |
+| rPGP | v4 Ed25519, X25519 + ML-KEM-768: sign and encrypt | 0.111 | 0.114 |
+| rPGP | v4 Ed25519, X25519 + ML-KEM-768: decrypt | 0.077 | 0.078 |
+| rPGP | v4 Ed25519, X25519 + ML-KEM-768: decrypt and verify | 0.121 | 0.125 |
+| rPGP | v4 Ed25519, X25519 + ML-KEM-768: decrypt with the session key | 0.034 | 0.035 |
+| rPGP | v6 ML-DSA-65, ML-KEM-768: read the private key | 0.819 | 0.873 |
+| rPGP | v6 ML-DSA-65, ML-KEM-768: encrypt | 0.154 | 0.159 |
+| rPGP | v6 ML-DSA-65, ML-KEM-768: sign and encrypt | 1.058 | 3.613 |
+| rPGP | v6 ML-DSA-65, ML-KEM-768: decrypt | 0.155 | 0.161 |
+| rPGP | v6 ML-DSA-65, ML-KEM-768: decrypt and verify | 0.354 | 0.360 |
+| rPGP | v6 ML-DSA-65, ML-KEM-768: decrypt with the session key | 0.040 | 0.041 |
+| rPGP | share: encrypt for 5 users | 0.772 | 0.792 |
+| rPGP, post-quantum mode | RSA-2048: read the private key | 0.192 | 0.194 |
+| rPGP, post-quantum mode | RSA-2048: encrypt | 0.179 | 0.180 |
+| rPGP, post-quantum mode | RSA-2048: sign and encrypt | 1.541 | 1.562 |
+| rPGP, post-quantum mode | RSA-2048: decrypt | 1.403 | 1.431 |
+| rPGP, post-quantum mode | RSA-2048: decrypt and verify | 1.553 | 1.566 |
+| rPGP, post-quantum mode | RSA-2048: decrypt with the session key | 0.033 | 0.033 |
+| rPGP, post-quantum mode | Ed25519/X25519: read the private key | 0.113 | 0.117 |
+| rPGP, post-quantum mode | Ed25519/X25519: encrypt | 0.075 | 0.079 |
+| rPGP, post-quantum mode | Ed25519/X25519: sign and encrypt | 0.107 | 0.114 |
+| rPGP, post-quantum mode | Ed25519/X25519: decrypt | 0.073 | 0.080 |
+| rPGP, post-quantum mode | Ed25519/X25519: decrypt and verify | 0.117 | 0.122 |
+| rPGP, post-quantum mode | Ed25519/X25519: decrypt with the session key | 0.033 | 0.034 |
+| rPGP, post-quantum mode | v4 Ed25519, X25519 + ML-KEM-768: read the private key | 0.184 | 0.198 |
+| rPGP, post-quantum mode | v4 Ed25519, X25519 + ML-KEM-768: encrypt | 0.135 | 0.149 |
+| rPGP, post-quantum mode | v4 Ed25519, X25519 + ML-KEM-768: sign and encrypt | 0.165 | 0.180 |
+| rPGP, post-quantum mode | v4 Ed25519, X25519 + ML-KEM-768: decrypt | 0.143 | 0.157 |
+| rPGP, post-quantum mode | v4 Ed25519, X25519 + ML-KEM-768: decrypt and verify | 0.188 | 0.204 |
+| rPGP, post-quantum mode | v4 Ed25519, X25519 + ML-KEM-768: decrypt with the session key | 0.038 | 0.038 |
+| rPGP, post-quantum mode | v6 ML-DSA-65, ML-KEM-768: read the private key | 0.782 | 0.793 |
+| rPGP, post-quantum mode | v6 ML-DSA-65, ML-KEM-768: encrypt | 0.151 | 0.153 |
+| rPGP, post-quantum mode | v6 ML-DSA-65, ML-KEM-768: sign and encrypt | 1.020 | 2.452 |
+| rPGP, post-quantum mode | v6 ML-DSA-65, ML-KEM-768: decrypt | 0.148 | 0.153 |
+| rPGP, post-quantum mode | v6 ML-DSA-65, ML-KEM-768: decrypt and verify | 0.335 | 0.341 |
+| rPGP, post-quantum mode | v6 ML-DSA-65, ML-KEM-768: decrypt with the session key | 0.037 | 0.037 |
+| rPGP, post-quantum mode | share: encrypt for 5 users | 0.746 | 0.754 |
 
 ## How it was measured
 
 - **What runs**: `crates/passbolt-sdk/examples/engine_bench.rs`, through the public API of the
   SDK (`crypto::decrypt_message`, `crypto::sign_and_encrypt`…), as the client calls it.
 - **Data**: a JSON secret of 84 bytes, the keys of `tests/fixtures/keys` (`ada`: RSA-2048,
-  `erin`: Ed25519 with an X25519 subkey). Their passphrases use the iterated and salted S2K of
+  `erin`: Ed25519 with an X25519 subkey, `frank`: the same with an ML-KEM-768 subkey, `grace`:
+  v6 ML-DSA-65 with an ML-KEM-768 subkey, its passphrase on Argon2). Their passphrases use the iterated and salted S2K of
   GnuPG (16,777,216 bytes hashed with SHA-256): each engine runs it once, in the warm-up run.
-- **Runs**: one warm-up run, then 50 runs per operation, one at a time, on one thread.
-- **Machine**: 2026-12-04, a Linux aarch64 virtual machine on Apple silicon (10 cores, 11 GB),
+- **Runs**: one warm-up run, then 50 runs per operation, one at a time, on one thread. The
+  GopenPGP rows of the v4 key with an ML-KEM subkey come from a second run, once GopenPGP wrote
+  for its classical subkey as the other engines.
+- **Machine**: 2026-12-07, a Linux aarch64 virtual machine on Apple silicon (10 cores, 11 GB),
   Rust 1.99.1, Go 1.25.4, release profile (`opt-level = 3`, LTO).
 - **Versions**: GopenPGP 3.5.2, OpenPGP.js 6.1.1 in QuickJS, Sequoia 2.4.2 on Nettle 3.10,
-  rPGP 0.21.0.
+  rPGP 0.21.0 with its `pqc` feature (RustCrypto `ml-kem` 0.2, `ml-dsa` 0.0.4).
 
 :::note
 Times differ by machine and by key: compare engines within one run, not across machines. The
@@ -249,13 +443,15 @@ and starting the QuickJS runtime of OpenPGP.js.
 2. Run the benchmark in release mode, with every engine you want to compare:
 
    ```bash
-   cargo run --release -p passbolt-sdk --example engine_bench --features gopenpgp,sequoia
+   cargo run --release -p passbolt-sdk --example engine_bench --features gopenpgp,sequoia,pqc
    ```
 
-   Without the features, it compares rPGP and OpenPGP.js only. Set `BENCH_ITERATIONS` to change
+   Without the features, it compares rPGP and OpenPGP.js only; `pqc` adds rPGP in the
+   post-quantum mode (`rpgp-pqc`). An engine that cannot use the keys of a user skips them, and
+   says so on stderr. Set `BENCH_ITERATIONS` to change
    the number of runs (default 50).
 
-3. Read the Markdown table it prints:
+3. Read the Markdown tables it prints, times then sizes:
 
    ```text
    50 runs per operation, on linux aarch64
@@ -268,4 +464,4 @@ and starting the QuickJS runtime of OpenPGP.js.
 ## Related
 
 - [OpenPGP engines](openpgp-engines.md): what each engine builds on and guarantees.
-- [Post-quantum cryptography](post-quantum.md): what the post-quantum keys will change.
+- [Post-quantum cryptography](post-quantum.md): what each mode writes, and who reads it.

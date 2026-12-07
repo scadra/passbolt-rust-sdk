@@ -26,6 +26,7 @@ import (
 	"sync"
 
 	"github.com/ProtonMail/go-crypto/openpgp/packet"
+	openpgp "github.com/ProtonMail/go-crypto/openpgp/v2"
 	"github.com/ProtonMail/gopenpgp/v3/constants"
 	"github.com/ProtonMail/gopenpgp/v3/crypto"
 )
@@ -42,6 +43,7 @@ type request struct {
 	SessionKey []byte   `json:"session_key"`
 	Signers    []signer `json:"signers"`
 	Recipients []string `json:"recipients"`
+	Verifiers  []string `json:"verifiers"`
 }
 
 type signer struct {
@@ -56,6 +58,8 @@ type response struct {
 	Message     string `json:"message,omitempty"`
 	Algorithm   uint8  `json:"algorithm,omitempty"`
 	SessionKey  []byte `json:"session_key,omitempty"`
+	// Why the signatures of a decrypted message were refused.
+	VerifyError string `json:"verify_error,omitempty"`
 }
 
 type unlockedKey struct {
@@ -117,6 +121,13 @@ func run(req *request) (response, error) {
 		}
 		algorithm, err := algorithmOf(sessionKey, req.Message)
 		return response{Data: data, Algorithm: algorithm, SessionKey: sessionKey.Key}, err
+	case "decryptAndVerify":
+		data, err := decryptAndVerify(req.Message, req.Key, req.Passphrase, req.Verifiers)
+		var refused signatureError
+		if errors.As(err, &refused) {
+			return response{VerifyError: refused.Error()}, nil
+		}
+		return response{Data: data}, err
 	case "decryptWithSessionKey":
 		data, err := decryptWithSessionKey(req.Message, req.Algorithm, req.SessionKey)
 		return response{Data: data}, err
@@ -279,6 +290,42 @@ func decrypt(message, armored, passphrase string, keepSessionKey bool) ([]byte, 
 	return content(result), result.SessionKey(), nil
 }
 
+// signatureError tells why the signatures of a decrypted message were refused.
+type signatureError struct{ error }
+
+// decryptAndVerify decrypts `message`, refused with a signatureError unless a valid signature of
+// one of the keys `armoredVerifiers` covers it.
+func decryptAndVerify(message, armored, passphrase string, armoredVerifiers []string) ([]byte, error) {
+	key, err := unlock(armored, passphrase)
+	if err != nil {
+		return nil, err
+	}
+	verifiers := make([]*crypto.Key, 0, len(armoredVerifiers))
+	for _, armoredVerifier := range armoredVerifiers {
+		verifier, err := publicKey(armoredVerifier)
+		if err != nil {
+			return nil, err
+		}
+		verifiers = append(verifiers, verifier)
+	}
+	ring, err := keyRing(verifiers...)
+	if err != nil {
+		return nil, err
+	}
+	handle, err := decryption().DecryptionKey(key).VerificationKeys(ring).New()
+	if err != nil {
+		return nil, err
+	}
+	result, err := handle.Decrypt([]byte(message), crypto.Armor)
+	if err != nil {
+		return nil, err
+	}
+	if err := result.SignatureError(); err != nil {
+		return nil, signatureError{err}
+	}
+	return content(result), nil
+}
+
 // The OpenPGP id of the symmetric algorithm of `sessionKey`, that of the SEIPD v2 container of
 // `message` for a session key without one.
 func algorithmOf(sessionKey *crypto.SessionKey, message string) (uint8, error) {
@@ -331,6 +378,9 @@ func encrypt(data []byte, text bool, signers []signer, armoredRecipients []strin
 		if err != nil {
 			return "", err
 		}
+		if key, err = classicalFirst(key); err != nil {
+			return "", err
+		}
 		recipients = append(recipients, key)
 	}
 	recipientRing, err := keyRing(recipients...)
@@ -362,4 +412,34 @@ func encrypt(data []byte, text bool, signers []signer, armoredRecipients []strin
 		return "", err
 	}
 	return encrypted.Armor()
+}
+
+// isPostQuantum tells whether `algorithm` is an ML-KEM one (RFC 9980).
+func isPostQuantum(algorithm packet.PublicKeyAlgorithm) bool {
+	return algorithm == packet.PubKeyAlgoMlkem768X25519 || algorithm == packet.PubKeyAlgoMlkem1024X448
+}
+
+// classicalFirst gives `key` without its ML-KEM subkeys when it has a classical one too: a message
+// is written for the classical subkey, as Passbolt writes messages today and the browser extension
+// reads them. go-crypto would choose the newest subkey, whatever its algorithm.
+func classicalFirst(key *crypto.Key) (*crypto.Key, error) {
+	entity := key.GetEntity()
+	classical := make([]openpgp.Subkey, 0, len(entity.Subkeys))
+	for _, subkey := range entity.Subkeys {
+		if !isPostQuantum(subkey.PublicKey.PubKeyAlgo) {
+			classical = append(classical, subkey)
+		}
+	}
+	hasClassicalEncryption := false
+	for _, subkey := range classical {
+		if subkey.PublicKey.PubKeyAlgo.CanEncrypt() {
+			hasClassicalEncryption = true
+		}
+	}
+	if !hasClassicalEncryption || len(classical) == len(entity.Subkeys) {
+		return key, nil
+	}
+	withoutPostQuantum := *entity
+	withoutPostQuantum.Subkeys = classical
+	return crypto.NewKeyFromEntity(&withoutPostQuantum)
 }

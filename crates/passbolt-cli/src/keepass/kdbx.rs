@@ -346,7 +346,7 @@ fn read_payload_4(
     let cipher_key = header.cipher_key(&transformed_key)?;
     let mut hasher = Sha512::new();
     hasher.update(&header.master_seed);
-    hasher.update(transformed_key.as_ref());
+    hasher.update(transformed_key.as_slice());
     hasher.update([1]);
     let hmac_key = Zeroizing::new(hasher.finalize().to_vec());
     ensure!(

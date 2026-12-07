@@ -6,11 +6,12 @@ sidebar_position: 6
 # Post-quantum cryptography
 
 See where post-quantum OpenPGP stands, what each engine of the SDK and the Passbolt server
-support, and what the client would need to read and write post-quantum keys.
+support, and how to turn it on in the client.
 
 :::note
-State as of 2026-12-04. No engine of the SDK reads or writes post-quantum keys yet: none is built
-with its post-quantum support.
+State as of 2026-12-07. With the `pqc` feature, rPGP reads and writes post-quantum keys, and
+`--pqc` (`OpenPgp::rpgp_post_quantum()`) writes messages for their ML-KEM subkeys. Without
+it, messages are written as Passbolt writes them today, readable by the browser extension.
 :::
 
 ## Why it matters
@@ -53,15 +54,17 @@ What it means for Passbolt keys:
 
 ## Engines
 
-| Engine | Version in the SDK | Post-quantum support | What enabling it takes |
+| Engine | Version in the SDK | Post-quantum support | In the SDK, with the test keys |
 |---|---|---|---|
-| rPGP | 0.21.0 | All of RFC 9980 (ids 30 to 36), since 0.21.0, on RustCrypto's `ml-kem`, `ml-dsa`, `slh-dsa` | The `pqc` feature of `pgp`. Pure Rust: builds on every target, WebAssembly included |
-| GopenPGP | 3.5.2 (go-crypto 1.5.2) | ML-KEM, ML-DSA, SLH-DSA since go-crypto 1.5.0; `profile.PQC()` since GopenPGP 3.5.1, on Cloudflare CIRCL | Nothing to build: the profile for keys it generates; reading and encrypting work already |
-| Sequoia | 2.4.2 on Nettle | All of RFC 9980 since 2.4.0, **but not on Nettle**: only on OpenSSL ≥ 3.5 or the RustCrypto backend | Another backend: OpenSSL (a C dependency the project avoids), or RustCrypto, marked experimental and not constant time |
-| OpenPGP.js | 6.1.1 | **None in 6.x** (6.3.3 is the latest). The unreleased v7 has ML-KEM-768 + X25519 and ML-DSA-65 + Ed25519 | A v7 release, then an update of the browser extension and of the SDK |
+| rPGP | 0.21.0 | All of RFC 9980 (ids 30 to 36), since 0.21.0, on RustCrypto's `ml-kem`, `ml-dsa`, `slh-dsa` | **On, with the `pqc` feature**: reads, writes, signs and checks both test keys; the post-quantum mode (`--pqc`). Pure Rust: builds on every target, WebAssembly included |
+| GopenPGP | 3.5.2 (go-crypto 1.5.2) | ML-KEM, ML-DSA, SLH-DSA since go-crypto 1.5.0; `profile.PQC()` since GopenPGP 3.5.1, on Cloudflare CIRCL | Reads, writes, signs and checks both test keys, without a flag. Writes for the classical subkey of a key with both, as the other engines |
+| Sequoia | 2.4.2 on Nettle | All of RFC 9980 since 2.4.0, **but not on Nettle**: only on OpenSSL ≥ 3.5 or the RustCrypto backend | Ignores the ML-KEM subkey of the v4 key. Reads the v6 key, but refuses it: it cannot check its ML-DSA signatures |
+| OpenPGP.js | 6.1.1 | **None in 6.x** (6.3.3 is the latest). The unreleased v7 has ML-KEM-768 + X25519 and ML-DSA-65 + Ed25519 | Ignores the ML-KEM subkey of the v4 key; does not read the v6 key |
 
 The constraint is OpenPGP.js: the browser extension, the JavaScript package and Android run on
-it, and every engine is checked against what it writes.
+it, and every engine is checked against what it writes. A v4 key that gains an ML-KEM subkey
+stays readable by it: OpenPGP.js 6 and Sequoia on Nettle skip the subkey, and by default every
+engine writes for the classical one.
 
 ### GnuPG and the Passbolt server
 
@@ -85,21 +88,63 @@ PHP extension written in Rust, would fit behind it. No such extension exists yet
 - **SSO**: no identity provider Passbolt integrates with (Microsoft Entra ID included) signs its
   tokens with ML-DSA yet. Their timelines are theirs.
 
-## What the client needs
+## Turn it on
 
-The SDK generates no key: it reads keys, encrypts, decrypts and signs. To work with post-quantum
-keys:
+The SDK generates no key: it reads keys, encrypts, decrypts, signs and checks signatures.
 
-1. Read v6 keys with ML-KEM and ML-DSA: the `pqc` feature of rPGP, GopenPGP as it is, a backend
-   with post-quantum support for Sequoia, OpenPGP.js v7.
-2. Encrypt for ML-KEM recipients, as SEIPD v2 (v6 keys ask for it). The SDK already writes and
-   reads SEIPD v2 and v6 session keys on every engine.
-3. Sign with ML-DSA keys, and check signatures (the SDK checks none yet: see
-   [Known limits](README.md#known-limits)).
-4. Add post-quantum test keys to `tests/fixtures/keys`, made by OpenPGP.js v7, and run them on
-   every engine.
-5. Check the [benchmark](benchmark.md) again: ML-KEM and ML-DSA are fast, but the keys and
-   signatures are 35 to 50 times larger than X25519 and Ed25519 ones.
+| Mode | How | A message for a key with both subkeys | Who reads it |
+|---|---|---|---|
+| Classical (default) | Nothing to do | For its X25519 (or RSA) subkey | Every engine and the browser extension |
+| Post-quantum | `--features pqc`, then `--pqc`, `PASSBOLT_PQC` or `OpenPgp::rpgp_post_quantum()` | For its ML-KEM-768 subkey | rPGP with `pqc`, GopenPGP; not OpenPGP.js 6 |
+
+A v6 key (ML-DSA and ML-KEM only) gets the message for its ML-KEM subkey in either mode: there
+is no other.
+
+### Two ways to migrate a key
+
+1. **Add an ML-KEM-768 subkey to the v4 key** (`frank` in the test keys). Its fingerprint stays,
+   the browser extension still reads what is written in the classical mode, and the
+   post-quantum mode protects secrets against "harvest now, decrypt later" at once. Signatures
+   stay classical.
+2. **A new v6 key** (`grace`): ML-DSA-65 signatures and ML-KEM-768 encryption, the target of
+   RFC 9980. A new fingerprint, keys and signed secrets about 12 to 30 times larger, and no
+   reader in the browser extension until OpenPGP.js 7.
+
+### Checking signatures
+
+A post-quantum signature protects nothing if no one checks it. `crypto::decrypt_and_verify`
+checks that a valid signature of the expected keys covers a message, on every engine, ML-DSA
+included on rPGP and GopenPGP. See [OpenPGP engines](openpgp-engines.md#check-who-signed-a-message).
+
+### What is left
+
+- The CLI and the SDK reads of resources do not check signatures yet.
+- The keys of the users come from the server: the server has to store, serve and check v6 keys,
+  which GnuPG cannot do for ML-DSA.
+- The browser extension needs OpenPGP.js 7 to read what the post-quantum mode writes.
+- The SDK does not generate keys: the post-quantum test keys were generated once with rPGP.
+
+## Measured
+
+From the [benchmark](benchmark.md) (median, milliseconds, Linux aarch64), on rPGP:
+
+| Operation | Ed25519/X25519 (today) | v4 + ML-KEM-768, post-quantum mode | v6 ML-DSA-65, ML-KEM-768 |
+|---|---:|---:|---:|
+| Encrypt | 0.075 | 0.135 | 0.151 |
+| Decrypt | 0.073 | 0.143 | 0.148 |
+| Sign and encrypt | 0.107 | 0.165 | 1.02 |
+| Decrypt and verify | 0.117 | 0.188 | 0.335 |
+| Read the private key | 0.113 | 0.184 | 0.782 |
+
+| Size (bytes, armored) | Ed25519/X25519 | v4 + ML-KEM-768, post-quantum mode | v6 ML-DSA-65, ML-KEM-768 |
+|---|---:|---:|---:|
+| Public key | 628 | 2,464 | 18,548 |
+| Secret | 374 | 1,837 | 1,906 |
+| Signed secret | 557 | 2,020 | 6,655 |
+
+Post-quantum costs time in fractions of a millisecond: about twice the time of X25519 to encrypt
+and decrypt, and an ML-DSA signature near 1 ms. The cost is in size: each secret grows by about
+1.5 KB per ML-KEM recipient, and an ML-DSA signature adds about 4.7 KB.
 
 ## Sources
 
@@ -116,4 +161,4 @@ keys:
 ## Related
 
 - [OpenPGP engines](openpgp-engines.md): what each engine builds on and guarantees.
-- [Benchmark](benchmark.md): the speed of each engine today.
+- [Benchmark](benchmark.md): the speed of each engine, post-quantum keys included.

@@ -18,7 +18,7 @@ The words used here (metadata key, session key, pinning…) are explained in
 | [Secrets on disk and in memory](secrets.md) | The config file, exports, zeroized memory, the terminal UI |
 | [Network and server trust](server-trust.md) | TLS, pinning the server's keys, login checks, MFA |
 | [OpenPGP engines](openpgp-engines.md) | The four engines: what each runs on, costs to maintain and guarantees |
-| [Benchmark](benchmark.md) | How fast each engine runs the operations of the SDK |
+| [Benchmark](benchmark.md) | How fast each engine runs the operations of the SDK, signature checks and post-quantum keys included |
 | [Post-quantum cryptography](post-quantum.md) | What each engine and the server support, and what is missing |
 | [Tests and CI](testing.md) | Interop with OpenPGP.js, engine tests, secret scanning |
 
@@ -51,15 +51,15 @@ The client trusts:
 
 ## Known limits
 
-- Signatures are written, not checked: a decrypted secret or metadata is not verified against its
-  signer's key.
+- Signatures are checked only when asked: `crypto::decrypt_and_verify` refuses a message its
+  expected signer did not sign, but the CLI and the SDK reads of resources do not call it yet.
 - The Sequoia engine does not read the GnuPG AEAD (OCB) container, which the server writes for
   keys that ask for it: Sequoia reads SEIPD v1 and v2 only.
 - The rPGP engine relies on the `rsa` crate, open to the Marvin timing attack on RSA decryption
   ([RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071)). The default engines do
   not use it.
-- No engine of the SDK reads or writes post-quantum keys yet: see
-  [Post-quantum cryptography](post-quantum.md).
+- Post-quantum keys need the `pqc` feature, and rPGP: OpenPGP.js 6 and Sequoia on Nettle do not
+  read them. See [Post-quantum cryptography](post-quantum.md).
 - The public keys of the users a secret is shared with are taken from the server, not pinned.
 - The server key proof is not bound to the TLS connection: an attacker who breaks TLS can relay
   it.

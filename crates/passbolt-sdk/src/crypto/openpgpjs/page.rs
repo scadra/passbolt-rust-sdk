@@ -50,6 +50,15 @@ extern "C" {
         passphrase: &str,
     ) -> Result<Promise, JsValue>;
 
+    #[wasm_bindgen(method, catch, js_name = decryptAndVerify)]
+    fn decrypt_and_verify(
+        this: &JsEngine,
+        armored_message: &str,
+        armored_key: &str,
+        passphrase: &str,
+        verifiers: &Array,
+    ) -> Result<Promise, JsValue>;
+
     #[wasm_bindgen(method, catch, js_name = decryptWithSessionKey)]
     fn decrypt_with_session_key(
         this: &JsEngine,
@@ -227,11 +236,11 @@ impl Engine for OpenPgpJs {
     }
 
     fn parse_private_key(&self, armored: &str) -> Result<(KeyHandle, String), CryptoError> {
-        Ok(self.hold(armored, Rpgp.parse_private_key(armored)?))
+        Ok(self.hold(armored, Rpgp::default().parse_private_key(armored)?))
     }
 
     fn parse_public_key(&self, armored: &str) -> Result<(KeyHandle, String), CryptoError> {
-        Ok(self.hold(armored, Rpgp.parse_public_key(armored)?))
+        Ok(self.hold(armored, Rpgp::default().parse_public_key(armored)?))
     }
 
     fn decrypt<'a>(
@@ -279,6 +288,31 @@ impl Engine for OpenPgpJs {
             self.engine
                 .decrypt_with_session_key(armored_message, session_key.algorithm(), &key);
         settle(promise, CryptoError::Decrypt, |value| Ok(bytes(&value)))
+    }
+
+    fn decrypt_and_verify<'a>(
+        &'a self,
+        armored_message: &'a str,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+        verification_keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, Vec<u8>> {
+        let promise = match (
+            self.armored(private_key),
+            self.armored_all(verification_keys),
+        ) {
+            (Ok(key), Ok(verifiers)) => {
+                self.engine
+                    .decrypt_and_verify(armored_message, key, passphrase, &verifiers)
+            }
+            (Err(error), _) | (_, Err(error)) => return crate::crypto::ready(Err(error)),
+        };
+        // The outer error: OpenPGP.js failed; the inner one: the signatures were refused.
+        let settled = settle(promise, CryptoError::Decrypt, |value| {
+            let verify_error = field(&value, "verifyError")?.as_string();
+            Ok(verify_error.map_or_else(|| Ok(bytes(&field(&value, "data")?)), Err))
+        });
+        Box::pin(async move { settled.await?.map_err(CryptoError::Verify) })
     }
 
     fn encrypt<'a>(

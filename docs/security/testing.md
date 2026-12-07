@@ -20,6 +20,10 @@ way round.
 - **Engine tests**: the same cases (expired and revoked keys, SEIPD v2, session keys…) run on
   every engine built in. CI builds GopenPGP and Sequoia in the `OpenPGP engines` job of
   `.github/workflows/ci.yml`.
+- **Signatures and post-quantum keys**: every engine checks what every engine signs; the
+  post-quantum test keys (`frank`, `grace`) run on rPGP in both modes, and every engine writes
+  for the classical subkey of a key with both. The `pqc` job of CI runs the workspace with the
+  `pqc` feature, and builds it for WebAssembly.
 - **Benchmark**: `examples/engine_bench.rs` times each operation on every engine built in. It is
   not run in CI: shared runners are too noisy. See [Benchmark](benchmark.md).
 - **Secret scan**: [gitleaks](https://github.com/gitleaks/gitleaks) scans the whole Git history in
