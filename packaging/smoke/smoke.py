@@ -2,6 +2,7 @@
 # exposes the Python names of the generated bindings.
 import asyncio
 import os
+import tempfile
 from pathlib import Path
 
 import passbolt
@@ -52,6 +53,26 @@ print("ok: generator")
 
 # The awaited call runs on the SDK's runtime and raises with its fields, as the blocking one.
 print(f"ok: async {asyncio.run(refused_login())!r}")
+
+# The key reaches the SDK as text, as bytes or from its file: each is parsed, and refused.
+with tempfile.TemporaryDirectory() as directory:
+    key_file = Path(directory) / "private.asc"
+    key_file.write_text("not a key")
+    for key in ({"private_key_armored": b"not a key"}, {"private_key_file": key_file}):
+        try:
+            passbolt.Client.login("https://127.0.0.1:9", passphrase="", **key)
+        except passbolt.CryptoError:
+            pass
+        else:
+            raise SystemExit(f"expected a crypto error for {key}")
+for wrong in ({}, {"private_key_armored": "k", "private_key_file": "k"}):
+    try:
+        passbolt.Client.login("https://127.0.0.1:9", passphrase="", **wrong)
+    except TypeError:
+        pass
+    else:
+        raise SystemExit(f"expected a TypeError for {wrong}")
+print("ok: the private key as text, bytes or file")
 
 # The OpenPGP engine of the native library encrypts and decrypts in this host: a test key of the
 # repository, CI checking the engine each package is built with.
