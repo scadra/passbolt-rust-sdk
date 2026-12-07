@@ -54,7 +54,7 @@ pub struct PasswordGeneratorSettings {
     /// `'`, `"` and the backtick
     #[uniffi(default = true)]
     pub mask_char3: bool,
-    /// `/ \ _ -`
+    /// `/`, `_`, `-` and the backslash
     #[uniffi(default = true)]
     pub mask_char4: bool,
     /// `< * + ! ? =`

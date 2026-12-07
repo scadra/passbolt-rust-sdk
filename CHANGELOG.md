@@ -105,3 +105,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   dicts) and error classes under `passbolt.PassboltError`
 - Ruby gem: `require "passbolt"`, with `Passbolt::Client` (keyword options, a block that logs out)
   and `rescue Passbolt::Error`; `require "passbolt_sdk"` still works
+
+### Fixed
+- Python: importing the package no longer prints a `SyntaxWarning` (an invalid escape in the
+  generated docstring of `mask_char4`); CI compiles the installed package with warnings as errors
