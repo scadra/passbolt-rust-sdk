@@ -9,6 +9,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   writes messages for the ML-KEM subkey of each recipient that has one; by default, messages
   are written as today, readable by the browser extension. In the CLI (`--features pqc`):
   `--pqc`, `PASSBOLT_PQC` or `pqc = true`
+- Signature verification: `crypto::decrypt_and_verify` decrypts and checks that a valid
+  signature of one of the given keys covers the message, on every engine, else
+  `CryptoError::Verify` (`SIGNATURE_INVALID` in JavaScript)
 - `examples/engine_bench.rs`: the time of each OpenPGP operation on every engine built in
   (`cargo run --release -p passbolt-sdk --example engine_bench --features gopenpgp,sequoia,pqc`),
   with the post-quantum keys and mode, and the size of keys and messages
