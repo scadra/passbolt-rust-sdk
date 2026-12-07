@@ -113,13 +113,15 @@ def truncate(text: str, limit: int, keep: str = "tail") -> str:
 class LLMClient:
     """Minimal chat client for an OpenAI-compatible endpoint (or ollama native API)."""
 
-    def __init__(self, base_url: str, api: str, timeout: float) -> None:
+    def __init__(self, base_url: str, api: str, timeout: float, provider: str | None = None) -> None:
         """Create the client.
 
         @param base_url Endpoint, e.g. http://localhost:11434/v1.
         @param api "openai" (/chat/completions) or "ollama" (/api/chat, honours num_ctx).
         @param timeout Request timeout in seconds.
+        @param provider OpenRouter provider to pin, without fallback; None lets OpenRouter route.
         """
+        self.provider = provider
         self.base_url = base_url.rstrip("/")
         self.api = api
         # A hosted endpoint (OpenRouter) needs a key; it is read from the environment, never logged.
@@ -181,6 +183,8 @@ class LLMClient:
             "seed": seed, "max_tokens": max_tokens, "stream": False,
             "options": {"num_ctx": num_ctx},
         }
+        if self.provider:
+            body["provider"] = {"order": [self.provider], "allow_fallbacks": False}
         response = self.post(f"{self.base_url}/chat/completions", body)
         data = response.json()
         usage = data.get("usage") or {}
@@ -548,7 +552,7 @@ def run_one(args: argparse.Namespace, client: LLMClient, task: dict, rep: int, c
         "temperature": args.temperature, "num_ctx": args.num_ctx,
         "num_ctx_enforced_by": "request" if args.api == "ollama" else "server (Modelfile / OLLAMA_CONTEXT_LENGTH)",
         "max_tokens": args.max_tokens,
-        "api": args.api, "max_attempts": args.max_attempts, "exec_timeout_s": args.exec_timeout,
+        "api": args.api, "base_url": args.base_url, "provider_pinned": args.provider, "max_attempts": args.max_attempts, "exec_timeout_s": args.exec_timeout,
         "reset_mode": "per-attempt",
         "infra_retries": sum(a["infra_retries"] for a in attempts),
         "grader_retries": sum(a["grader_retries"] for a in attempts),
@@ -602,6 +606,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="benchmark root")
     parser.add_argument("--base-url", default=os.environ.get("SAB_LLM_URL", "http://localhost:11434/v1"))
     parser.add_argument("--api", choices=["openai", "ollama"], default="openai")
+    parser.add_argument("--provider", default=None,
+                        help="OpenRouter provider to pin, without fallback (e.g. DeepInfra)")
     parser.add_argument("--temperature", type=float, default=0.6)
     parser.add_argument("--num-ctx", type=int, default=16384)
     parser.add_argument("--max-tokens", type=int, default=2048)
@@ -635,7 +641,7 @@ def main(argv: list[str] | None = None) -> int:
     context = (args.root / "sdk" / args.sdk / "context.md").read_text(encoding="utf-8")
     env_json = json.loads((args.root / "infra" / "env.json").read_text(encoding="utf-8"))
     meta = lookup_meta(args.root, args.model, args.sdk)
-    client = LLMClient(args.base_url, args.api, args.llm_timeout)
+    client = LLMClient(args.base_url, args.api, args.llm_timeout, args.provider)
     args.out.parent.mkdir(parents=True, exist_ok=True)
 
     done = done_keys(args.out)
