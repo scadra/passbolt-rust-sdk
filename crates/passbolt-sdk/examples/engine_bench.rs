@@ -13,12 +13,15 @@
 //! The time of each `OpenPGP` operation of the SDK, on every engine built in.
 //!
 //! ```bash
-//! cargo run --release -p passbolt-sdk --example engine_bench --features gopenpgp,sequoia
+//! cargo run --release -p passbolt-sdk --example engine_bench --features gopenpgp,sequoia,pqc
 //! ```
 //!
 //! `BENCH_ITERATIONS` (default 50) sets the runs per operation, after one warm-up run. Prints a
 //! Markdown table of the median and the 95th percentile, in milliseconds, as
 //! `docs/security/benchmark.md` shows them.
+//!
+//! With the `pqc` feature, rPGP runs in the post-quantum mode too (`rpgp-pqc`). The
+//! post-quantum users, frank and grace, are skipped by the engines that cannot read their keys.
 
 use std::error::Error;
 use std::time::{Duration, Instant};
@@ -42,7 +45,7 @@ struct User {
     algorithms: &'static str,
 }
 
-const USERS: [User; 2] = [
+const USERS: [User; 4] = [
     User {
         name: "ada",
         passphrase: "ada-passphrase",
@@ -52,6 +55,16 @@ const USERS: [User; 2] = [
         name: "erin",
         passphrase: "erin-passphrase",
         algorithms: "Ed25519/X25519",
+    },
+    User {
+        name: "frank",
+        passphrase: "frank-passphrase",
+        algorithms: "v4 Ed25519, X25519 + ML-KEM-768",
+    },
+    User {
+        name: "grace",
+        passphrase: "grace-passphrase",
+        algorithms: "v6 ML-DSA-65, ML-KEM-768",
     },
 ];
 
@@ -99,8 +112,16 @@ fn print_row(engine: &str, operation: &str, timing: &Timing) {
 fn bench_user(openpgp: &OpenPgp, user: &User, iterations: usize) -> BenchResult<()> {
     let private_armored = armored_key(&format!("{}_private.asc", user.name))?;
     let public_armored = armored_key(&format!("{}_public.asc", user.name))?;
-    let private: PrivateKey = openpgp.parse_private_key(&private_armored)?;
-    let public: PublicKey = openpgp.parse_public_key(&public_armored)?;
+    let (private, public): (PrivateKey, PublicKey) = match (
+        openpgp.parse_private_key(&private_armored),
+        openpgp.parse_public_key(&public_armored),
+    ) {
+        (Ok(private), Ok(public)) => (private, public),
+        (Err(error), _) | (_, Err(error)) => {
+            eprintln!("{}: skips {}: {error}", openpgp.name(), user.name);
+            return Ok(());
+        }
+    };
     let signer = Signer {
         key: &private,
         passphrase: user.passphrase,
@@ -187,6 +208,8 @@ fn main() -> BenchResult<()> {
     engines.push(OpenPgp::gopenpgp());
     #[cfg(feature = "sequoia")]
     engines.push(OpenPgp::sequoia());
+    #[cfg(feature = "pqc")]
+    engines.push(OpenPgp::rpgp_post_quantum());
 
     println!(
         "{} runs per operation, on {} {}\n",
