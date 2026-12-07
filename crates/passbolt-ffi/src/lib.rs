@@ -389,15 +389,25 @@ client_methods! {
     }
 
     /// Resources with their v5 metadata decrypted, searched by their decrypted name; their
-    /// secrets too with `with_secrets`. One that does not decrypt has an `error`.
-    #[uniffi::method(default(search = None, with_secrets = false))]
+    /// secrets too with `with_secrets`, else their `password` is null. `favorites_only` and
+    /// `owned_by_me` filter as in `list_resources`. One that does not decrypt has an `error`.
+    #[uniffi::method(default(
+        search = None,
+        with_secrets = false,
+        favorites_only = false,
+        owned_by_me = false
+    ))]
     fn list_resource_views(
         client,
         search: Option<String>,
         with_secrets: bool,
+        favorites_only: bool,
+        owned_by_me: bool,
     ) -> Result<Vec<ResourceView>, PassboltError> {
         let query = passbolt_sdk::ResourceQuery {
             search,
+            favorites_only,
+            owned_by_me,
             ..Default::default()
         };
         let views = passbolt_sdk::resource::list::list_resources(

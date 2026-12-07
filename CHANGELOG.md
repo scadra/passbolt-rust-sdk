@@ -18,6 +18,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   OpenPGP engine: `AuthError::WrongPassphrase` at login and `CryptoError::WrongPassphrase` for a
   key given to a crypto function in Rust, `PassboltError.WrongPassphrase` in the bindings
   (`WrongPassphraseError` in Python and Ruby), `WRONG_PASSPHRASE` in JavaScript
+- `list_resource_views` takes `favorites_only` and `owned_by_me`, as `list_resources` does, in every
+  binding (`FavoritesOnly` and `OwnedByMe` in Go, `favoritesOnly()` and `ownedByMe()` on Java's
+  `ResourceViewQuery`, `favoritesOnly` and `ownedByMe` in JavaScript)
+- Python: `login` refuses the path of a key file given as the armored key, and names
+  `private_key_file`
 - Post-quantum OpenPGP ([RFC 9980](https://www.rfc-editor.org/rfc/rfc9980)), `pqc` feature: rPGP
   reads and writes ML-KEM and ML-DSA keys, v4 subkeys and v6 keys. `OpenPgp::rpgp_post_quantum()`
   writes messages for the ML-KEM subkey of each recipient that has one; by default, messages
@@ -66,6 +71,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - The bindings no longer export the records `ResourceQuery`, `FolderQuery` and `UserQuery`, which
   no method took: in Java, `ResourceQuery` and `UserQuery` are the builders of the lists, whose
   classes the generated records replaced, and the sources jar failed on the duplicate
+- Java: `listResourceViews` takes four arguments; `ResourceViewQuery` names them
 - CLI: an unknown `mfa_mode` still answers no MFA challenge, as in go-passbolt-cli, but prints a
   warning with the accepted modes first
 - `Rpgp` is a struct with a mode: `Rpgp::default()` is the engine as it was

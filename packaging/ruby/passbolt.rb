@@ -171,8 +171,8 @@ module Passbolt
     # The flags and optional arguments below are keywords; the generated methods take them as
     # positional arguments with defaults.
 
-    def list_resource_views(search = nil, with_secrets: false)
-      super(search, with_secrets)
+    def list_resource_views(search = nil, with_secrets: false, favorites_only: false, owned_by_me: false)
+      super(search, with_secrets, favorites_only, owned_by_me)
     end
 
     def list_resources(search = nil, favorites_only: false, owned_by_me: false)

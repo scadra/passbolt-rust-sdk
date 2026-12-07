@@ -235,6 +235,8 @@ struct ResourceFilter {
 struct ResourceViewFilter {
     search: Option<String>,
     with_secrets: Option<bool>,
+    favorites_only: Option<bool>,
+    owned_by_me: Option<bool>,
 }
 
 /// `listFolders(filter)`.
@@ -549,7 +551,9 @@ impl PassboltSession {
     }
 
     /// Resources with their v5 metadata decrypted, searched by their decrypted name; their
-    /// secrets too with `withSecrets`. A resource that cannot be decrypted has an `error`.
+    /// secrets too with `withSecrets`, else their `password` is null. `favoritesOnly` and
+    /// `ownedByMe` filter as in `listResources`. A resource that cannot be decrypted has an
+    /// `error`.
     #[wasm_bindgen(
         js_name = "listResourceViews",
         unchecked_return_type = "ResourceView[]"
@@ -562,6 +566,8 @@ impl PassboltSession {
         let with_secrets = filter.with_secrets.unwrap_or_default();
         let query = passbolt_sdk::ResourceQuery {
             search: filter.search,
+            favorites_only: filter.favorites_only.unwrap_or_default(),
+            owned_by_me: filter.owned_by_me.unwrap_or_default(),
             ..Default::default()
         };
         let views = passbolt_sdk::resource::list::list_resources(
