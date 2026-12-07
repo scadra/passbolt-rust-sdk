@@ -8,7 +8,7 @@
 
 The calls block; ``passbolt.AsyncClient`` has the same methods to ``await``::
 
-    async with await passbolt.AsyncClient.login(url, private_key, passphrase) as client:
+    async with passbolt.AsyncClient.login(url, private_key, passphrase) as client:
         views = await client.list_resource_views("github")
 
 The generated UniFFI module is ``passbolt._ffi``; this package adds keyword login options,
@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import os
 from enum import IntEnum
-from typing import Optional, Union, cast
+from typing import Any, Awaitable, Generator, Optional, Union, cast
 
 from ._ffi.passbolt_ffi import (
     AsyncPassboltClient,
@@ -283,11 +283,31 @@ class Client(PassboltClient):
                 raise
 
 
+class _AsyncLogin(Awaitable["AsyncClient"]):
+    """The login of ``AsyncClient``: awaited, it gives the client; used by ``async with``
+    directly, it logs in on entry and out on exit."""
+
+    def __init__(self, login: Awaitable[AsyncClient]) -> None:
+        self._login = login
+        self._client: Optional[AsyncClient] = None
+
+    def __await__(self) -> Generator[Any, None, AsyncClient]:
+        return self._login.__await__()
+
+    async def __aenter__(self) -> AsyncClient:
+        self._client = await self._login
+        return self._client
+
+    async def __aexit__(self, exc_type: object, *exc_info: object) -> None:
+        if self._client is not None:
+            await self._client.__aexit__(exc_type, *exc_info)
+
+
 class AsyncClient(AsyncPassboltClient):
     """A logged-in session whose calls are awaited, for asyncio. Use it as an async context
     manager to log out at the end::
 
-        async with await passbolt.AsyncClient.login(url, private_key, passphrase) as client:
+        async with passbolt.AsyncClient.login(url, private_key, passphrase) as client:
             ...
 
     The methods are those of ``Client``, as coroutines; the network calls run on the SDK's own
@@ -295,7 +315,7 @@ class AsyncClient(AsyncPassboltClient):
     """
 
     @classmethod
-    async def login(  # type: ignore[override]
+    def login(  # type: ignore[override]
         cls,
         server_url: str,
         private_key_armored: Union[str, bytes, None] = None,
@@ -310,8 +330,9 @@ class AsyncClient(AsyncPassboltClient):
         proxy: Optional[str] = None,
         client_certificate_pem: Optional[str] = None,
         client_key_pem: Optional[str] = None,
-    ) -> AsyncClient:
-        """Log in with GPGAuth; the options are those of ``Client.login``."""
+    ) -> _AsyncLogin:
+        """Log in with GPGAuth; the options are those of ``Client.login``. Await it for the
+        client, or open it with ``async with`` to log out at the end, ``await`` or not."""
         options = LoginOptions(
             tls_skip_verify=tls_skip_verify,
             proxy=proxy,
@@ -322,15 +343,18 @@ class AsyncClient(AsyncPassboltClient):
             client_certificate_pem=client_certificate_pem,
             client_key_pem=client_key_pem,
         )
-        client = await AsyncPassboltClient.login_with_config(
-            server_url,
-            _armored_key(private_key_armored, private_key_file),
-            _required_passphrase(passphrase),
-            options,
-        )
-        # The generated constructor makes an AsyncPassboltClient, whatever the class.
-        client.__class__ = cls
-        return cast(AsyncClient, client)
+        armored_key = _armored_key(private_key_armored, private_key_file)
+        checked_passphrase = _required_passphrase(passphrase)
+
+        async def logged_in() -> AsyncClient:
+            client = await AsyncPassboltClient.login_with_config(
+                server_url, armored_key, checked_passphrase, options
+            )
+            # The generated constructor makes an AsyncPassboltClient, whatever the class.
+            client.__class__ = cls
+            return cast(AsyncClient, client)
+
+        return _AsyncLogin(logged_in())
 
     async def __aenter__(self) -> AsyncClient:
         return self
