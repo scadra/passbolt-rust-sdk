@@ -147,6 +147,19 @@ In JavaScript, the `openpgp` option of `PassboltSession.login` takes the page's 
 the SDK uses the OpenPGP.js it bundles. Either way, keys are read by rPGP, for their fingerprint;
 OpenPGP.js reads and writes the messages.
 
+### The post-quantum mode
+
+With the `pqc` feature, `OpenPgp::rpgp_post_quantum()` is rPGP in the post-quantum mode: a
+message is written for the ML-KEM subkey of each recipient that has one, which the browser
+extension (OpenPGP.js 6) cannot read. Without it, every engine writes for the classical subkey
+of a key that has both, as Passbolt does today. Either way, a key with a single kind of
+encryption subkey gets the message for it. In the CLI: `--pqc`. See
+[Post-quantum cryptography](post-quantum.md).
+
+```toml title="Cargo.toml"
+passbolt-sdk = { version = "0.1", features = ["pqc"] }
+```
+
 ### Where OpenPGP.js comes from
 
 `crates/passbolt-sdk/vendor/openpgpjs/README.md` gives the SHA-256 of the embedded files and how

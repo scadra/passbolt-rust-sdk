@@ -58,8 +58,8 @@ The client trusts:
 - The rPGP engine relies on the `rsa` crate, open to the Marvin timing attack on RSA decryption
   ([RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071)). The default engines do
   not use it.
-- No engine of the SDK reads or writes post-quantum keys yet: see
-  [Post-quantum cryptography](post-quantum.md).
+- Post-quantum keys need the `pqc` feature, and rPGP: OpenPGP.js 6 and Sequoia on Nettle do not
+  read them. See [Post-quantum cryptography](post-quantum.md).
 - The public keys of the users a secret is shared with are taken from the server, not pinned.
 - The server key proof is not bound to the TLS connection: an attacker who breaks TLS can relay
   it.
