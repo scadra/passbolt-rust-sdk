@@ -1,0 +1,57 @@
+{
+  "model": "bench-qwen2.5-coder-3b",
+  "cold_load_s": 5.3,
+  "mem_loaded_idle": "3.241GiB / 4.395GiB",
+  "openai_short": {
+    "usage": {
+      "prompt_tokens": 58,
+      "prompt_tokens_details": {
+        "cached_tokens": 57
+      },
+      "completion_tokens": 79,
+      "total_tokens": 137
+    },
+    "finish_reason": "stop",
+    "wall_s": 6.37,
+    "sample_output": "```python\ndef is_prime(n: int) -> bool:\n    if n <= 1:\n        return False\n    for i in range(2, int(n**0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n\n# Example usage\nprint(is_prime(17))  # Output: True\n```"
+  },
+  "seed_same_output_identical": true,
+  "seed_other_output_differs": true,
+  "openai_long": {
+    "usage": {
+      "prompt_tokens": 6023,
+      "prompt_tokens_details": {
+        "cached_tokens": 20
+      },
+      "completion_tokens": 9,
+      "total_tokens": 6032
+    },
+    "answer": "ZEBRA-4417",
+    "needle_found": true,
+    "wall_s": 87.2
+  },
+  "mem_after_long": "3.42GiB / 4.395GiB",
+  "native_long": {
+    "prompt_eval_count": 6039,
+    "eval_count": 256,
+    "prefill_tok_s": 70.9,
+    "gen_tok_s": 9.6,
+    "total_s": 114.6
+  },
+  "mem_peak_sample": "3.534GiB / 4.395GiB",
+  "api_ps": [
+    {
+      "name": "bench-qwen2.5-coder-3b:latest",
+      "size": 2459162377,
+      "size_vram": 0,
+      "context_length": 16384
+    }
+  ],
+  "window_utc": [
+    "22:50:16",
+    "22:54:06"
+  ],
+  "host_loadavg_at_start": "18.54 15.95 15.41",
+  "chat_requests_in_window": 6,
+  "exclusive_use": true
+}

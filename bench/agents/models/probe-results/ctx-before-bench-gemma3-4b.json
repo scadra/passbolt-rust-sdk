@@ -1,0 +1,58 @@
+{
+  "model": "bench-gemma3-4b",
+  "sdk": "before",
+  "started_utc": "23:37:50",
+  "A_cold": {
+    "prompt_eval_count": 6301,
+    "eval_count": 468,
+    "prefill_s": 61.5,
+    "prefill_tok_s": 102.4,
+    "gen_tok_s": 7.9,
+    "load_s": 6.0,
+    "wall_s": 130.0
+  },
+  "B_other_task_same_prefix": {
+    "prompt_eval_count": 6308,
+    "eval_count": 444,
+    "prefill_s": 0.6,
+    "prefill_tok_s": 10417.4,
+    "gen_tok_s": 7.8,
+    "load_s": 0.0,
+    "wall_s": 59.3
+  },
+  "C_openai": [
+    {
+      "usage": {
+        "prompt_tokens": 6308,
+        "prompt_tokens_details": {
+          "cached_tokens": 6307
+        },
+        "completion_tokens": 510,
+        "total_tokens": 6818
+      },
+      "wall_s": 66.4
+    },
+    {
+      "usage": {
+        "prompt_tokens": 6308,
+        "prompt_tokens_details": {
+          "cached_tokens": 6307
+        },
+        "completion_tokens": 510,
+        "total_tokens": 6818
+      },
+      "wall_s": 65.8
+    }
+  ],
+  "C_seed7_t06_identical": true,
+  "api_ps": [
+    {
+      "name": "bench-gemma3-4b:latest",
+      "size": 2846024006,
+      "context_length": 20480
+    }
+  ],
+  "cgroup_anon_bytes_end": 3410731008,
+  "cgroup_memory_peak_bytes_since_start": 4718620672,
+  "ended_utc": "23:43:12"
+}

@@ -20,7 +20,7 @@ while IFS= read -r -d '' file; do
     echo "missing header: ${file#"$root"/}"
     missing=$((missing + 1))
   fi
-done < <(find "$root" -name '*.rs' -not -path '*/target/*' -print0)
+done < <(find "$root" -name '*.rs' -not -path '*/target/*' -not -path '*/.target/*' -print0)
 
 if ! $fix && (( missing > 0 )); then
   echo "$missing file(s) without license header. Run scripts/license-headers.sh --fix" >&2

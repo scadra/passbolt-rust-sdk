@@ -1,0 +1,21 @@
+# bench-gemma3-4b: gemma3:4b (digest 68ceab7e468a) WITHOUT its vision projector layer (sha256-7a50f960...,
+# 851 MB, ~933 MiB once loaded). Same text weights blob as gemma3:4b (sha256-f06e91e1...), same template
+# and stop/sampling defaults. Text-only prompts are unaffected; RAM drops by ~1 GB. Gemma Terms of Use apply.
+
+FROM /root/.ollama/models/blobs/sha256-f06e91e18fc74295d0c781bf91622508c75655e2c18ed869d52447ffe1e667e1
+TEMPLATE """{{- range $i, $_ := .Messages }}
+{{- $last := eq (len (slice $.Messages $i)) 1 }}
+{{- if or (eq .Role "user") (eq .Role "system") }}<start_of_turn>user
+{{ .Content }}<end_of_turn>
+{{ if $last }}<start_of_turn>model
+{{ end }}
+{{- else if eq .Role "assistant" }}<start_of_turn>model
+{{ .Content }}{{ if not $last }}<end_of_turn>
+{{ end }}
+{{- end }}
+{{- end }}"""
+PARAMETER stop <end_of_turn>
+PARAMETER temperature 1
+PARAMETER top_k 64
+PARAMETER top_p 0.95
+PARAMETER num_ctx 20480

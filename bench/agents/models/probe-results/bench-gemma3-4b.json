@@ -1,0 +1,58 @@
+{
+  "model": "bench-gemma3-4b",
+  "cold_load_s": 1.7,
+  "mem_loaded_idle": "4.063GiB / 4.395GiB",
+  "openai_short": {
+    "usage": {
+      "prompt_tokens": 64,
+      "prompt_tokens_details": {
+        "cached_tokens": 59
+      },
+      "completion_tokens": 85,
+      "total_tokens": 149
+    },
+    "finish_reason": "stop",
+    "wall_s": 9.11,
+    "sample_output": "```python\ndef is_prime(n: int) -> bool:\n    \"\"\"\n    Checks if a number is prime.\n    \"\"\"\n    if n <= 1:\n        return False\n    for i in range(2, int(n**0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n```\n"
+  },
+  "seed_same_output_identical": true,
+  "seed_other_output_differs": true,
+  "openai_long": {
+    "usage": {
+      "prompt_tokens": 6540,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens": 9,
+      "total_tokens": 6549
+    },
+    "answer": "ZEBRA-4417\n",
+    "needle_found": true,
+    "wall_s": 67.0
+  },
+  "mem_after_long": "4.158GiB / 4.395GiB",
+  "native_long": {
+    "prompt_eval_count": 6557,
+    "eval_count": 168,
+    "prefill_tok_s": 102.5,
+    "gen_tok_s": 8.0,
+    "total_s": 86.8
+  },
+  "mem_peak_sample": "4.319GiB / 4.395GiB",
+  "api_ps": [
+    {
+      "name": "bench-gemma3-4b:latest",
+      "size": 2846024006,
+      "size_vram": 0,
+      "context_length": 20480
+    }
+  ],
+  "window_utc": [
+    "23:50:22",
+    "23:53:29"
+  ],
+  "host_loadavg_at_start": "19.37 18.31 17.27",
+  "chat_requests_in_window": 6,
+  "exclusive_use": true,
+  "window_note": "the 7th request counted at 23:50:22 was the previous probe's last call ending in the start second (verified in GIN log); window check now uses a strict lower bound"
+}

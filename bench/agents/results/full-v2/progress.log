@@ -1,0 +1,18 @@
+2026-12-05T09:53:24+01:00 done bench-qwen2.5-coder-3b before rc=0
+2026-12-05T10:52:49+01:00 done bench-qwen2.5-coder-3b after rc=0
+2026-12-05T13:37:22+01:00 done bench-llama3.2-3b before rc=0
+2026-12-05T15:44:05+01:00 done bench-llama3.2-3b after rc=0
+2026-12-05T21:03:44+01:00 done bench-gemma3-4b before rc=0
+2026-12-05T21:04:37+01:00 done bench-qwen2.5-coder-3b before rc=0
+2026-12-05T21:04:37+01:00 done bench-qwen2.5-coder-3b after rc=0
+2026-12-05T21:04:38+01:00 done bench-llama3.2-3b before rc=0
+2026-12-05T21:04:38+01:00 done bench-llama3.2-3b after rc=0
+2026-12-05T22:29:16+01:00 done bench-gemma3-4b before rc=0
+2026-12-06T08:17:30+01:00 done bench-gemma3-4b after rc=0
+2026-12-06T08:20:43+01:00 ALL DONE
+2026-12-06T08:25:03+01:00 done bench-qwen2.5-coder-3b before rc=0
+2026-12-06T08:31:31+01:00 done bench-qwen2.5-coder-3b before rc=0
+2026-12-06T08:31:31+01:00 done bench-qwen2.5-coder-3b after rc=0
+2026-12-06T08:31:31+01:00 done bench-llama3.2-3b before rc=0
+2026-12-06T08:31:31+01:00 done bench-llama3.2-3b after rc=0
+2026-12-06T09:53:40+01:00 done bench-gemma3-4b before rc=0

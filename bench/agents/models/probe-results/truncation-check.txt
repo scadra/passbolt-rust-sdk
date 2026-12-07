@@ -1,0 +1,8 @@
+model test-qwen-ctx2k = qwen2.5-coder:3b with PARAMETER num_ctx 2048; prompt ~2770 tokens, needle at the start
+/v1 plain: prompt_tokens=1026 answer='passbolt_api_client'
+/v1 options.num_ctx=8192: prompt_tokens=1026 answer='passbolt_api_client'
+/v1 num_ctx=8192 top-level: prompt_tokens=1026 answer='passbolt_api_client'
+/api/chat options.num_ctx=8192: prompt_eval_count=2768 answer='ZEBRA-4417'
+time=2026-12-04T23:57:48.113Z level=WARN source=llama_server.go:350 msg="truncating input prompt" limit=1026 prompt=2768 keep=4 new=1026
+time=2026-12-04T23:57:56.925Z level=WARN source=llama_server.go:350 msg="truncating input prompt" limit=1026 prompt=2768 keep=4 new=1026
+time=2026-12-04T23:57:57.353Z level=WARN source=llama_server.go:350 msg="truncating input prompt" limit=1026 prompt=2768 keep=4 new=1026

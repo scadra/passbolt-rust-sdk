@@ -1,0 +1,152 @@
+[21:03:45] model=bench-gemma3-4b sdk=after tasks=10 reps=3 already done=0 to run=30 out=../results/full-v2/bench-gemma3-4b.after.jsonl
+[22:29:36] model=bench-gemma3-4b sdk=after tasks=10 reps=3 already done=0 to run=30 out=../results/full-v2/bench-gemma3-4b.after.jsonl
+[22:49:51]   list_all rep=0 attempt=1: wrong_output (llm 1208s, 11600+2048 tok)
+[22:55:12]   list_all rep=0 attempt=2: wrong_output (llm 318s, 13720+2048 tok)
+[23:00:20]   list_all rep=0 attempt=3: wrong_output (llm 304s, 15840+2048 tok)
+[23:00:20] [1/30] list_all rep=0: success=False attempts=3 class=wrong_output 1843s ETA 891 min
+[23:01:37]   list_favorites rep=0 attempt=1: attribute (llm 73s, 11607+393 tok)
+[23:02:39]   list_favorites rep=0 attempt=2: attribute (llm 57s, 12082+393 tok)
+[23:03:40]   list_favorites rep=0 attempt=3: attribute (llm 57s, 12557+393 tok)
+[23:03:40] [2/30] list_favorites rep=0: success=False attempts=3 class=attribute 200s ETA 477 min
+[23:05:03]   list_owned rep=0 attempt=1: name (llm 81s, 11620+454 tok)
+[23:06:17]   list_owned rep=0 attempt=2: none (llm 69s, 12260+459 tok)
+[23:06:17] [3/30] list_owned rep=0: success=True attempts=2 class=None 156s ETA 330 min
+[23:11:23]   read_password rep=0 attempt=1: wrong_output (llm 302s, 11596+2048 tok)
+[23:16:21]   read_password rep=0 attempt=2: wrong_output (llm 295s, 13705+2048 tok)
+[23:21:28]   read_password rep=0 attempt=3: wrong_output (llm 303s, 15814+2048 tok)
+[23:21:28] [4/30] read_password rep=0: success=False attempts=3 class=wrong_output 911s ETA 337 min
+[23:26:34]   create_resource rep=0 attempt=1: wrong_output (llm 303s, 11630+2048 tok)
+[23:31:33]   create_resource rep=0 attempt=2: wrong_output (llm 295s, 13735+2048 tok)
+[23:36:41]   create_resource rep=0 attempt=3: wrong_output (llm 304s, 15840+2048 tok)
+[23:36:41] [5/30] create_resource rep=0: success=False attempts=3 class=wrong_output 913s ETA 335 min
+[23:41:47]   share_user_read rep=0 attempt=1: wrong_output (llm 302s, 11655+2048 tok)
+[07:26:06]   share_user_read rep=0 attempt=2: wrong_output (llm 330s, 13761+2048 tok)
+[07:32:03]   share_user_read rep=0 attempt=3: wrong_output (llm 359s, 15867+2048 tok)
+[07:32:03] [6/30] share_user_read rep=0: success=False attempts=3 class=wrong_output 1004s ETA 335 min
+[07:37:16]   share_group_update rep=0 attempt=1: wrong_output (llm 315s, 11638+2048 tok)
+[07:42:28]   share_group_update rep=0 attempt=2: wrong_output (llm 313s, 13744+2048 tok)
+[07:48:23]   share_group_update rep=0 attempt=3: wrong_output (llm 357s, 15850+2048 tok)
+[07:48:23] [7/30] share_group_update rep=0: success=False attempts=3 class=wrong_output 999s ETA 330 min
+[07:53:47]   folder_share rep=0 attempt=1: wrong_output (llm 327s, 11680+2048 tok)
+[07:58:52]   folder_share rep=0 attempt=2: wrong_output (llm 307s, 13785+2048 tok)
+[08:04:02]   folder_share rep=0 attempt=3: wrong_output (llm 311s, 15890+2048 tok)
+[08:04:02] [8/30] folder_share rep=0: success=False attempts=3 class=wrong_output 957s ETA 320 min
+[08:05:21]   wrong_passphrase rep=0 attempt=1: exit_nonzero (llm 78s, 11627+431 tok)
+[08:06:31]   wrong_passphrase rep=0 attempt=2: exit_nonzero (llm 69s, 12155+471 tok)
+[08:07:42]   wrong_passphrase rep=0 attempt=3: exit_nonzero (llm 69s, 12703+471 tok)
+[08:07:42] [9/30] wrong_passphrase rep=0: success=False attempts=3 class=exit_nonzero 223s ETA 280 min
+[08:08:50]   not_found rep=0 attempt=1: exit_nonzero (llm 66s, 11643+336 tok)
+[08:09:48]   not_found rep=0 attempt=2: exit_nonzero (llm 54s, 12073+336 tok)
+[08:10:48]   not_found rep=0 attempt=3: exit_nonzero (llm 57s, 12503+336 tok)
+[08:10:48] [10/30] not_found rep=0: success=False attempts=3 class=exit_nonzero 189s ETA 247 min
+[08:12:21]   list_all rep=1 attempt=1: grader error (grader error: probe as ada failed: mored),
+    _UniffiConverterString.lower(passphrase),
+    _UniffiConverterTypeLoginOp), replaying the same code
+Traceback (most recent call last):
+  File "/home/scadra/Projects/sdk-agent-bench/harness/run.py", line 642, in <module>
+    handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+     ^^^^^^
+  File "/home/scadra/Projects/sdk-agent-bench/harness/run.py", line 629, in main
+    env_json = json.loads((args.root / "infra" / "env.json").read_text(encoding="utf-8"))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/scadra/Projects/sdk-agent-bench/harness/run.py", line 505, in run_one
+    llm_s = round(time.monotonic() - llm_started, 3)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/scadra/Projects/sdk-agent-bench/harness/run.py", line 440, in judge
+    @param checker_python Interpreter for check.py.
+                              ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/scadra/Projects/sdk-agent-bench/harness/run.py", line 336, in reset_server
+    started = time.monotonic()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/scadra/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/scadra/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/subprocess.py", line 1223, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/scadra/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/subprocess.py", line 2156, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/scadra/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/subprocess.py", line 1270, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['bash', '/home/scadra/Projects/sdk-agent-bench/infra/reset.sh']' timed out after 300.0 seconds
+[09:53:40] model=bench-gemma3-4b sdk=after tasks=10 reps=3 already done=10 to run=20 out=../results/full-v2/bench-gemma3-4b.after.jsonl
+Traceback (most recent call last):
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+        pool_request.request
+    )
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpcore/_sync/connection.py", line 103, in handle_request
+    return self._connection.handle_request(request)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpcore/_sync/http11.py", line 136, in handle_request
+    raise exc
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpcore/_sync/http11.py", line 106, in handle_request
+    ) = self._receive_response_headers(**kwargs)
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpcore/_sync/http11.py", line 177, in _receive_response_headers
+    event = self._receive_event(timeout=timeout)
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpcore/_sync/http11.py", line 231, in _receive_event
+    raise RemoteProtocolError(msg)
+httpcore.RemoteProtocolError: Server disconnected without sending a response.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/scadra/Projects/sdk-agent-bench/harness/run.py", line 653, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/scadra/Projects/sdk-agent-bench/harness/run.py", line 640, in main
+    record = run_one(args, client, task, rep, context, env_json, meta)
+  File "/home/scadra/Projects/sdk-agent-bench/harness/run.py", line 504, in run_one
+    reply = client.chat(args.model, messages, args.temperature, attempt_seed, args.max_tokens, args.num_ctx)
+  File "/home/scadra/Projects/sdk-agent-bench/harness/run.py", line 180, in chat
+    response = self.post(f"{self.base_url}/chat/completions", body)
+  File "/home/scadra/Projects/sdk-agent-bench/harness/run.py", line 139, in post
+    response = self.http.post(url, json=body)
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpx/_client.py", line 1144, in post
+    return self.request(
+           ~~~~~~~~~~~~^
+        "POST",
+        ^^^^^^^
+    ...<11 lines>...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+        request,
+    ...<2 lines>...
+        history=[],
+    )
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+        request,
+        follow_redirects=follow_redirects,
+        history=history,
+    )
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+         ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/scadra/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/home/scadra/Projects/sdk-agent-bench/harness/.venv/lib/python3.13/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.RemoteProtocolError: Server disconnected without sending a response.

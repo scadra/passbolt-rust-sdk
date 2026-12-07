@@ -1,0 +1,57 @@
+{
+  "model": "bench-gemma3-4b",
+  "cold_load_s": 8.6,
+  "mem_loaded_idle": "3.804GiB / 4.395GiB",
+  "openai_short": {
+    "usage": {
+      "prompt_tokens": 64,
+      "prompt_tokens_details": {
+        "cached_tokens": 59
+      },
+      "completion_tokens": 85,
+      "total_tokens": 149
+    },
+    "finish_reason": "stop",
+    "wall_s": 10.04,
+    "sample_output": "```python\ndef is_prime(n: int) -> bool:\n    \"\"\"\n    Checks if a number is prime.\n    \"\"\"\n    if n <= 1:\n        return False\n    for i in range(2, int(n**0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n```\n"
+  },
+  "seed_same_output_identical": true,
+  "seed_other_output_differs": true,
+  "openai_long": {
+    "usage": {
+      "prompt_tokens": 6540,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens": 9,
+      "total_tokens": 6549
+    },
+    "answer": "ZEBRA-4417\n",
+    "needle_found": true,
+    "wall_s": 67.1
+  },
+  "mem_after_long": "4.122GiB / 4.395GiB",
+  "native_long": {
+    "prompt_eval_count": 6556,
+    "eval_count": 138,
+    "prefill_tok_s": 100.5,
+    "gen_tok_s": 8.0,
+    "total_s": 83.9
+  },
+  "mem_peak_sample": "4.32GiB / 4.395GiB",
+  "api_ps": [
+    {
+      "name": "bench-gemma3-4b:latest",
+      "size": 2964775238,
+      "size_vram": 0,
+      "context_length": 16384
+    }
+  ],
+  "window_utc": [
+    "22:54:06",
+    "22:57:18"
+  ],
+  "host_loadavg_at_start": "16.84 16.67 15.83",
+  "chat_requests_in_window": 6,
+  "exclusive_use": true
+}

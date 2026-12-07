@@ -1,0 +1,12 @@
+{
+ "sdk/before/context.md": {
+  "chars": 19786,
+  "tiktoken_o200k_base": 5073,
+  "len_div_4": 4946
+ },
+ "sdk/after/context.md": {
+  "chars": 38637,
+  "tiktoken_o200k_base": 9676,
+  "len_div_4": 9659
+ }
+}

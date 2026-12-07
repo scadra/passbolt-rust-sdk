@@ -1,0 +1,5 @@
+{"model": "bench-qwen2.5-coder-3b", "tokens": {"sdk/before/context.md": 5060, "sdk/after/context.md": 9656}}
+{"model": "bench-llama3.2-3b", "tokens": {"sdk/before/context.md": 5053, "sdk/after/context.md": 9633}}
+{"model": "bench-gemma3-4b", "tokens": {"sdk/before/context.md": 5968, "sdk/after/context.md": 11267}}
+{"model": "bench-granite3.3-2b", "tokens": {"sdk/before/context.md": 6005, "sdk/after/context.md": 11251}}
+{"model": "bench-phi4-mini", "tokens": {"sdk/before/context.md": 5073, "sdk/after/context.md": 9676}}
