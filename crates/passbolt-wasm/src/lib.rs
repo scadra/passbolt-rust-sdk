@@ -60,6 +60,7 @@ const fn error_code(error: &PassboltError) -> &'static str {
         PassboltError::Transport(TransportError::Timeout(_)) => "TIMEOUT",
         PassboltError::Transport(_) => "NETWORK",
         PassboltError::Auth(auth) => match auth {
+            AuthError::WrongPassphrase => "WRONG_PASSPHRASE",
             AuthError::MfaRequired => "MFA_REQUIRED",
             AuthError::MfaFailed { .. } => "MFA_FAILED",
             AuthError::MfaUnsupported { .. } => "MFA_UNSUPPORTED",
@@ -72,6 +73,7 @@ const fn error_code(error: &PassboltError) -> &'static str {
         },
         PassboltError::Crypto(crypto) => match crypto {
             CryptoError::KeyParse(_) => "INVALID_KEY",
+            CryptoError::WrongPassphrase(_) => "WRONG_PASSPHRASE",
             CryptoError::Decrypt(_) => "DECRYPTION_FAILED",
             CryptoError::Encrypt(_) => "ENCRYPTION_FAILED",
             CryptoError::Verify(_) => "SIGNATURE_INVALID",
@@ -233,6 +235,8 @@ struct ResourceFilter {
 struct ResourceViewFilter {
     search: Option<String>,
     with_secrets: Option<bool>,
+    favorites_only: Option<bool>,
+    owned_by_me: Option<bool>,
 }
 
 /// `listFolders(filter)`.
@@ -547,7 +551,9 @@ impl PassboltSession {
     }
 
     /// Resources with their v5 metadata decrypted, searched by their decrypted name; their
-    /// secrets too with `withSecrets`. A resource that cannot be decrypted has an `error`.
+    /// secrets too with `withSecrets`, else their `password` is null. `favoritesOnly` and
+    /// `ownedByMe` filter as in `listResources`. A resource that cannot be decrypted has an
+    /// `error`.
     #[wasm_bindgen(
         js_name = "listResourceViews",
         unchecked_return_type = "ResourceView[]"
@@ -560,6 +566,8 @@ impl PassboltSession {
         let with_secrets = filter.with_secrets.unwrap_or_default();
         let query = passbolt_sdk::ResourceQuery {
             search: filter.search,
+            favorites_only: filter.favorites_only.unwrap_or_default(),
+            owned_by_me: filter.owned_by_me.unwrap_or_default(),
             ..Default::default()
         };
         let views = passbolt_sdk::resource::list::list_resources(
@@ -1546,6 +1554,11 @@ mod tests {
     #[case::timeout(TransportError::Timeout("30s".into()).into(), "TIMEOUT")]
     #[case::network(TransportError::Network("refused".into()).into(), "NETWORK")]
     #[case::login(AuthError::LoginFailed("bad key".into()).into(), "LOGIN_FAILED")]
+    #[case::wrong_passphrase_at_login(AuthError::WrongPassphrase.into(), "WRONG_PASSPHRASE")]
+    #[case::wrong_passphrase_of_a_key(
+        CryptoError::WrongPassphrase("unlock".into()).into(),
+        "WRONG_PASSPHRASE"
+    )]
     #[case::mfa_required(AuthError::MfaRequired.into(), "MFA_REQUIRED")]
     #[case::session_expired(AuthError::SessionExpired.into(), "SESSION_EXPIRED")]
     #[case::key_cross_check(AuthError::KeyCrossCheckFailed.into(), "SERVER_IDENTITY_MISMATCH")]

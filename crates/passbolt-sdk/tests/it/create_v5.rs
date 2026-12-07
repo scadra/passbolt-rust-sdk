@@ -217,7 +217,8 @@ async fn creates_a_v4_type_when_asked() {
 
 #[rstest]
 #[case::read_only_type(NewResource { resource_type: Some("v5-password-string".into()), ..github() }, "read-only")]
-#[case::unknown_type(NewResource { resource_type: Some("v5-unknown".into()), ..github() }, "Unknown resource type")]
+#[case::unknown_type(NewResource { resource_type: Some("v5-unknown".into()), ..github() }, "Unknown resource type: v5-unknown")]
+#[case::unknown_type_names_the_known_ones(NewResource { resource_type: Some("link".into()), ..github() }, "The server has password-string, password-and-description, ")]
 #[case::field_of_another_type(NewResource { resource_type: Some("v5-totp-standalone".into()), password: None, totp: Some(totp()), ..github() }, "username is not allowed")]
 #[case::invalid_pin_code(NewResource { pin_code: Some("12ab".into()), ..NewResource { name: "Door".into(), ..NewResource::default() } }, "pin_code does not match")]
 #[case::two_uris_on_v4(NewResource { resource_type: Some("password-and-description".into()), uris: vec!["a".into(), "b".into()], ..github() }, "single URI")]

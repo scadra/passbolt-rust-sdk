@@ -25,6 +25,8 @@ import java.util.List;
 public final class ResourceViewQuery {
     private String search;
     private boolean withSecrets;
+    private boolean favoritesOnly;
+    private boolean ownedByMe;
 
     /** Starts with no filter and no secret. */
     public ResourceViewQuery() {
@@ -42,8 +44,20 @@ public final class ResourceViewQuery {
         return this;
     }
 
+    /** Only the resources the user marked as favorite. */
+    public ResourceViewQuery favoritesOnly() {
+        this.favoritesOnly = true;
+        return this;
+    }
+
+    /** Only the resources the user owns. */
+    public ResourceViewQuery ownedByMe() {
+        this.ownedByMe = true;
+        return this;
+    }
+
     /** Lists the views of the resources that pass the filter. */
     public List<ResourceView> list(PassboltClient client) throws PassboltException {
-        return client.listResourceViews(search, withSecrets);
+        return client.listResourceViews(search, withSecrets, favoritesOnly, ownedByMe);
     }
 }

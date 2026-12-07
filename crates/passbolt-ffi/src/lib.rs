@@ -389,15 +389,25 @@ client_methods! {
     }
 
     /// Resources with their v5 metadata decrypted, searched by their decrypted name; their
-    /// secrets too with `with_secrets`. One that does not decrypt has an `error`.
-    #[uniffi::method(default(search = None, with_secrets = false))]
+    /// secrets too with `with_secrets`, else their `password` is null. `favorites_only` and
+    /// `owned_by_me` filter as in `list_resources`. One that does not decrypt has an `error`.
+    #[uniffi::method(default(
+        search = None,
+        with_secrets = false,
+        favorites_only = false,
+        owned_by_me = false
+    ))]
     fn list_resource_views(
         client,
         search: Option<String>,
         with_secrets: bool,
+        favorites_only: bool,
+        owned_by_me: bool,
     ) -> Result<Vec<ResourceView>, PassboltError> {
         let query = passbolt_sdk::ResourceQuery {
             search,
+            favorites_only,
+            owned_by_me,
             ..Default::default()
         };
         let views = passbolt_sdk::resource::list::list_resources(
@@ -1192,9 +1202,7 @@ pub fn decrypt_message(
             &key,
             &passphrase,
         ))
-        .map_err(|error| PassboltError::Crypto {
-            reason: error.to_string(),
-        })
+        .map_err(|error| passbolt_sdk::PassboltError::from(error).into())
 }
 
 /// Encrypt a plaintext message for one or more PGP public keys.
@@ -1426,12 +1434,15 @@ mod tests {
     }
 
     #[test]
-    fn test_decrypt_message_with_wrong_passphrase_is_crypto_error() {
+    fn test_decrypt_message_with_wrong_passphrase_is_a_wrong_passphrase_error() {
         let armored = encrypt_message(b"for ada".to_vec(), vec![ADA_PUBLIC.into()]).unwrap();
 
         let error = decrypt_message(armored, ADA_PRIVATE.into(), "wrong".into()).unwrap_err();
 
-        assert!(matches!(error, PassboltError::Crypto { .. }), "{error}");
+        assert!(
+            matches!(error, PassboltError::WrongPassphrase { .. }),
+            "{error}"
+        );
     }
 
     #[test]

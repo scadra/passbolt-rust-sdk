@@ -158,13 +158,13 @@ The errors:
 | SDK | From |
 |---|---|
 | `TransportError` (`Http`, `Network`, `Timeout`) | the `HttpClient` |
-| `AuthError` (`LoginFailed`, `MfaRequired`, `MfaFailed`, `MfaUnsupported`, `MfaLockedOut`, `SessionExpired`, `ServerIdentityMismatch`, `KeyCrossCheckFailed`) | login, MFA |
-| `CryptoError` | the OpenPGP engine |
+| `AuthError` (`LoginFailed`, `WrongPassphrase`, `MfaRequired`, `MfaFailed`, `MfaUnsupported`, `MfaLockedOut`, `SessionExpired`, `ServerIdentityMismatch`, `KeyCrossCheckFailed`) | login, MFA |
+| `CryptoError` (`WrongPassphrase` when a key does not unlock) | the OpenPGP engine |
 | `ApiError { status, message, validation_errors }` | an answer with a status of 400 or more |
 | `NotFound`, `Config`, `InvalidArgument`, `Json` | the SDK's own checks, a body that does not parse |
 
 `passbolt-ffi/src/error.rs` maps them to the variants of the FFI `PassboltError` (`Transport`,
-`Auth`, `Crypto`, `Api`, `NotFound`, `Config`, `InvalidArgument`, `Other`); `error_code` in
+`Auth`, `Crypto`, `Api`, `NotFound`, `Config`, `InvalidArgument`, `WrongPassphrase`, `Other`); `error_code` in
 `passbolt-wasm/src/lib.rs` maps them to the JavaScript codes (`NETWORK`, `TIMEOUT`,
 `MFA_REQUIRED`, `SERVER_IDENTITY_MISMATCH`, `API`…).
 

@@ -12,7 +12,17 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - Python: `Client.login` and `AsyncClient.login` take `private_key_file`, the path of the key,
   and the armored key as `bytes` too
 - Python: `async with passbolt.AsyncClient.login(...)` works without `await`
+- Python docs: which exception for which failure, and a script that exits with a status for each
 - Java: `ResourceQuery`, `ResourceViewQuery` and `UserQuery` name the filters of the lists
+- `WrongPassphrase`: a passphrase that does not unlock the private key is told apart, on every
+  OpenPGP engine: `AuthError::WrongPassphrase` at login and `CryptoError::WrongPassphrase` for a
+  key given to a crypto function in Rust, `PassboltError.WrongPassphrase` in the bindings
+  (`WrongPassphraseError` in Python and Ruby), `WRONG_PASSPHRASE` in JavaScript
+- `list_resource_views` takes `favorites_only` and `owned_by_me`, as `list_resources` does, in every
+  binding (`FavoritesOnly` and `OwnedByMe` in Go, `favoritesOnly()` and `ownedByMe()` on Java's
+  `ResourceViewQuery`, `favoritesOnly` and `ownedByMe` in JavaScript)
+- Python: `login` refuses the path of a key file given as the armored key, and names
+  `private_key_file`
 - Post-quantum OpenPGP ([RFC 9980](https://www.rfc-editor.org/rfc/rfc9980)), `pqc` feature: rPGP
   reads and writes ML-KEM and ML-DSA keys, v4 subkeys and v6 keys. `OpenPgp::rpgp_post_quantum()`
   writes messages for the ML-KEM subkey of each recipient that has one; by default, messages
@@ -53,6 +63,15 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - The message of an API error ends with each invalid field and the server's reason, in Rust,
   in the `reason` of the bindings and in JavaScript:
   `Could not validate folder data. name: The name should not be empty.`
+- A wrong passphrase was an `Auth` error at login and a `Crypto` error elsewhere: it is now
+  `WrongPassphrase`. A `switch` over every case of `PassboltError` in Swift or Kotlin needs the
+  new case
+- An unknown resource type names the slugs the server has, and, when a resource of an unknown
+  type is shared, its type id and the resource
+- The bindings no longer export the records `ResourceQuery`, `FolderQuery` and `UserQuery`, which
+  no method took: in Java, `ResourceQuery` and `UserQuery` are the builders of the lists, whose
+  classes the generated records replaced, and the sources jar failed on the duplicate
+- Java: `listResourceViews` takes four arguments; `ResourceViewQuery` names them
 - CLI: an unknown `mfa_mode` still answers no MFA challenge, as in go-passbolt-cli, but prints a
   warning with the accepted modes first
 - `Rpgp` is a struct with a mode: `Rpgp::default()` is the engine as it was
@@ -105,3 +124,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   dicts) and error classes under `passbolt.PassboltError`
 - Ruby gem: `require "passbolt"`, with `Passbolt::Client` (keyword options, a block that logs out)
   and `rescue Passbolt::Error`; `require "passbolt_sdk"` still works
+
+### Fixed
+- Python: importing the package no longer prints a `SyntaxWarning` (an invalid escape in the
+  generated docstring of `mask_char4`); CI compiles the installed package with warnings as errors

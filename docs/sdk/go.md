@@ -115,7 +115,7 @@ the `List` methods take `nil` for no filter.
 | Method | Options |
 |---|---|
 | `ListResources` | `*ResourceListOptions`: `Search`, `FavoritesOnly`, `OwnedByMe` |
-| `ListResourceViews` | `*ResourceViewListOptions`: `Search`, `WithSecrets` |
+| `ListResourceViews` | `*ResourceViewListOptions`: `Search`, `WithSecrets`, `FavoritesOnly`, `OwnedByMe` |
 | `ListFolders` | `*FolderListOptions`: `Search` |
 | `ListUsers` | `*UserListOptions`: `Search`, `GroupID`, `AdminOnly` |
 | `UpdateGroup` | `GroupChanges`: `Name`, `AddMemberIDs`, `AddManagerIDs`, `RemoveMemberIDs` |

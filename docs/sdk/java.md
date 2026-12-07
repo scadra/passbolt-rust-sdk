@@ -155,7 +155,7 @@ The lists with several filters have a query that names them, and ends with `list
 | Query | Filters | Instead of |
 |---|---|---|
 | `ResourceQuery` | `search(String)`, `favoritesOnly()`, `ownedByMe()` | `listResources(search, favoritesOnly, ownedByMe)` |
-| `ResourceViewQuery` | `search(String)`, `withSecrets()` | `listResourceViews(search, withSecrets)` |
+| `ResourceViewQuery` | `search(String)`, `withSecrets()`, `favoritesOnly()`, `ownedByMe()` | `listResourceViews(search, withSecrets, favoritesOnly, ownedByMe)` |
 | `UserQuery` | `search(String)`, `groupId(String)`, `adminOnly()` | `listUsers(search, groupId, adminOnly)` |
 
 `new ResourceQuery().ownedByMe().list(client)` is `client.listResources(null, false, true)`.
@@ -276,7 +276,7 @@ import java.util.concurrent.CompletableFuture;
 public class AsyncNames {
     static CompletableFuture<List<String>> names(String privateKey, String passphrase) {
         return AsyncPassboltClient.login("https://passbolt.example.com", privateKey, passphrase)
-            .thenCompose(client -> client.listResourceViews("github", false)
+            .thenCompose(client -> client.listResourceViews("github", false, false, false)
                 .thenCompose(views -> client.logout().thenApply(done -> views))
                 .whenComplete((views, error) -> client.close()))
             .thenApply(views -> views.stream().map(ResourceView::name).toList());

@@ -112,7 +112,7 @@ pub struct PasswordGeneratorSettings {
     pub mask_char2: bool,
     /// `'`, `"` and the backtick
     pub mask_char3: bool,
-    /// `/ \ _ -`
+    /// `/`, `_`, `-` and the backslash
     pub mask_char4: bool,
     /// `< * + ! ? =`
     pub mask_char5: bool,

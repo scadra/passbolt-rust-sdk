@@ -158,7 +158,9 @@ address. Pin the server key with `serverPublicKey` at least.
 ## Read resources
 
 `getResourceView` and `listResourceViews` decrypt the name, username, URIs and, on request, the
-secret. Methods with optional arguments take an options object.
+secret: without `withSecrets`, the `password` of each view is null. `listResourceViews` takes
+`favoritesOnly` and `ownedByMe` as `listResources` does. Methods with optional arguments take an
+options object.
 
 ### Read a resource and search your resources
 
@@ -258,6 +260,7 @@ try {
 |---|---|
 | `NETWORK`, `TIMEOUT` | The server could not be reached. |
 | `LOGIN_FAILED`, `SESSION_EXPIRED` | The login failed, or the session ended. |
+| `WRONG_PASSPHRASE` | The passphrase does not unlock the private key, at login or later. |
 | `MFA_REQUIRED`, `MFA_FAILED`, `MFA_UNSUPPORTED`, `MFA_LOCKED_OUT` | The MFA challenge: no `totpCode`, a wrong one, no TOTP provider, too many attempts. |
 | `SERVER_IDENTITY_MISMATCH`, `UNTRUSTED_METADATA_KEY` | A pinned key does not match. |
 | `INVALID_KEY`, `DECRYPTION_FAILED`, `ENCRYPTION_FAILED`, `SIGNATURE_INVALID`, `CRYPTO` | OpenPGP. |
@@ -286,7 +289,7 @@ const plaintext = new TextDecoder().decode(await decryptMessage(armored, private
 | Area | Methods |
 |---|---|
 | Session | `login`, `fetchServerKey` (static), `logout`, `keepAlive`, `checkAuth`, `metadataKeyFingerprint`, `userId`, `baseUrl`, `free` |
-| Resources | `listResources({ search?, favoritesOnly?, ownedByMe? })`, `getResource`, `getResourcesByIds`, `getResourceView`, `listResourceViews({ search?, withSecrets? })`, `decryptResourceSecret`, `createResource`, `updateResource`, `deleteResource`, `deleteResources`, `shareResource(id, { userIds?, groupIds?, permissionType })`, `moveResource(id, folderId?)`, `getResourcePermissions` |
+| Resources | `listResources({ search?, favoritesOnly?, ownedByMe? })`, `getResource`, `getResourcesByIds`, `getResourceView`, `listResourceViews({ search?, withSecrets?, favoritesOnly?, ownedByMe? })`, `decryptResourceSecret`, `createResource`, `updateResource`, `deleteResource`, `deleteResources`, `shareResource(id, { userIds?, groupIds?, permissionType })`, `moveResource(id, folderId?)`, `getResourcePermissions` |
 | Folders | `listFolders({ search? })`, `getFolder`, `getFolderTree`, `createFolder(name, parentId?)`, `renameFolder`, `deleteFolder`, `deleteFolderWithContent`, `shareFolder(id, { userIds?, groupIds?, permissionType, withContent? })`, `moveFolder(id, folderId?)`, `getFolderPermissions` |
 | Users | `listUsers({ search?, groupId?, adminOnly? })`, `getMe`, `getUser`, `createUser({ username, firstName, lastName, role? })`, `updateUser(id, { firstName?, lastName?, role? })`, `deleteUser`, `deleteUserDryRun`, `userDeleteBlockers`, `deleteUserWithTransfer(id, successorId)` |
 | Groups | `listGroups`, `getGroup`, `createGroup({ name, memberIds?, managerIds? })`, `updateGroup(id, { name?, addMemberIds?, addManagerIds?, removeMemberIds? })`, `deleteGroup`, `deleteGroupDryRun`, `groupDeleteBlockers`, `deleteGroupWithTransfer(id, successorId)` |

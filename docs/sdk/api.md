@@ -201,12 +201,15 @@ favorites = client.list_resources(favorites_only=True)
 ### list_resource_views
 
 Resources with their v5 metadata decrypted, searched by their decrypted name; their secrets too
-with `with_secrets`. One that does not decrypt has an `error`.
+with `with_secrets`, else their `password` is null. `favorites_only` and `owned_by_me` filter as
+in `list_resources`. One that does not decrypt has an `error`.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `search` | `string?` | No | A search term, matched on the decrypted name. Default: `none`. |
-| `with_secrets` | `bool` | No | Also decrypt the secrets. Default: `false`. |
+| `with_secrets` | `bool` | No | Also decrypt the secrets: `password`, `totp` and `secret_json`. Default: `false`. |
+| `favorites_only` | `bool` | No | Only the resources marked as favorite. Default: `false`. |
+| `owned_by_me` | `bool` | No | Only the resources the user owns. Default: `false`. |
 
 Returns [`[ResourceView]`](#resourceview).
 
@@ -1983,34 +1986,8 @@ FFI-safe error type exposed to all target languages.
 | `NotFound` | `reason: string` |
 | `Config` | `reason: string` |
 | `InvalidArgument` | `reason: string` |
+| `WrongPassphrase` | `reason: string` |
 | `Other` | `reason: string` |
-
-### Records no method takes
-
-Exported with the records, but no method takes them: the list methods take their fields as
-arguments.
-
-#### ResourceQuery
-
-| Field | Type |
-|---|---|
-| `search` | `string?` |
-| `favorites_only` | `bool` |
-| `owned_by_me` | `bool` |
-
-#### FolderQuery
-
-| Field | Type |
-|---|---|
-| `search` | `string?` |
-
-#### UserQuery
-
-| Field | Type |
-|---|---|
-| `search` | `string?` |
-| `group_id` | `string?` |
-| `admin_only` | `bool` |
 
 ## Names in each language
 
@@ -2073,7 +2050,7 @@ The generators of UniFFI name everything after the Rust names, in the case of th
 | Method | Option struct |
 |---|---|
 | `ListResources` | `*ResourceListOptions`: `Search`, `FavoritesOnly`, `OwnedByMe` |
-| `ListResourceViews` | `*ResourceViewListOptions`: `Search`, `WithSecrets` |
+| `ListResourceViews` | `*ResourceViewListOptions`: `Search`, `WithSecrets`, `FavoritesOnly`, `OwnedByMe` |
 | `ListFolders` | `*FolderListOptions`: `Search` |
 | `ListUsers` | `*UserListOptions`: `Search`, `GroupID`, `AdminOnly` |
 | `UpdateGroup` | `GroupChanges`: `Name`, `AddMemberIDs`, `AddManagerIDs`, `RemoveMemberIDs` |
@@ -2126,8 +2103,8 @@ each with its `reason`; `Api` also has the HTTP `status`.
 
 | Language | Error | Variants |
 |---|---|---|
-| Python | `passbolt.PassboltError` | subclasses `TransportError`, `AuthError`, `CryptoError`, `ApiError`, `NotFoundError`, `ConfigError`, `InvalidArgumentError` |
-| Ruby | `Passbolt::Error`, a module every error includes | `Passbolt::TransportError`, `AuthError`, `CryptoError`, `ApiError`, `NotFoundError`, `ConfigError`, `InvalidArgumentError` |
+| Python | `passbolt.PassboltError` | subclasses `TransportError`, `AuthError`, `CryptoError`, `ApiError`, `NotFoundError`, `ConfigError`, `InvalidArgumentError`, `WrongPassphraseError` |
+| Ruby | `Passbolt::Error`, a module every error includes | `Passbolt::TransportError`, `AuthError`, `CryptoError`, `ApiError`, `NotFoundError`, `ConfigError`, `InvalidArgumentError`, `WrongPassphraseError` |
 | Kotlin | `PassboltException`, a sealed class | `PassboltException.Auth`, `.Api`… |
 | Java | `PassboltException`, checked | nested classes `PassboltException.Auth`, `.Api`… |
 | C# | `PassboltException` | nested classes `PassboltException.Auth`, `.Api`… |
@@ -2149,7 +2126,7 @@ except passbolt.ApiError as error:
 
 The npm package, built from `crates/passbolt-wasm`, has the same operations on a
 `PassboltSession` whose methods return promises. Its names are camelCase, the methods with
-optional arguments take an options object (`listResourceViews({ search, withSecrets })`,
+optional arguments take an options object (`listResourceViews({ search, withSecrets, ownedByMe })`,
 `shareResource(id, { userIds, permissionType })`), the objects keep the field names of the
 Passbolt API, and its errors have a `code`. Its methods, options, types and error codes are on
 the [JavaScript](javascript.md) page.

@@ -28,7 +28,6 @@ from ._ffi.passbolt_ffi import (
     DeleteBlockers,
     Favorite,
     Folder,
-    FolderQuery,
     FolderTreeNode,
     GeneratorType,
     GpgKey,
@@ -50,7 +49,6 @@ from ._ffi.passbolt_ffi import (
     Permission,
     Resource,
     ResourceChanges,
-    ResourceQuery,
     ResourceType,
     ResourceView,
     Role,
@@ -63,7 +61,6 @@ from ._ffi.passbolt_ffi import (
     User,
     UserDeleteDryRun,
     UserProfile,
-    UserQuery,
     WordCase,
     decrypt_message,
     default_password_policies,
@@ -91,7 +88,6 @@ __all__ = [
     "DeleteBlockers",
     "Favorite",
     "Folder",
-    "FolderQuery",
     "FolderTreeNode",
     "GeneratorType",
     "GpgKey",
@@ -115,7 +111,6 @@ __all__ = [
     "PermissionType",
     "Resource",
     "ResourceChanges",
-    "ResourceQuery",
     "ResourceType",
     "ResourceView",
     "Role",
@@ -129,8 +124,8 @@ __all__ = [
     "User",
     "UserDeleteDryRun",
     "UserProfile",
-    "UserQuery",
     "WordCase",
+    "WrongPassphraseError",
     "decrypt_message",
     "default_password_policies",
     "encrypt_message",
@@ -154,6 +149,7 @@ ApiError = PassboltError.Api
 NotFoundError = PassboltError.NotFound
 ConfigError = PassboltError.Config
 InvalidArgumentError = PassboltError.InvalidArgument
+WrongPassphraseError = PassboltError.WrongPassphrase
 
 
 def _error_message(error: PassboltError) -> str:
@@ -209,8 +205,13 @@ def _armored_key(
         with open(private_key_file, encoding="utf-8") as key_file:
             return key_file.read()
     if isinstance(private_key_armored, bytes):
-        return private_key_armored.decode("utf-8")
-    return cast(str, private_key_armored)
+        private_key_armored = private_key_armored.decode("utf-8")
+    armored = cast(str, private_key_armored)
+    if "-----BEGIN PGP" not in armored and os.path.isfile(armored):
+        raise TypeError(
+            f"login() got the path {armored!r} as the armored key: pass private_key_file="
+        )
+    return armored
 
 
 def _required_passphrase(passphrase: Optional[str]) -> str:

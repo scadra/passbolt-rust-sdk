@@ -18,6 +18,9 @@
  * read once; a private key is decrypted once per passphrase, until it is forgotten.
  */
 
+/** The start of the message of a passphrase that does not unlock a private key. */
+export const WRONG_PASSPHRASE = "wrong passphrase: ";
+
 /**
  * @param {object} openpgp The OpenPGP.js module.
  */
@@ -58,7 +61,11 @@ export function createEngine(openpgp) {
       return unlocked.key;
     }
     const key = await privateKey(armoredKey);
-    const decrypted = key.isDecrypted() ? key : await openpgp.decryptKey({ privateKey: key, passphrase });
+    const decrypted = key.isDecrypted()
+      ? key
+      : await openpgp.decryptKey({ privateKey: key, passphrase }).catch((error) => {
+        throw new Error(WRONG_PASSPHRASE + error.message);
+      });
     unlockedKeys.set(armoredKey, { digest, key: decrypted });
     return decrypted;
   }

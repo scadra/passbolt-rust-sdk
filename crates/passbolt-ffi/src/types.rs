@@ -682,8 +682,9 @@ impl From<MetadataKeysSettings> for types::MetadataKeysSettings {
 }
 
 // ── Query types (FFI → SDK) ────────────────────────────────────────────────
+// Built from the arguments of the list methods; not exported: a binding that wraps the lists
+// (the Java builders) names its own query classes.
 
-#[derive(uniffi::Record)]
 pub struct ResourceQuery {
     pub search: Option<String>,
     pub favorites_only: bool,
@@ -701,7 +702,6 @@ impl From<ResourceQuery> for passbolt_sdk::ResourceQuery {
     }
 }
 
-#[derive(uniffi::Record)]
 pub struct FolderQuery {
     pub search: Option<String>,
 }
@@ -715,7 +715,6 @@ impl From<FolderQuery> for passbolt_sdk::FolderQuery {
     }
 }
 
-#[derive(uniffi::Record)]
 pub struct UserQuery {
     pub search: Option<String>,
     pub group_id: Option<String>,

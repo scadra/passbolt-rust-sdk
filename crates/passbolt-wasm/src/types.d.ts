@@ -60,6 +60,7 @@ export type PassboltErrorCode =
   | "NETWORK"
   | "TIMEOUT"
   | "LOGIN_FAILED"
+  | "WRONG_PASSPHRASE"
   | "MFA_REQUIRED"
   | "MFA_FAILED"
   | "MFA_UNSUPPORTED"
@@ -113,8 +114,10 @@ export interface ResourceFilter {
 export interface ResourceViewFilter {
   /** Part of the decrypted name. */
   search?: string;
-  /** Decrypt the secrets too. */
+  /** Decrypt the secrets too: without it, `password` is null. */
   withSecrets?: boolean;
+  favoritesOnly?: boolean;
+  ownedByMe?: boolean;
 }
 
 /** `listFolders`. */

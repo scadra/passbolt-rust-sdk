@@ -71,12 +71,12 @@ struct Unlocked {
 
 impl PrivateKey {
     /// The key, unlocked with `passphrase`; refused when it does not unlock it.
-    fn unlock(&self, passphrase: &str) -> Result<Arc<SignedSecretKey>, String> {
+    fn unlock(&self, passphrase: &str) -> Result<Arc<SignedSecretKey>, CryptoError> {
         let digest: [u8; 32] = Sha256::digest(passphrase.as_bytes()).into();
         let held = self
             .unlocked
             .lock()
-            .map_err(|_| "the unlocked key is unusable".to_owned())?
+            .map_err(|_| CryptoError::Decrypt("the unlocked key is unusable".into()))?
             .as_ref()
             .filter(|held| held.passphrase == digest)
             .map(|held| Arc::clone(&held.key));
@@ -87,21 +87,22 @@ impl PrivateKey {
         let mut key = self.key.clone();
         key.primary_key
             .remove_password(&password)
-            .map_err(|error| format!("unlock key: {error}"))?;
+            .map_err(|error| CryptoError::WrongPassphrase(format!("unlock key: {error}")))?;
         for subkey in &mut key.secret_subkeys {
             subkey
                 .key
                 .remove_password(&password)
-                .map_err(|error| format!("unlock subkey: {error}"))?;
+                .map_err(|error| CryptoError::WrongPassphrase(format!("unlock subkey: {error}")))?;
         }
         let key = Arc::new(key);
         *self
             .unlocked
             .lock()
-            .map_err(|_| "the unlocked key is unusable".to_owned())? = Some(Unlocked {
-            passphrase: digest,
-            key: Arc::clone(&key),
-        });
+            .map_err(|_| CryptoError::Decrypt("the unlocked key is unusable".into()))? =
+            Some(Unlocked {
+                passphrase: digest,
+                key: Arc::clone(&key),
+            });
         Ok(key)
     }
 }
@@ -204,11 +205,7 @@ impl Engine for Rpgp {
         let signed = || {
             let unlocked = signers
                 .iter()
-                .map(|(key, passphrase)| {
-                    key_of::<PrivateKey>(key)?
-                        .unlock(passphrase)
-                        .map_err(CryptoError::Encrypt)
-                })
+                .map(|(key, passphrase)| key_of::<PrivateKey>(key)?.unlock(passphrase))
                 .collect::<Result<Vec<_>, CryptoError>>()?;
             let signers: Vec<SigningKey<'_>> = unlocked
                 .iter()
@@ -233,9 +230,7 @@ fn unlock_for_decryption(
     handle: &KeyHandle,
     passphrase: &str,
 ) -> Result<Arc<SignedSecretKey>, CryptoError> {
-    key_of::<PrivateKey>(handle)?
-        .unlock(passphrase)
-        .map_err(CryptoError::Decrypt)
+    key_of::<PrivateKey>(handle)?.unlock(passphrase)
 }
 
 fn public_keys<'a>(handles: &[&'a KeyHandle]) -> Result<Vec<&'a SignedPublicKey>, CryptoError> {

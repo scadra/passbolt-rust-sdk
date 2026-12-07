@@ -15,7 +15,7 @@ use serde_json::Value;
 use zeroize::Zeroize;
 
 use crate::crypto::{decrypt_message, encrypt_message, OpenPgp, PrivateKey};
-use crate::error::{AuthError, PassboltError};
+use crate::error::{AuthError, CryptoError, PassboltError};
 use crate::http::{HttpClient, HttpResponse};
 
 /// Result of a successful login — CSRF token and user ID.
@@ -87,8 +87,9 @@ pub async fn login<H: HttpClient>(
     // Step 2: decrypt the challenge
     let decrypted = decrypt_message(&encrypted_challenge, private_key, passphrase)
         .await
-        .map_err(|error| {
-            AuthError::LoginFailed(format!("Failed to decrypt server challenge: {error}"))
+        .map_err(|error| match error {
+            CryptoError::WrongPassphrase(_) => AuthError::WrongPassphrase,
+            error => AuthError::LoginFailed(format!("Failed to decrypt server challenge: {error}")),
         })?;
     let token = String::from_utf8(decrypted)
         .map_err(|error| {

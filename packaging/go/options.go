@@ -20,6 +20,10 @@ type ResourceViewListOptions struct {
 	Search string
 	// WithSecrets also decrypts each secret: Password, Totp and SecretJSON are then set.
 	WithSecrets bool
+	// FavoritesOnly keeps the resources marked as favorite.
+	FavoritesOnly bool
+	// OwnedByMe keeps the resources the user owns.
+	OwnedByMe bool
 }
 
 // FolderListOptions filters ListFolders.
@@ -100,7 +104,7 @@ func (client *PassboltClient) ListResourceViews(opts *ResourceViewListOptions) (
 	if opts == nil {
 		opts = &ResourceViewListOptions{}
 	}
-	return client.listResourceViews(optional(opts.Search), opts.WithSecrets)
+	return client.listResourceViews(optional(opts.Search), opts.WithSecrets, opts.FavoritesOnly, opts.OwnedByMe)
 }
 
 // ListFolders lists the folders the user can read; nil lists them all.

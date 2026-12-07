@@ -77,7 +77,11 @@ with tempfile.TemporaryDirectory() as directory:
             pass
         else:
             raise SystemExit(f"expected a crypto error for {key}")
-for wrong in ({}, {"private_key_armored": "k", "private_key_file": "k"}):
+for wrong in (
+    {},
+    {"private_key_armored": "k", "private_key_file": "k"},
+    {"private_key_armored": __file__},
+):
     try:
         passbolt.Client.login("https://127.0.0.1:9", passphrase="", **wrong)
     except TypeError:
@@ -96,3 +100,11 @@ armored = passbolt.encrypt_message(b"smoke", [(keys / "erin_public.asc").read_te
 private_key = (keys / "erin_private.asc").read_text()
 assert passbolt.decrypt_message(armored, private_key, "erin-passphrase") == b"smoke"
 print(f"ok: {engine} encrypts and decrypts")
+
+try:
+    passbolt.decrypt_message(armored, private_key, "not erin's passphrase")
+except passbolt.WrongPassphraseError as error:
+    assert isinstance(error, passbolt.PassboltError), type(error).__mro__
+    print(f"ok: {error!r}")
+else:
+    raise SystemExit("expected a WrongPassphraseError")

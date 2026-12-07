@@ -84,6 +84,11 @@ The calls return typed objects: `passbolt.ResourceView`, `passbolt.Resource`, `p
 others, custom fields and icon among them, are the JSON objects `metadata_json` and
 `secret_json`.
 
+`get_resource_view` decrypts the secret. `list_resource_views` decrypts it only with
+`with_secrets=True`: without it, `password` is `None`. A view has no favorite or owner field:
+filter the list with `favorites_only=True` or `owned_by_me=True`, which `list_resources` takes
+too. Each resource it returns passes the filter.
+
 ### Read a password
 
 ```python
@@ -91,11 +96,24 @@ view = client.get_resource_view(resource_id)
 print(view.password)
 ```
 
+### Read a password by name, and list your favorites
+
+```python
+for view in client.list_resource_views("Prod database", with_secrets=True):
+    if view.name == "Prod database":
+        print(view.password)
+
+for view in client.list_resource_views(favorites_only=True):
+    print(view.name)
+```
+
 ## Create and share resources
 
 `create_resource` takes a `passbolt.NewResource`, `update_resource` a `passbolt.ResourceChanges`.
-The fields you leave out keep their default. `passbolt.PermissionType` holds `READ`, `UPDATE`,
-`OWNER` and `REVOKE`.
+The fields you leave out keep their default. Leave `resource_type` out too: the type then
+follows the fields you give. A type the server does not have raises `InvalidArgumentError`,
+whose message lists the ones it has. `passbolt.PermissionType` holds `READ`, `UPDATE`, `OWNER`
+and `REVOKE`.
 
 ### Create, update, share and move a resource
 
@@ -138,7 +156,11 @@ characters of every set but emoji. `generate_passphrase` gives 9 lowercase words
 ## Handle errors
 
 `passbolt.PassboltError` is the base of `TransportError`, `AuthError`, `CryptoError`, `ApiError`
-(with the HTTP `status`), `NotFoundError`, `ConfigError` and `InvalidArgumentError`.
+(with the HTTP `status`), `NotFoundError`, `ConfigError`, `InvalidArgumentError` and
+`WrongPassphraseError`.
+
+`WrongPassphraseError` means the passphrase does not unlock the private key: at login, or when
+a function such as `decrypt_message` is given the key.
 
 `get_resource`, `get_resource_view`, `get_folder`, `get_user` and `get_group` raise
 `NotFoundError` for an id that does not exist or that the user cannot see.
@@ -157,6 +179,50 @@ except passbolt.ApiError as error:
     print("the server answered", error.status, error.reason)
 except passbolt.PassboltError as error:
     print("failed:", error)
+```
+
+### Which error for which failure
+
+| Failure | Exception |
+|---|---|
+| The passphrase does not unlock the private key | `WrongPassphraseError` (not an `AuthError`) |
+| The server refuses the login: unknown key, MFA, identity of the server | `AuthError` |
+| An id that does not exist, or that the user cannot see | `NotFoundError` |
+| A request the server refuses (400, 403…) | `ApiError`, with its `status` |
+| The server cannot be reached, or does not answer in time | `TransportError` |
+| A key or a message that does not parse, a decryption that fails | `CryptoError` |
+| An argument the SDK refuses before any request | `InvalidArgumentError` |
+
+Catch them on `passbolt.`, after `import passbolt`: `except passbolt.NotFoundError`.
+
+### Exit with a status for each failure
+
+A script that reads a password, exits with status 2 on a wrong passphrase, 3 on a missing
+resource and 1 on any other failure:
+
+```python
+import os
+import sys
+
+import passbolt
+
+try:
+    with passbolt.Client.login(
+        os.environ["PASSBOLT_SERVER_URL"],
+        private_key_file=os.environ["PASSBOLT_PRIVATE_KEY_FILE"],
+        passphrase=os.environ["PASSBOLT_PASSPHRASE"],
+    ) as client:
+        view = client.get_resource_view(os.environ["PASSBOLT_RESOURCE_ID"])
+        print(view.password)
+except passbolt.WrongPassphraseError:
+    print("WRONG_PASSPHRASE", file=sys.stderr)
+    sys.exit(2)
+except passbolt.NotFoundError as error:
+    print(error, file=sys.stderr)
+    sys.exit(3)
+except passbolt.PassboltError as error:
+    print(error, file=sys.stderr)
+    sys.exit(1)
 ```
 
 ## Async calls

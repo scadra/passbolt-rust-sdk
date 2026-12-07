@@ -35,6 +35,10 @@ pub enum AuthError {
     #[error("Login failed: {0}")]
     LoginFailed(String),
 
+    /// The passphrase does not unlock the private key the login was given.
+    #[error("Login failed: the passphrase does not unlock the private key")]
+    WrongPassphrase,
+
     #[error("MFA required")]
     MfaRequired,
 
@@ -69,6 +73,10 @@ pub enum CryptoError {
 
     #[error("PGP decryption failed: {0}")]
     Decrypt(String),
+
+    /// The passphrase does not unlock the private key.
+    #[error("The passphrase does not unlock the private key: {0}")]
+    WrongPassphrase(String),
 
     #[error("PGP encryption failed: {0}")]
     Encrypt(String),

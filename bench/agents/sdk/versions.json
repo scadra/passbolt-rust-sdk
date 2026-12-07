@@ -42,6 +42,26 @@
    "python.md: first example logs in with private_key_file; async example without await"
   ]
  },
+ "after-3": {
+  "commit": "c19fb9e",
+  "subject": "Merge branch 'feat/view-list-filters' (2026-12-07), master after the fixes of the second run",
+  "justification": "after-2 (d5de9f9) plus the pull requests the failures of Qwen2.5-Coder 3B on after-2 led to: #9 no SyntaxWarning at import, #10 WrongPassphraseError, #11 the error table and a whole error script in python.md, #12 an unknown resource type lists the server's, #13 the query records no longer exported (Java), #14 list_resource_views(favorites_only, owned_by_me), a listed view's password documented as None without with_secrets, a key path given as the armored key refused. Everything else as in after-2.",
+  "import": "passbolt",
+  "docs": [
+   "docs/sdk/python.md",
+   "crates/passbolt-ffi/src/lib.rs (//! Quick start (Python))"
+  ],
+  "openpgp_engine": "openpgpjs, as after and after-2 (built without --features gopenpgp)",
+  "api_changes_from_after_2": [
+   "WrongPassphraseError (PassboltError.WrongPassphrase): a passphrase that does not unlock the key, at login (was AuthError) and in decrypt_message (was CryptoError)",
+   "list_resource_views(search=None, with_secrets=False, favorites_only=False, owned_by_me=False)",
+   "Client.login raises TypeError naming private_key_file when the armored key is the path of a file",
+   "create_resource with an unknown resource_type: the InvalidArgumentError lists the server's slugs",
+   "ResourceQuery, FolderQuery and UserQuery no longer exported (no method took them)",
+   "no SyntaxWarning on stderr at the first import",
+   "python.md: error table, a whole script exiting with a status per failure, list_resource_views with_secrets and filters, leave resource_type out"
+  ]
+ },
  "build": {
   "recipe": "sdk/scripts/build.sh <v>: from crates/passbolt-ffi, `uvx maturin build --release --locked` (maturin>=1.8,<2, bindings = uniffi from pyproject.toml), CARGO_PROFILE_RELEASE_STRIP=false (as .github/workflows/sdk.yml: maturin reads the UniFFI metadata), CARGO_BUILD_JOBS=8, CARGO_TARGET_DIR=sdk/<v>/target; then `uv venv` + `uv pip install` of the wheel. Not in a manylinux container (local build), so wheel tags are manylinux_2_34/2_35 of this host.",
   "python": "3.13.18 (uv-managed interpreter chosen by `uv venv --python python3`)",

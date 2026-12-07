@@ -60,12 +60,15 @@ struct Unlocked {
 
 impl PrivateKey {
     /// Its secret keys, unlocked with `passphrase`; refused when it does not unlock them.
-    fn unlock(&self, passphrase: &str) -> Result<Vec<Key<SecretParts, UnspecifiedRole>>, String> {
+    fn unlock(
+        &self,
+        passphrase: &str,
+    ) -> Result<Vec<Key<SecretParts, UnspecifiedRole>>, CryptoError> {
         let digest: [u8; 32] = Sha256::digest(passphrase.as_bytes()).into();
         let held = self
             .unlocked
             .lock()
-            .map_err(|_| "the unlocked keys are unusable".to_owned())?
+            .map_err(|_| CryptoError::Decrypt("the unlocked keys are unusable".into()))?
             .as_ref()
             .filter(|held| held.passphrase == digest)
             .map(|held| held.keys.clone());
@@ -83,16 +86,17 @@ impl PrivateKey {
                     return Ok(key);
                 }
                 key.decrypt_secret(&password)
-                    .map_err(|error| format!("unlock key: {error}"))
+                    .map_err(|error| CryptoError::WrongPassphrase(format!("unlock key: {error}")))
             })
             .collect::<Result<Vec<_>, _>>()?;
         *self
             .unlocked
             .lock()
-            .map_err(|_| "the unlocked keys are unusable".to_owned())? = Some(Unlocked {
-            passphrase: digest,
-            keys: keys.clone(),
-        });
+            .map_err(|_| CryptoError::Decrypt("the unlocked keys are unusable".into()))? =
+            Some(Unlocked {
+                passphrase: digest,
+                keys: keys.clone(),
+            });
         Ok(keys)
     }
 }
@@ -131,7 +135,7 @@ impl Engine for Sequoia {
         passphrase: &'a str,
     ) -> CryptoFuture<'a, Vec<u8>> {
         ready(key_of(private_key).and_then(|key: &PrivateKey| {
-            let helper = Helper::with_keys(key.unlock(passphrase).map_err(CryptoError::Decrypt)?);
+            let helper = Helper::with_keys(key.unlock(passphrase)?);
             decrypt(armored_message, helper).map(|(plaintext, _)| plaintext)
         }))
     }
@@ -143,7 +147,7 @@ impl Engine for Sequoia {
         passphrase: &'a str,
     ) -> CryptoFuture<'a, (Vec<u8>, SessionKey)> {
         ready(key_of(private_key).and_then(|key: &PrivateKey| {
-            let helper = Helper::with_keys(key.unlock(passphrase).map_err(CryptoError::Decrypt)?);
+            let helper = Helper::with_keys(key.unlock(passphrase)?);
             let (plaintext, helper) = decrypt(armored_message, helper)?;
             let session_key = helper
                 .session_key
@@ -179,7 +183,7 @@ impl Engine for Sequoia {
                         .cloned()
                         .collect(),
                 ),
-                ..Helper::with_keys(key.unlock(passphrase).map_err(CryptoError::Decrypt)?)
+                ..Helper::with_keys(key.unlock(passphrase)?)
             };
             let (plaintext, helper) = decrypt(armored_message, helper)?;
             if !helper.verified {
@@ -242,8 +246,7 @@ fn parse_cert(armored: &str, what: &str) -> Result<Cert, CryptoError> {
 fn signing_key(key: &PrivateKey, passphrase: &str) -> Result<sq_crypto::KeyPair, CryptoError> {
     let failure = |reason: String| CryptoError::Encrypt(reason);
     let primary = key.cert.fingerprint();
-    key.unlock(passphrase)
-        .map_err(failure)?
+    key.unlock(passphrase)?
         .into_iter()
         .find(|unlocked| unlocked.fingerprint() == primary)
         .ok_or_else(|| failure("no secret primary key".into()))?

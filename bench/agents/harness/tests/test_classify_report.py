@@ -113,3 +113,14 @@ def test_load_runs_reads_gzip(tmp_path):
         handle.write(text)
     assert classify.load_runs([packed]) == records
     assert classify.load_runs([plain, packed]) == records + records
+
+
+def test_report_shows_the_fourth_version(tmp_path):
+    rows = [run_row("m", v, "t1", r, v != "before", False, ["none"]) for v in ("before", "after-3") for r in range(2)]
+    results = tmp_path / "r.jsonl"
+    results.write_text("\n".join(json.dumps(r) for r in rows))
+    out = tmp_path / "rep"
+    assert report.main([str(results), "--out-dir", str(out)]) == 0
+    md = (out / "report.md").read_text()
+    assert "| task | model | before | after-3 |" in md
+    assert "| t1 | m | 0/2 | 2/2 |" in md

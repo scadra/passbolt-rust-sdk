@@ -46,15 +46,16 @@ module Passbolt
   NotFoundError = PassboltFfi::PassboltError::NotFound
   ConfigError = PassboltFfi::PassboltError::Config
   InvalidArgumentError = PassboltFfi::PassboltError::InvalidArgument
+  WrongPassphraseError = PassboltFfi::PassboltError::WrongPassphrase
 
   # The records, under Passbolt: Passbolt::ResourceView, Passbolt::NewResource, Passbolt::Folder…
   RECORDS = %i[
-    Aro Comment DeleteBlockers Favorite Folder FolderQuery FolderTreeNode GpgKey Group
+    Aro Comment DeleteBlockers Favorite Folder FolderTreeNode GpgKey Group
     GroupDeleteDryRun GroupUser LoginOptions ManagedGroup MetadataKeysSettings
     MetadataTypesSettings NewResource OwnedItem PassphraseGeneratorSettings
     PasswordExpirySettings PasswordGeneratorSettings PasswordPolicies Permission Resource
-    ResourceChanges ResourceQuery ResourceType ResourceView Role Secret SecretData ServerKey Tag
-    TotpData User UserDeleteDryRun UserProfile UserQuery
+    ResourceChanges ResourceType ResourceView Role Secret SecretData ServerKey Tag
+    TotpData User UserDeleteDryRun UserProfile
   ].freeze
   RECORDS.each { |name| const_set(name, PassboltFfi.const_get(name)) }
 
@@ -170,8 +171,8 @@ module Passbolt
     # The flags and optional arguments below are keywords; the generated methods take them as
     # positional arguments with defaults.
 
-    def list_resource_views(search = nil, with_secrets: false)
-      super(search, with_secrets)
+    def list_resource_views(search = nil, with_secrets: false, favorites_only: false, owned_by_me: false)
+      super(search, with_secrets, favorites_only, owned_by_me)
     end
 
     def list_resources(search = nil, favorites_only: false, owned_by_me: false)
