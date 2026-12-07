@@ -418,7 +418,8 @@ Median and 95th percentile of 50 runs, after one warm-up run, in milliseconds.
 - **What runs**: `crates/passbolt-sdk/examples/engine_bench.rs`, through the public API of the
   SDK (`crypto::decrypt_message`, `crypto::sign_and_encrypt`…), as the client calls it.
 - **Data**: a JSON secret of 84 bytes, the keys of `tests/fixtures/keys` (`ada`: RSA-2048,
-  `erin`: Ed25519 with an X25519 subkey). Their passphrases use the iterated and salted S2K of
+  `erin`: Ed25519 with an X25519 subkey, `frank`: the same with an ML-KEM-768 subkey, `grace`:
+  v6 ML-DSA-65 with an ML-KEM-768 subkey, its passphrase on Argon2). Their passphrases use the iterated and salted S2K of
   GnuPG (16,777,216 bytes hashed with SHA-256): each engine runs it once, in the warm-up run.
 - **Runs**: one warm-up run, then 50 runs per operation, one at a time, on one thread. The
   GopenPGP rows of the v4 key with an ML-KEM subkey come from a second run, once GopenPGP wrote
@@ -426,7 +427,7 @@ Median and 95th percentile of 50 runs, after one warm-up run, in milliseconds.
 - **Machine**: 2026-12-07, a Linux aarch64 virtual machine on Apple silicon (10 cores, 11 GB),
   Rust 1.99.1, Go 1.25.4, release profile (`opt-level = 3`, LTO).
 - **Versions**: GopenPGP 3.5.2, OpenPGP.js 6.1.1 in QuickJS, Sequoia 2.4.2 on Nettle 3.10,
-  rPGP 0.21.0.
+  rPGP 0.21.0 with its `pqc` feature (RustCrypto `ml-kem` 0.2, `ml-dsa` 0.0.4).
 
 :::note
 Times differ by machine and by key: compare engines within one run, not across machines. The
@@ -442,13 +443,15 @@ and starting the QuickJS runtime of OpenPGP.js.
 2. Run the benchmark in release mode, with every engine you want to compare:
 
    ```bash
-   cargo run --release -p passbolt-sdk --example engine_bench --features gopenpgp,sequoia
+   cargo run --release -p passbolt-sdk --example engine_bench --features gopenpgp,sequoia,pqc
    ```
 
-   Without the features, it compares rPGP and OpenPGP.js only. Set `BENCH_ITERATIONS` to change
+   Without the features, it compares rPGP and OpenPGP.js only; `pqc` adds rPGP in the
+   post-quantum mode (`rpgp-pqc`). An engine that cannot use the keys of a user skips them, and
+   says so on stderr. Set `BENCH_ITERATIONS` to change
    the number of runs (default 50).
 
-3. Read the Markdown table it prints:
+3. Read the Markdown tables it prints, times then sizes:
 
    ```text
    50 runs per operation, on linux aarch64
@@ -461,4 +464,4 @@ and starting the QuickJS runtime of OpenPGP.js.
 ## Related
 
 - [OpenPGP engines](openpgp-engines.md): what each engine builds on and guarantees.
-- [Post-quantum cryptography](post-quantum.md): what the post-quantum keys will change.
+- [Post-quantum cryptography](post-quantum.md): what each mode writes, and who reads it.
