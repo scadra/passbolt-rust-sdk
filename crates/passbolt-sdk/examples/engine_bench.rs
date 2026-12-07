@@ -112,7 +112,7 @@ fn print_row(engine: &str, operation: &str, timing: &Timing) {
 }
 
 /// The armored size of the keys of `user`, and of a secret for them, plain and signed; `None`
-/// when `openpgp` cannot read their keys.
+/// when `openpgp` cannot read their keys, an error when it cannot use them.
 fn sizes(openpgp: &OpenPgp, user: &User) -> BenchResult<Option<[usize; 4]>> {
     let private_armored = armored_key(&format!("{}_private.asc", user.name))?;
     let public_armored = armored_key(&format!("{}_public.asc", user.name))?;
@@ -268,7 +268,10 @@ fn main() -> BenchResult<()> {
     println!("|---|---|---:|---:|");
     for openpgp in &engines {
         for user in &USERS {
-            bench_user(openpgp, user, iterations)?;
+            // Sequoia on Nettle reads a v6 ML-DSA key, but cannot check its binding signatures.
+            if let Err(error) = bench_user(openpgp, user, iterations) {
+                eprintln!("{}: skips {}: {error}", openpgp.name(), user.name);
+            }
         }
         bench_sharing(openpgp, iterations)?;
     }
@@ -277,7 +280,7 @@ fn main() -> BenchResult<()> {
     println!("|---|---|---:|---:|---:|---:|");
     for openpgp in &engines {
         for user in &USERS {
-            if let Some([public, private, message, signed]) = sizes(openpgp, user)? {
+            if let Ok(Some([public, private, message, signed])) = sizes(openpgp, user) {
                 println!(
                     "| {} | {} | {public} | {private} | {message} | {signed} |",
                     openpgp.name(),
