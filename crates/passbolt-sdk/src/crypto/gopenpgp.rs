@@ -74,6 +74,7 @@ struct Request<'a> {
     session_key: &'a [u8],
     signers: Vec<Signer<'a>>,
     recipients: Vec<&'a str>,
+    verifiers: Vec<&'a str>,
 }
 
 #[derive(Serialize)]
@@ -93,6 +94,7 @@ struct Response {
     algorithm: u8,
     #[serde(deserialize_with = "base64_bytes::deserialize_secret")]
     session_key: Zeroizing<Vec<u8>>,
+    verify_error: String,
 }
 
 /// The bytes of the response to `input`, copied out of Go.
@@ -250,6 +252,33 @@ impl Engine for Gopenpgp {
             call(&request, CryptoError::Decrypt)
                 .map(|mut decrypted| std::mem::take(&mut *decrypted.data)),
         )
+    }
+
+    fn decrypt_and_verify<'a>(
+        &'a self,
+        armored_message: &'a str,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+        verification_keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, Vec<u8>> {
+        let verified = || {
+            let request = Request {
+                op: "decryptAndVerify",
+                message: armored_message,
+                key: armored(private_key)?,
+                passphrase,
+                verifiers: armored_all(verification_keys)?,
+                ..Request::default()
+            };
+            let mut decrypted = call(&request, CryptoError::Decrypt)?;
+            if !decrypted.verify_error.is_empty() {
+                return Err(CryptoError::Verify(std::mem::take(
+                    &mut decrypted.verify_error,
+                )));
+            }
+            Ok(std::mem::take(&mut *decrypted.data))
+        };
+        ready(verified())
     }
 
     fn encrypt<'a>(

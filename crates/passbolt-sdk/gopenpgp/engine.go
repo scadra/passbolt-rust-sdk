@@ -42,6 +42,7 @@ type request struct {
 	SessionKey []byte   `json:"session_key"`
 	Signers    []signer `json:"signers"`
 	Recipients []string `json:"recipients"`
+	Verifiers  []string `json:"verifiers"`
 }
 
 type signer struct {
@@ -56,6 +57,8 @@ type response struct {
 	Message     string `json:"message,omitempty"`
 	Algorithm   uint8  `json:"algorithm,omitempty"`
 	SessionKey  []byte `json:"session_key,omitempty"`
+	// Why the signatures of a decrypted message were refused.
+	VerifyError string `json:"verify_error,omitempty"`
 }
 
 type unlockedKey struct {
@@ -117,6 +120,13 @@ func run(req *request) (response, error) {
 		}
 		algorithm, err := algorithmOf(sessionKey, req.Message)
 		return response{Data: data, Algorithm: algorithm, SessionKey: sessionKey.Key}, err
+	case "decryptAndVerify":
+		data, err := decryptAndVerify(req.Message, req.Key, req.Passphrase, req.Verifiers)
+		var refused signatureError
+		if errors.As(err, &refused) {
+			return response{VerifyError: refused.Error()}, nil
+		}
+		return response{Data: data}, err
 	case "decryptWithSessionKey":
 		data, err := decryptWithSessionKey(req.Message, req.Algorithm, req.SessionKey)
 		return response{Data: data}, err
@@ -277,6 +287,42 @@ func decrypt(message, armored, passphrase string, keepSessionKey bool) ([]byte, 
 		return nil, nil, err
 	}
 	return content(result), result.SessionKey(), nil
+}
+
+// signatureError tells why the signatures of a decrypted message were refused.
+type signatureError struct{ error }
+
+// decryptAndVerify decrypts `message`, refused with a signatureError unless a valid signature of
+// one of the keys `armoredVerifiers` covers it.
+func decryptAndVerify(message, armored, passphrase string, armoredVerifiers []string) ([]byte, error) {
+	key, err := unlock(armored, passphrase)
+	if err != nil {
+		return nil, err
+	}
+	verifiers := make([]*crypto.Key, 0, len(armoredVerifiers))
+	for _, armoredVerifier := range armoredVerifiers {
+		verifier, err := publicKey(armoredVerifier)
+		if err != nil {
+			return nil, err
+		}
+		verifiers = append(verifiers, verifier)
+	}
+	ring, err := keyRing(verifiers...)
+	if err != nil {
+		return nil, err
+	}
+	handle, err := decryption().DecryptionKey(key).VerificationKeys(ring).New()
+	if err != nil {
+		return nil, err
+	}
+	result, err := handle.Decrypt([]byte(message), crypto.Armor)
+	if err != nil {
+		return nil, err
+	}
+	if err := result.SignatureError(); err != nil {
+		return nil, signatureError{err}
+	}
+	return content(result), nil
 }
 
 // The OpenPGP id of the symmetric algorithm of `sessionKey`, that of the SEIPD v2 container of
