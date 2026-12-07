@@ -3,7 +3,7 @@
 target/
 sdk/*/src/
 sdk/*/dist/
-sdk/*/venv/
+sdk/*/venv
 sdk/*/api.json
 sdk/*/build.log
 sdk/*/build-time.txt

@@ -122,7 +122,10 @@ class LLMClient:
         """
         self.base_url = base_url.rstrip("/")
         self.api = api
-        self.http = httpx.Client(timeout=timeout)
+        # A hosted endpoint (OpenRouter) needs a key; it is read from the environment, never logged.
+        key = os.environ.get("SAB_LLM_API_KEY")
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        self.http = httpx.Client(timeout=timeout, headers=headers)
 
     def post(self, url: str, body: dict) -> httpx.Response:
         """POST to the LLM server, replaying the same request after a server 5xx.
@@ -154,7 +157,7 @@ class LLMClient:
         @param seed Sampling seed.
         @param max_tokens Completion budget.
         @param num_ctx Context window requested from the server.
-        @returns {"content", "prompt_tokens", "completion_tokens", "finish_reason"}.
+        @returns {"content", "prompt_tokens", "completion_tokens", "finish_reason", "provider"}.
         @throws httpx.HTTPError On transport or HTTP failure.
         """
         if self.api == "ollama":
@@ -171,6 +174,7 @@ class LLMClient:
                 "prompt_tokens": data.get("prompt_eval_count"),
                 "completion_tokens": data.get("eval_count"),
                 "finish_reason": data.get("done_reason"),
+                "provider": "ollama",
             }
         body = {
             "model": model, "messages": messages, "temperature": temperature,
@@ -186,6 +190,9 @@ class LLMClient:
             "prompt_tokens": usage.get("prompt_tokens"),
             "completion_tokens": usage.get("completion_tokens"),
             "finish_reason": choice.get("finish_reason"),
+            # OpenRouter names the provider that served the request: the same model may run on
+            # different hardware and quantizations from one request to the next.
+            "provider": data.get("provider"),
         }
 
 
@@ -506,7 +513,7 @@ def run_one(args: argparse.Namespace, client: LLMClient, task: dict, rep: int, c
         code, extraction = extract_code(reply["content"])
         attempt: dict[str, Any] = {
             "n": number, "seed": attempt_seed, "extraction": extraction, "code": code, "reply": reply["content"],
-            "finish_reason": reply["finish_reason"], "prompt_tokens": reply["prompt_tokens"],
+            "finish_reason": reply["finish_reason"], "provider": reply.get("provider"), "prompt_tokens": reply["prompt_tokens"],
             "completion_tokens": reply["completion_tokens"], "llm_s": llm_s, "timeout_s": args.exec_timeout,
             "exit_code": None, "timed_out": False, "stdout": "", "stderr": "", "exec_s": None,
             "check": {"pass": False, "reason": "no code extracted"},
