@@ -128,7 +128,15 @@ impl OpenPgp {
 
     #[must_use]
     pub fn rpgp() -> Self {
-        Self::new(Rpgp)
+        Self::new(Rpgp::default())
+    }
+
+    /// The rpgp engine in the post-quantum mode: a message is written for the ML-KEM subkey of
+    /// each recipient that has one, which the browser extension (OpenPGP.js 6) cannot read.
+    #[cfg(feature = "pqc")]
+    #[must_use]
+    pub fn rpgp_post_quantum() -> Self {
+        Self::new(Rpgp::post_quantum())
     }
 
     /// The OpenPGP.js engine, the library of the browser extension, in a JavaScript runtime

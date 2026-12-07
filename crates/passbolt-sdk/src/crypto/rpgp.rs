@@ -31,8 +31,25 @@ use sha2::{Digest, Sha256};
 use super::{key_of, ready, CryptoFuture, Engine, KeyHandle, SessionKey};
 use crate::error::CryptoError;
 
-/// The rpgp engine, the default one.
-pub struct Rpgp;
+/// The rpgp engine.
+///
+/// A recipient key with several valid encryption subkeys gets the message for its newest
+/// classical one, as Passbolt writes messages today, the browser extension included. In the
+/// post-quantum mode, for its newest ML-KEM one ([RFC 9980](https://www.rfc-editor.org/rfc/rfc9980)).
+/// Either mode encrypts for the other kind of subkey when a key has no other.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Rpgp {
+    post_quantum: bool,
+}
+
+impl Rpgp {
+    /// The engine in the post-quantum mode: messages for ML-KEM subkeys first.
+    #[cfg(feature = "pqc")]
+    #[must_use]
+    pub const fn post_quantum() -> Self {
+        Self { post_quantum: true }
+    }
+}
 
 /// The passphrase given with a key [`PrivateKey::unlock`] gave: rpgp ignores it.
 const UNLOCKED: &str = "";
@@ -88,7 +105,11 @@ impl PrivateKey {
 
 impl Engine for Rpgp {
     fn name(&self) -> &'static str {
-        "rpgp"
+        if self.post_quantum {
+            "rpgp-pqc"
+        } else {
+            "rpgp"
+        }
     }
 
     fn parse_private_key(&self, armored: &str) -> Result<(KeyHandle, String), CryptoError> {
@@ -146,7 +167,10 @@ impl Engine for Rpgp {
         plaintext: &'a [u8],
         recipients: &'a [&'a KeyHandle],
     ) -> CryptoFuture<'a, String> {
-        ready(public_keys(recipients).and_then(|keys| encrypt_message(plaintext, &keys)))
+        ready(
+            public_keys(recipients)
+                .and_then(|keys| encrypt_message(plaintext, &keys, self.post_quantum)),
+        )
     }
 
     fn sign_and_encrypt<'a>(
@@ -171,7 +195,12 @@ impl Engine for Rpgp {
                     passphrase: UNLOCKED,
                 })
                 .collect();
-            sign_and_encrypt(plaintext, &signers, &public_keys(recipients)?)
+            sign_and_encrypt(
+                plaintext,
+                &signers,
+                &public_keys(recipients)?,
+                self.post_quantum,
+            )
         };
         ready(signed())
     }
@@ -367,8 +396,15 @@ fn content(mut message: Message<'_>) -> Result<Vec<u8>, CryptoError> {
 fn encrypt_message(
     plaintext: &[u8],
     recipients: &[&SignedPublicKey],
+    post_quantum: bool,
 ) -> Result<String, CryptoError> {
-    encrypt(plaintext.to_vec(), DataMode::Binary, &[], recipients)
+    encrypt(
+        plaintext.to_vec(),
+        DataMode::Binary,
+        &[],
+        recipients,
+        post_quantum,
+    )
 }
 
 /// A private key and its passphrase.
@@ -381,10 +417,17 @@ fn sign_and_encrypt(
     plaintext: &str,
     signers: &[SigningKey<'_>],
     recipients: &[&SignedPublicKey],
+    post_quantum: bool,
 ) -> Result<String, CryptoError> {
     // UTF-8 literals are written with CR LF line endings.
     let text = plaintext.replace("\r\n", "\n").replace('\n', "\r\n");
-    encrypt(text.into_bytes(), DataMode::Utf8, signers, recipients)
+    encrypt(
+        text.into_bytes(),
+        DataMode::Utf8,
+        signers,
+        recipients,
+        post_quantum,
+    )
 }
 
 /// One session key packet per recipient key, primary key or subkey, whichever the SEIPD
@@ -406,11 +449,12 @@ fn encrypt(
     mode: DataMode,
     signers: &[SigningKey<'_>],
     recipients: &[&SignedPublicKey],
+    post_quantum: bool,
 ) -> Result<String, CryptoError> {
     let now = chrono::Utc::now();
     let keys = recipients
         .iter()
-        .map(|recipient| encryption_key(recipient, &now))
+        .map(|recipient| encryption_key(recipient, &now, post_quantum))
         .collect::<Result<Vec<_>, _>>()?;
     let mut rng = rand::thread_rng();
     let builder = MessageBuilder::from_bytes("", data);
@@ -505,10 +549,12 @@ enum EncryptionKey<'a> {
 
 /// What a message for `key` is encrypted with at `now`, as `OpenPGP.js` chooses it: the newest
 /// valid subkey flagged for encryption, else the primary key when it may encrypt. A revoked or
-/// expired key is refused, like the browser extension refuses it.
+/// expired key is refused, like the browser extension refuses it. Among valid subkeys, an
+/// ML-KEM one comes first when `post_quantum`, a classical one otherwise.
 fn encryption_key<'a>(
     key: &'a SignedPublicKey,
     now: &chrono::DateTime<chrono::Utc>,
+    post_quantum: bool,
 ) -> Result<EncryptionKey<'a>, CryptoError> {
     use pgp::packet::{Signature, SignatureType, SubpacketData};
 
@@ -568,7 +614,12 @@ fn encryption_key<'a>(
             });
             subkey.key.algorithm().can_encrypt() && !revoked && valid_binding
         })
-        .max_by_key(|subkey| subkey.key.created_at().as_secs());
+        .max_by_key(|subkey| {
+            (
+                subkey.key.algorithm().is_pqc() == post_quantum,
+                subkey.key.created_at().as_secs(),
+            )
+        });
     if let Some(subkey) = valid_subkey {
         return Ok(EncryptionKey::Subkey(&subkey.key));
     }
@@ -629,7 +680,7 @@ mod tests {
 
     fn refusal(public: &str, now: &chrono::DateTime<chrono::Utc>) -> String {
         let key = parse_public_key(public).unwrap();
-        match encryption_key(&key, now) {
+        match encryption_key(&key, now, false) {
             Ok(_) => panic!("the key is accepted"),
             Err(error) => error.to_string(),
         }
@@ -650,8 +701,8 @@ mod tests {
     fn test_a_key_is_refused_from_its_expiry_on() {
         let key = parse_public_key(EXPIRED_PUBLIC).unwrap();
 
-        assert!(encryption_key(&key, &at("2018-05-02T04:59:34Z")).is_ok());
-        assert!(encryption_key(&key, &at("2018-05-02T04:59:35Z")).is_err());
+        assert!(encryption_key(&key, &at("2018-05-02T04:59:34Z"), false).is_ok());
+        assert!(encryption_key(&key, &at("2018-05-02T04:59:35Z"), false).is_err());
     }
 
     #[test]
@@ -659,7 +710,7 @@ mod tests {
         let revoked = parse_public_key(REVOKED_PUBLIC).unwrap();
         let (_, server_public) = keypair(SERVER_PRIVATE, SERVER_PUBLIC);
 
-        let error = encrypt_message(b"secret", &[&server_public, &revoked]).unwrap_err();
+        let error = encrypt_message(b"secret", &[&server_public, &revoked], false).unwrap_err();
 
         assert!(error.to_string().contains("is revoked"), "{error}");
     }
@@ -670,7 +721,9 @@ mod tests {
     fn test_the_encryption_key_is_the_flagged_one(#[case] public: &str, #[case] subkey: bool) {
         let key = parse_public_key(public).unwrap();
 
-        let chosen = encryption_key(&key, &chrono::Utc::now()).ok().unwrap();
+        let chosen = encryption_key(&key, &chrono::Utc::now(), false)
+            .ok()
+            .unwrap();
 
         assert_eq!(matches!(chosen, EncryptionKey::Subkey(_)), subkey);
     }
@@ -686,7 +739,7 @@ mod tests {
     fn test_encrypt_decrypt_roundtrip() {
         let (secret, public) = keypair(SERVER_PRIVATE, SERVER_PUBLIC);
 
-        let armored = encrypt_message(b"secret", &[&public]).unwrap();
+        let armored = encrypt_message(b"secret", &[&public], false).unwrap();
 
         assert_eq!(decrypt_message(&armored, &secret, "").unwrap(), b"secret");
     }
@@ -696,7 +749,7 @@ mod tests {
         let (server_secret, server_public) = keypair(SERVER_PRIVATE, SERVER_PUBLIC);
         let (metadata_secret, metadata_public) = keypair(METADATA_PRIVATE, METADATA_PUBLIC);
 
-        let armored = encrypt_message(b"both", &[&server_public, &metadata_public]).unwrap();
+        let armored = encrypt_message(b"both", &[&server_public, &metadata_public], false).unwrap();
 
         assert_eq!(
             decrypt_message(&armored, &server_secret, "").unwrap(),
@@ -732,7 +785,7 @@ mod tests {
         let (_, server_public) = keypair(SERVER_PRIVATE, SERVER_PUBLIC);
         let (metadata_secret, _) = keypair(METADATA_PRIVATE, METADATA_PUBLIC);
 
-        let armored = encrypt_message(b"secret", &[&server_public]).unwrap();
+        let armored = encrypt_message(b"secret", &[&server_public], false).unwrap();
 
         assert!(decrypt_message(&armored, &metadata_secret, "").is_err());
     }
@@ -799,7 +852,7 @@ mod tests {
             },
         ];
 
-        let armored = sign_and_encrypt("signed é", &signers, &[&metadata_public]).unwrap();
+        let armored = sign_and_encrypt("signed é", &signers, &[&metadata_public], false).unwrap();
 
         assert_eq!(
             verified_text(
@@ -814,7 +867,7 @@ mod tests {
     #[test]
     fn test_a_kept_session_key_decrypts_the_message_again() {
         let (secret, public) = keypair(SERVER_PRIVATE, SERVER_PUBLIC);
-        let armored = encrypt_message(b"metadata", &[&public]).unwrap();
+        let armored = encrypt_message(b"metadata", &[&public], false).unwrap();
 
         let (plaintext, session_key) =
             decrypt_message_keeping_session_key(&armored, &secret, "").unwrap();
@@ -831,8 +884,8 @@ mod tests {
     #[test]
     fn test_a_session_key_of_another_message_fails() {
         let (secret, public) = keypair(SERVER_PRIVATE, SERVER_PUBLIC);
-        let first = encrypt_message(b"first", &[&public]).unwrap();
-        let second = encrypt_message(b"second", &[&public]).unwrap();
+        let first = encrypt_message(b"first", &[&public], false).unwrap();
+        let second = encrypt_message(b"second", &[&public], false).unwrap();
         let (_, session_key) = decrypt_message_keeping_session_key(&first, &secret, "").unwrap();
 
         assert!(decrypt_with_session_key(&second, &session_key).is_err());
@@ -906,7 +959,7 @@ mod tests {
             .map(|public| parse_public_key(public).unwrap())
             .collect();
 
-        let armored = encrypt_message(b"secret", &keys.iter().collect::<Vec<_>>()).unwrap();
+        let armored = encrypt_message(b"secret", &keys.iter().collect::<Vec<_>>(), false).unwrap();
 
         assert_eq!(cipher_suite_of(&armored), cipher_suite);
     }
@@ -915,7 +968,7 @@ mod tests {
     fn test_a_seipd_v2_message_is_decrypted_with_its_session_key() {
         let erin = parse_private_key(ERIN_PRIVATE).unwrap();
         let recipient = parse_public_key(ERIN_SEIPD_V2_PUBLIC).unwrap();
-        let armored = encrypt_message(b"secret", &[&recipient]).unwrap();
+        let armored = encrypt_message(b"secret", &[&recipient], false).unwrap();
 
         let (plaintext, session_key) =
             decrypt_message_keeping_session_key(&armored, &erin, "erin-passphrase").unwrap();
@@ -968,7 +1021,7 @@ mod tests {
     fn test_the_unlocked_key_decrypts() {
         let key = erin();
         let recipient = parse_public_key(ERIN_PUBLIC).unwrap();
-        let armored = encrypt_message(b"secret", &[&recipient]).unwrap();
+        let armored = encrypt_message(b"secret", &[&recipient], false).unwrap();
 
         let unlocked = key.unlock("erin-passphrase").unwrap();
 

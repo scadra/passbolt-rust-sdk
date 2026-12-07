@@ -227,11 +227,11 @@ impl Engine for OpenPgpJs {
     }
 
     fn parse_private_key(&self, armored: &str) -> Result<(KeyHandle, String), CryptoError> {
-        Ok(self.hold(armored, Rpgp.parse_private_key(armored)?))
+        Ok(self.hold(armored, Rpgp::default().parse_private_key(armored)?))
     }
 
     fn parse_public_key(&self, armored: &str) -> Result<(KeyHandle, String), CryptoError> {
-        Ok(self.hold(armored, Rpgp.parse_public_key(armored)?))
+        Ok(self.hold(armored, Rpgp::default().parse_public_key(armored)?))
     }
 
     fn decrypt<'a>(
