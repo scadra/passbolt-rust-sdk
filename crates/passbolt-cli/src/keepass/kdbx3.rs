@@ -171,7 +171,7 @@ fn master_key(
 
     let mut hasher = Sha256::new();
     hasher.update(seeds.master_seed);
-    hasher.update(transformed_key.as_ref());
+    hasher.update(transformed_key.as_slice());
     Zeroizing::new(hasher.finalize().into())
 }
 
