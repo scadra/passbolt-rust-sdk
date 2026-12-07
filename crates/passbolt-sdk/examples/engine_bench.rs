@@ -127,6 +127,11 @@ fn bench_user(openpgp: &OpenPgp, user: &User, iterations: usize) -> BenchResult<
         passphrase: user.passphrase,
     };
     let message = block_on(crypto::encrypt_message(SECRET.as_bytes(), &[&public]))?;
+    let signed = block_on(crypto::sign_and_encrypt(
+        SECRET,
+        std::slice::from_ref(&signer),
+        &[&public],
+    ))?;
     let (_, session_key) = block_on(crypto::decrypt_message_keeping_session_key(
         &message,
         &private,
@@ -166,6 +171,21 @@ fn bench_user(openpgp: &OpenPgp, user: &User, iterations: usize) -> BenchResult<
         Ok(())
     })?;
     print_row(engine, &format!("{algorithms}: decrypt"), &timing);
+
+    let timing = measure(iterations, || {
+        block_on(crypto::decrypt_and_verify(
+            &signed,
+            &private,
+            user.passphrase,
+            &[&public],
+        ))?;
+        Ok(())
+    })?;
+    print_row(
+        engine,
+        &format!("{algorithms}: decrypt and verify"),
+        &timing,
+    );
 
     let timing = measure(iterations, || {
         block_on(openpgp.decrypt_with_session_key(&message, &session_key))?;
