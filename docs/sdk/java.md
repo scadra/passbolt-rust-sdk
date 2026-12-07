@@ -40,6 +40,7 @@ the native session, `logout` ends it on the server.
 import com.passbolt.sdk.PassboltClient;
 import com.passbolt.sdk.PassboltException;
 import com.passbolt.sdk.ResourceView;
+import com.passbolt.sdk.ResourceViewQuery;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -53,7 +54,7 @@ public class ListResources {
         try (PassboltClient client =
                 PassboltClient.login("https://passbolt.example.com", privateKey, passphrase)) {
             try {
-                for (ResourceView view : client.listResourceViews("github", false)) {
+                for (ResourceView view : new ResourceViewQuery().search("github").list(client)) {
                     System.out.println(view.id() + " " + view.name());
                 }
             } finally {
@@ -147,7 +148,17 @@ field in order.
 
 Java has no default arguments: a method takes all its arguments, `null` for an optional value,
 `false` for an unset flag and `List.of()` for no ID (`listFolders(null)`,
-`listResources(null, false, false)`, `shareResource(id, 7, List.of(userId), List.of())`).
+`shareResource(id, 7, List.of(userId), List.of())`).
+
+The lists with several filters have a query that names them, and ends with `list(client)`:
+
+| Query | Filters | Instead of |
+|---|---|---|
+| `ResourceQuery` | `search(String)`, `favoritesOnly()`, `ownedByMe()` | `listResources(search, favoritesOnly, ownedByMe)` |
+| `ResourceViewQuery` | `search(String)`, `withSecrets()` | `listResourceViews(search, withSecrets)` |
+| `UserQuery` | `search(String)`, `groupId(String)`, `adminOnly()` | `listUsers(search, groupId, adminOnly)` |
+
+`new ResourceQuery().ownedByMe().list(client)` is `client.listResources(null, false, true)`.
 
 ### Create, update and share a resource
 
