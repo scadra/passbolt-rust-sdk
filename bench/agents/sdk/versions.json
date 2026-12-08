@@ -81,6 +81,21 @@
    "python.md: the error script prints a sentence on a wrong passphrase; the resources of list_resources have an empty permissions list"
   ]
  },
+ "after-5": {
+  "commit": "552bd55",
+  "subject": "Merge branch 'feat/python-flag-strings' (2026-12-02), master with the mistakes to avoid",
+  "justification": "after-4 (142b568) plus guidance before the first call instead of errors after it, as the agent skills of Supabase do: python.md opens with 'Mistakes to avoid', each trap of the after-3 and after-4 runs as a wrong then a right example (ids for sharing, the secret of a view, the filters of a list, the client inside its block, tls_skip_verify as a bool). The API is unchanged, but tls_skip_verify also reads the text of an environment variable. Everything else as in after-4.",
+  "import": "passbolt",
+  "docs": [
+   "docs/sdk/python.md",
+   "crates/passbolt-ffi/src/lib.rs (//! Quick start (Python))"
+  ],
+  "openpgp_engine": "openpgpjs, as after to after-4 (built without --features gopenpgp)",
+  "api_changes_from_after_4": [
+   "login(): tls_skip_verify takes 0, 1 and \"1\", \"true\", \"yes\", \"on\", \"0\", \"false\", \"no\", \"off\", \"\" (case ignored)",
+   "python.md: a 'Mistakes to avoid' section after the installation, five wrong/right pairs; the tls_skip_verify row says what it reads"
+  ]
+ },
  "build": {
   "recipe": "sdk/scripts/build.sh <v>: from crates/passbolt-ffi, `uvx maturin build --release --locked` (maturin>=1.8,<2, bindings = uniffi from pyproject.toml), CARGO_PROFILE_RELEASE_STRIP=false (as .github/workflows/sdk.yml: maturin reads the UniFFI metadata), CARGO_BUILD_JOBS=8, CARGO_TARGET_DIR=sdk/<v>/target; then `uv venv` + `uv pip install` of the wheel. Not in a manylinux container (local build), so wheel tags are manylinux_2_34/2_35 of this host.",
   "python": "3.13.18 (uv-managed interpreter chosen by `uv venv --python python3`)",

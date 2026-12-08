@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Build the Python wheel of passbolt-ffi for one version (before|after|after-2|after-3|after-4) and install it in sdk/<v>/venv.
+# Build the Python wheel of passbolt-ffi for one version (before|after|after-2|after-3|after-4|after-5) and install it in sdk/<v>/venv.
 # Recipe of .github/workflows/sdk.yml (python job): maturin build --release --locked, release
 # profile NOT stripped (maturin reads the UniFFI metadata of the library), from crates/passbolt-ffi.
-# Difference with the CI: no `--features gopenpgp` for "after", "after-2", "after-3" and "after-4" (no Go on this machine), see README.
+# Difference with the CI: no `--features gopenpgp` for "after", "after-2", "after-3", "after-4" and "after-5" (no Go on this machine), see README.
 # The sources are a git worktree of this repository at the commit of sdk/versions.json, created in
 # sdk/<v>/src on the first build (remove it with `git worktree remove --force sdk/<v>/src`).
 set -euo pipefail

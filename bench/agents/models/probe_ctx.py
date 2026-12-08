@@ -6,7 +6,7 @@ Measures for one model and one SDK version:
   B. same prefix, other task (what happens between two tasks): how much of the prefix is reused
   C. B again via /v1 with seed 7, temperature 0.6 (harness default), twice: identical output?
   plus resident size (/api/ps) and the container cgroup memory peak.
-Usage: python3 -I probe_ctx.py <model> <before|after|after-2|after-3|after-4> [--out file]
+Usage: python3 -I probe_ctx.py <model> <before|after|after-2|after-3|after-4|after-5> [--out file]
 """
 import argparse
 import json
@@ -67,7 +67,7 @@ def native(model, msgs, seed):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("model")
-    ap.add_argument("sdk", choices=["before", "after", "after-2", "after-3", "after-4"])
+    ap.add_argument("sdk", choices=["before", "after", "after-2", "after-3", "after-4", "after-5"])
     ap.add_argument("--out")
     a = ap.parse_args()
     ctx = (ROOT / "sdk" / a.sdk / "context.md").read_text()
