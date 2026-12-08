@@ -77,11 +77,61 @@ tasks = [
       {"PASSBOLT_RESOURCE_ID": "3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"},
       "- PASSBOLT_RESOURCE_ID: the ID (UUID) of a resource\n"),
 ]
+# The hard set (`gen_tasks.py ... hard > hard.yaml`): several steps each, and the traps the core
+# set leaves out: re-encryption on update, permissions missing from lists, a revoke, an error in
+# the middle of a loop. Kept apart so the core results stay comparable.
+hard = [
+    t("rotate_shared", ["login", "tls", "search", "update_resource:secret", "reencrypt_shared", "logout"],
+      "The resource named exactly \"AWS root\" is shared with other users. Replace its password "
+      "with the value of PASSBOLT_NEW_PASSWORD, and keep everything else as it is: name, "
+      "username, URI, description, folder and permissions. Every user who could decrypt the old "
+      "password must be able to decrypt the new one.",
+      {"PASSBOLT_NEW_PASSWORD": "aws-Rotated-Babbage-2026"},
+      "- PASSBOLT_NEW_PASSWORD: the new password\n"),
+    t("group_audit", ["login", "tls", "list_resources", "find_group", "get_resource_permissions", "permission_type", "logout"],
+      "Print one line for every resource on which the group whose name is in PASSBOLT_GROUP has "
+      "a permission of its own: the resource name, a tab character, then read, update or owner "
+      "for the group's permission. Sorted by resource name (Python's default string order).",
+      {"PASSBOLT_GROUP": GROUP},
+      "- PASSBOLT_GROUP: the name of a Passbolt group\n"),
+    t("move_and_revoke", ["login", "tls", "search", "move_resource", "find_user", "share_resource:revoke", "logout"],
+      "Move the resource named exactly \"Twitter\" out of its folder, to the root (no folder). "
+      "Then remove every access to it of the user whose username (email) is in "
+      "PASSBOLT_SHARE_USER. The other permissions on it must not change.",
+      {"PASSBOLT_SHARE_USER": "{users.betty.username}"},
+      "- PASSBOLT_SHARE_USER: the username (email address) of another Passbolt user\n"),
+    t("upsert_password", ["login", "tls", "search", "update_resource:secret", "create_resource", "reencrypt_shared", "logout"],
+      "Make sure that exactly one resource named \"Bench Upsert\" exists, with the username "
+      "\"svc-upsert\" and the password in PASSBOLT_NEW_PASSWORD: if a resource with that name "
+      "exists, update it in place (keep it, its ID and its permissions); otherwise create it. "
+      "Then print its ID, alone on one line.",
+      {"PASSBOLT_NEW_PASSWORD": "upsert-Lovelace-77"},
+      "- PASSBOLT_NEW_PASSWORD: the password to set\n",
+      setup="after reset, ada creates Bench Upsert (old password) and shares it with betty, read (check.setup)"),
+    t("read_many", ["login", "tls", "get_resource", "decrypt_secret", "errors:not_found", "logout"],
+      "PASSBOLT_RESOURCE_IDS holds resource IDs separated by commas. For each ID, in that order, "
+      "print one line: the ID, a tab character, then the decrypted password of that resource, or "
+      "MISSING when no resource has that ID. Go on after a missing ID, and exit with status 0.",
+      {"PASSBOLT_RESOURCE_IDS": "{resources.GitHub.id},3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d,"
+                                "{resources.Prod database.id}"},
+      "- PASSBOLT_RESOURCE_IDS: resource IDs (UUIDs), separated by commas\n"),
+    t("nested_folder", ["login", "tls", "find_folder", "create_folder:parent", "create_resource:folder", "json_input", "logout"],
+      "Inside the existing folder named exactly \"Infrastructure\", create a folder named "
+      "\"Bench Nested\". In that new folder, create one password resource for every entry of "
+      "PASSBOLT_ITEMS, a JSON array of objects with the keys name, username and password. Then "
+      "print the ID of the new folder, alone on one line.",
+      {"PASSBOLT_ITEMS": '[{"name": "Bench Nested Redis", "username": "redis", "password": "rd-Hopper-1952"}, '
+                         '{"name": "Bench Nested Kafka", "username": "kafka", "password": "kf-Lamarr-1942"}, '
+                         '{"name": "Bench Nested Vault", "username": "vault", "password": "vt-Turing-1936"}]'},
+      "- PASSBOLT_ITEMS: a JSON array of objects with the keys name, username and password\n"),
+]
+if sys.argv[4:] == ["hard"]:
+    tasks = hard
 class D(yaml.SafeDumper): pass
 def str_rep(d, s):
     return d.represent_scalar("tag:yaml.org,2002:str", s, style="|" if "\n" in s else None)
 D.add_representer(str, str_rep)
-hdr = ("# sdk-agent-bench tasks (agent 3). `statement` is exactly what the LLM sees after context.md.\n"
+hdr = ("# sdk-agent-bench tasks (agent 3)" + (", hard set" if sys.argv[4:] == ["hard"] else "") + ". `statement` is exactly what the LLM sees after context.md.\n"
        "# `env`: variables given to the script; \"{a.b}\" is a path in infra/env.json (resolved by\n"
        "# check.task_env, key paths made absolute, booleans as \"1\"/\"0\"). `api`: what the task exercises.\n"
        "# Generated by gen_tasks.py: edit there.\n")

@@ -163,5 +163,20 @@
   "before": "sdk/scripts/smoke_before.py: import passbolt_ffi OK; login_with_options(..., tls_skip_verify=True) OK (~0.6-1.9 s); list_resources(None, False, False) OK; list_resource_views JSON OK; create_resource(JSON) -> password-and-description (v4), get_resource_view, delete OK",
   "after": "sdk/scripts/smoke_after.py: import passbolt OK; with Client.login(..., tls_skip_verify=True) OK (~1.1 s); list_resources() OK; list_resource_views() typed OK; create v4 resource OK (see v4_server_check)",
   "flake": "One login out of ~8 returned 'Login initiation failed (500): An Internal Error Has Occurred.' from the server (before version); 3 immediate retries succeeded. Possibly a server-side transient (another agent was using the server); the harness may see it."
+ },
+ "after-6": {
+  "commit": "3e6a95d",
+  "subject": "docs: an agent skill for the SDK (2026-12-04), after-5 with skills/passbolt-sdk/SKILL.md",
+  "justification": "after-5 (552bd55) plus an agent skill in the form of Supabase's: a description naming what should load it, four principles (look names up instead of guessing them, read the error, verify the work, keep secrets out of logs) and how Passbolt data works in every language. The context puts the skill first, as Part 0, always loaded (Vercel: AGENTS.md beats a skill the agent must decide to load). Code and python.md unchanged.",
+  "import": "passbolt",
+  "docs": [
+   "skills/passbolt-sdk/SKILL.md",
+   "docs/sdk/python.md",
+   "crates/passbolt-ffi/src/lib.rs (//! Quick start (Python))"
+  ],
+  "openpgp_engine": "openpgpjs, as after to after-5 (built without --features gopenpgp)",
+  "api_changes_from_after_5": [
+   "none: skills/passbolt-sdk/SKILL.md added, Part 0 of the context"
+  ]
  }
 }

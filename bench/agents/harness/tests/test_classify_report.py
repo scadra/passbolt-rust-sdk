@@ -145,3 +145,13 @@ def test_report_shows_the_sixth_version(tmp_path):
     assert report.main([str(results), "--out-dir", str(out)]) == 0
     md = (out / "report.md").read_text()
     assert "| task | model | after-4 | after-5 |" in md
+
+
+def test_report_shows_the_seventh_version(tmp_path):
+    rows = [run_row("m", v, "t1", r, v == "after-6", False, ["none"]) for v in ("after-5", "after-6") for r in range(2)]
+    results = tmp_path / "r.jsonl"
+    results.write_text("\n".join(json.dumps(r) for r in rows))
+    out = tmp_path / "rep"
+    assert report.main([str(results), "--out-dir", str(out)]) == 0
+    md = (out / "report.md").read_text()
+    assert "| task | model | after-5 | after-6 |" in md

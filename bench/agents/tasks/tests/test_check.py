@@ -265,7 +265,7 @@ class Errors(unittest.TestCase):
 
 class Plumbing(unittest.TestCase):
     def test_every_task_has_a_grader(self):
-        ids = [t["id"] for t in check.load_tasks()]
+        ids = [t["id"] for t in check.load_tasks() + check.load_tasks(check.HARD_TASKS_PATH)]
         self.assertEqual(sorted(ids), sorted(check.GRADERS))
         self.assertGreaterEqual(len(ids), 8)
 
@@ -274,7 +274,7 @@ class Plumbing(unittest.TestCase):
                      "create_resource", "create_folder", "get_resource", "decrypt_resource",
                      "login_with", "logout(", "PassboltClient", "passbolt_ffi", "import passbolt",
                      "AuthError", "NotFoundError", "ApiError", "favorites_only", "owned_by_me"]
-        for task in check.load_tasks():
+        for task in check.load_tasks() + check.load_tasks(check.HARD_TASKS_PATH):
             for word in forbidden:
                 self.assertNotIn(word, task["statement"], task["id"])
 
@@ -288,7 +288,7 @@ class Plumbing(unittest.TestCase):
                          "not-the-right-passphrase")
 
     def test_every_statement_lists_its_variables(self):
-        for task in check.load_tasks():
+        for task in check.load_tasks() + check.load_tasks(check.HARD_TASKS_PATH):
             for name in task["env"]:
                 self.assertIn(name, task["statement"], task["id"])
 

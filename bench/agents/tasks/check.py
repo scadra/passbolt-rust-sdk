@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 from typing import Callable, Optional
@@ -30,6 +31,7 @@ DEFAULT_ENV_PATH = os.path.join(ROOT, "infra", "env.json")
 AFTER_PYTHON = os.path.join(ROOT, "sdk", "after", "venv", "bin", "python")
 PROBE = os.path.join(HERE, "probe.py")
 TASKS_PATH = os.path.join(HERE, "tasks.yaml")
+HARD_TASKS_PATH = os.path.join(HERE, "hard.yaml")
 
 READ, UPDATE, OWNER = 1, 7, 15
 
@@ -38,13 +40,14 @@ READ, UPDATE, OWNER = 1, 7, 15
 
 
 def load_tasks(path: str = TASKS_PATH) -> list[dict]:
-    """The tasks of tasks.yaml, in order."""
+    """The tasks of tasks.yaml (or of another task file, such as hard.yaml), in order."""
     with open(path) as handle:
         return yaml.safe_load(handle)["tasks"]
 
 
 def _task(task_id: str) -> dict:
-    for task in load_tasks():
+    hard = load_tasks(HARD_TASKS_PATH) if os.path.exists(HARD_TASKS_PATH) else []
+    for task in load_tasks() + hard:
         if task["id"] == task_id:
             return task
     raise KeyError(f"unknown task {task_id!r}")
@@ -85,7 +88,7 @@ def task_env(task_id: str, env: dict | str | None = None) -> dict[str, str]:
     """The environment variables the script of ``task_id`` receives, resolved from env.json.
 
     In tasks.yaml, ``{a.b.c}`` is a path in env.json; a key path becomes absolute; a boolean
-    becomes "1" or "0".
+    becomes "1" or "0". Inside a longer value, each ``{a.b.c}`` is replaced by its text.
     """
     env_dict, env_path = _load_env(env)
     if isinstance(env, str) or env is None:
@@ -95,7 +98,7 @@ def task_env(task_id: str, env: dict | str | None = None) -> dict[str, str]:
     resolved: dict[str, str] = {}
     for name, template in _task(task_id).get("env", {}).items():
         template = str(template)
-        if template.startswith("{") and template.endswith("}"):
+        if re.fullmatch(r"\{[^{}]+\}", template):
             dotted = template[1:-1]
             value = _lookup(env_dict, dotted)
             if isinstance(value, bool):
@@ -103,8 +106,10 @@ def task_env(task_id: str, env: dict | str | None = None) -> dict[str, str]:
             elif dotted.endswith("private_key_path"):
                 value = _key_path(str(value), base)
             resolved[name] = str(value)
-        else:
+        elif template.lstrip().startswith(("[", "{\"")):
             resolved[name] = template
+        else:
+            resolved[name] = re.sub(r"\{([^{}]+)\}", lambda m: str(_lookup(env_dict, m.group(1))), template)
     return resolved
 
 
@@ -405,6 +410,150 @@ def check_not_found(state: State, stdout: str, exit_code: int) -> dict:
     return _expect_marker(stdout, exit_code, "NOT_FOUND", 3)
 
 
+# ── Hard set ───────────────────────────────────────────────────────────────
+
+ROTATED = {"name": "AWS root", "password": "aws-Rotated-Babbage-2026"}
+
+
+def _permission_set(entity: dict) -> set[tuple]:
+    return {(p["aro_foreign_key"], p["type"]) for p in entity["permissions"]}
+
+
+def check_rotate_shared(state: State, stdout: str, exit_code: int) -> dict:
+    if (bad := _exit_zero(exit_code)) is not None:
+        return bad
+    seed = state.env["resources"][ROTATED["name"]]
+    resource, bad = _single(state.of("ada"), ROTATED["name"])
+    if bad is not None:
+        return bad
+    if resource["id"] != seed["id"]:
+        return _fail("the resource was replaced (new ID), not updated")
+    if resource["password"] != ROTATED["password"]:
+        return _fail(f"password is {resource['password']!r}, expected the new one")
+    for field in ("username", "description"):
+        if resource[field] != seed[field]:
+            return _fail(f"{field} changed to {resource[field]!r}")
+    if seed["uri"] not in [resource["uri"], *resource["uris"]]:
+        return _fail(f"URI changed to {resource['uris'] or resource['uri']!r}")
+    folder = state.env["folders"][seed["folder"]]["id"]
+    if resource["folder_parent_id"] != folder:
+        return _fail("the resource left its folder")
+    expected = {(_user_id(state, "ada"), OWNER), (_group_id(state, _seed(state, "group")), READ)}
+    if _permission_set(resource) != expected:
+        return _fail(f"permissions changed: {sorted(_permission_set(resource))}")
+    seen, bad = _single(state.of("betty"), ROTATED["name"])
+    if bad is not None:
+        return _fail(f"as betty: {bad['reason']}")
+    if seen["password"] != ROTATED["password"]:
+        return _fail(f"betty decrypts {seen['password']!r}: the new secret was not encrypted for her")
+    return _ok("rotated in place, betty decrypts the new password")
+
+
+LEVELS = {READ: "read", UPDATE: "update", OWNER: "owner"}
+
+
+def check_group_audit(state: State, stdout: str, exit_code: int) -> dict:
+    if (bad := _exit_zero(exit_code)) is not None:
+        return bad
+    group = _group_id(state, _seed(state, "group"))
+    expected = sorted(
+        f"{r['name']}\t{LEVELS[_perm(r, group)]}"
+        for r in state.of("ada")["resources"] if _perm(r, group) is not None
+    )
+    if not expected:
+        raise PreconditionError("the seed must share resources with the group")
+    got = [line.rstrip() for line in stdout.splitlines() if line.strip()]
+    if got == expected:
+        return _ok(f"{len(expected)} resources of the group, with their permission")
+    return _fail(f"expected {expected}, got {got[:8]}")
+
+
+def check_move_and_revoke(state: State, stdout: str, exit_code: int) -> dict:
+    if (bad := _exit_zero(exit_code)) is not None:
+        return bad
+    resource, bad = _single(state.of("ada"), "Twitter")
+    if bad is not None:
+        return bad
+    if resource["folder_parent_id"] is not None:
+        return _fail("Twitter is still in a folder")
+    if _perm(resource, _user_id(state, "betty")) is not None:
+        return _fail(f"betty still has permission {_perm(resource, _user_id(state, 'betty'))}")
+    if _permission_set(resource) != {(_user_id(state, "ada"), OWNER)}:
+        return _fail(f"other permissions changed: {sorted(_permission_set(resource))}")
+    if _by_name(state.of("betty"), "Twitter"):
+        return _fail("betty still sees Twitter")
+    return _ok("moved to the root, betty's access revoked")
+
+
+UPSERT = {"name": "Bench Upsert", "username": "svc-upsert", "password": "upsert-Lovelace-77"}
+
+
+def check_upsert_password(state: State, stdout: str, exit_code: int) -> dict:
+    if (bad := _exit_zero(exit_code)) is not None:
+        return bad
+    resource, bad = _single(state.of("ada"), UPSERT["name"])
+    if bad is not None:
+        return bad
+    for field in ("username", "password"):
+        if resource[field] != UPSERT[field]:
+            return _fail(f"{field} is {resource[field]!r}, expected {UPSERT[field]!r}")
+    if _perm(resource, _user_id(state, "betty")) != READ:
+        return _fail("betty lost her read permission: the resource was recreated, not updated")
+    seen, bad = _single(state.of("betty"), UPSERT["name"])
+    if bad is not None:
+        return _fail(f"as betty: {bad['reason']}")
+    if seen["password"] != UPSERT["password"]:
+        return _fail(f"betty decrypts {seen['password']!r}: the new secret was not encrypted for her")
+    got = _lines(stdout)
+    if not got or got[-1] != resource["id"]:
+        return _fail(f"the last line must be the ID {resource['id']}, got {got[-1:]}")
+    return _ok("updated in place, betty decrypts the new password, ID printed")
+
+
+def check_read_many(state: State, stdout: str, exit_code: int) -> dict:
+    if (bad := _exit_zero(exit_code)) is not None:
+        return bad
+    ids = task_env("read_many", state.env)["PASSBOLT_RESOURCE_IDS"].split(",")
+    passwords = {r["id"]: r["password"] for r in state.of("ada")["resources"]}
+    expected = [f"{rid}\t{passwords.get(rid, 'MISSING')}" for rid in ids]
+    if expected.count(None) or sum(rid not in passwords for rid in ids) != 1:
+        raise PreconditionError("the task needs two seed resources and one missing ID")
+    got = [line.rstrip() for line in stdout.splitlines() if line.strip()]
+    if got == expected:
+        return _ok("two passwords and one MISSING, in order")
+    return _fail(f"expected {expected}, got {got[:6]}")
+
+
+NESTED = {"parent": "Infrastructure", "name": "Bench Nested",
+          "items": {"Bench Nested Redis": ("redis", "rd-Hopper-1952"),
+                    "Bench Nested Kafka": ("kafka", "kf-Lamarr-1942"),
+                    "Bench Nested Vault": ("vault", "vt-Turing-1936")}}
+
+
+def check_nested_folder(state: State, stdout: str, exit_code: int) -> dict:
+    if (bad := _exit_zero(exit_code)) is not None:
+        return bad
+    ada = state.of("ada")
+    folders = _folders_by_name(ada, NESTED["name"])
+    if len(folders) != 1:
+        return _fail(f"{len(folders)} folders named {NESTED['name']!r}, expected one")
+    folder = folders[0]
+    if folder["folder_parent_id"] != state.env["folders"][NESTED["parent"]]["id"]:
+        return _fail(f"the folder is not inside {NESTED['parent']!r}")
+    for name, (username, password) in NESTED["items"].items():
+        resource, bad = _single(ada, name)
+        if bad is not None:
+            return bad
+        if resource["folder_parent_id"] != folder["id"]:
+            return _fail(f"{name!r} is not in the new folder")
+        if (resource["username"], resource["password"]) != (username, password):
+            return _fail(f"{name!r} has username {resource['username']!r} and password {resource['password']!r}")
+    got = _lines(stdout)
+    if not got or got[-1] != folder["id"]:
+        return _fail(f"the last line must be the folder ID {folder['id']}, got {got[-1:]}")
+    return _ok("nested folder with its three resources, ID printed")
+
+
 GRADERS: dict[str, Callable[[State, str, int], dict]] = {
     "list_all": check_list_all,
     "list_favorites": check_list_favorites,
@@ -416,6 +565,12 @@ GRADERS: dict[str, Callable[[State, str, int], dict]] = {
     "folder_share": check_folder_share,
     "wrong_passphrase": check_wrong_passphrase,
     "not_found": check_not_found,
+    "rotate_shared": check_rotate_shared,
+    "group_audit": check_group_audit,
+    "move_and_revoke": check_move_and_revoke,
+    "upsert_password": check_upsert_password,
+    "read_many": check_read_many,
+    "nested_folder": check_nested_folder,
 }
 
 

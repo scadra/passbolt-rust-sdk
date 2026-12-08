@@ -45,6 +45,24 @@ server state is unchanged by design.
 
 MFA is not covered: the test server has no TOTP account.
 
+## Hard set
+
+`hard.yaml` holds six more tasks, of several steps each, run with `--task-set hard` (results in
+`<model>.<version>.hard.jsonl`). They sit apart from `tasks.yaml` so the ten core tasks stay
+comparable across every run. Each one aims at a trap the core set leaves out:
+
+| id | user | What it exercises |
+|---|---|---|
+| `rotate_shared` | ada | update a shared secret in place: every reader must decrypt the new one |
+| `group_audit` | ada | the permissions a list does not carry: one call per resource |
+| `move_and_revoke` | ada | `move_resource` to the root, revoke a user (`-1`) |
+| `upsert_password` | ada | update if it exists, create otherwise; the setup shares it with betty, so a recreation shows |
+| `read_many` | ada | a missing ID in the middle of a loop: print MISSING and go on |
+| `nested_folder` | ada | a folder inside a folder, resources from a JSON input |
+
+Regenerate with `python3 gen_tasks.py "Prod database" GitHub ops hard > hard.yaml`. A value of
+`env` may hold several `{a.b}` paths (`read_many`); a JSON value is given as is.
+
 ## Reference solutions
 
 `python3 tasks/run_references.py` runs reset, setup, the reference script in `sdk/<v>/venv` and

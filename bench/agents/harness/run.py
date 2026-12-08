@@ -239,14 +239,19 @@ class LLMClient:
         }
 
 
-def load_tasks(root: Path) -> list[dict]:
-    """Load tasks/tasks.yaml (a list, or a mapping with a "tasks" list).
+TASK_FILES = {"core": "tasks.yaml", "hard": "hard.yaml"}
+
+
+def load_tasks(root: Path, task_set: str = "core") -> list[dict]:
+    """Load tasks/tasks.yaml, or tasks/hard.yaml for the hard set (a list, or a mapping with a
+    "tasks" list).
 
     @param root Benchmark root.
+    @param task_set "core" (the ten tasks every version ran) or "hard".
     @returns Task dicts, each with at least "id" and "prompt".
     @throws ValueError If a task has no id or statement.
     """
-    data = yaml.safe_load((root / "tasks" / "tasks.yaml").read_text(encoding="utf-8"))
+    data = yaml.safe_load((root / "tasks" / TASK_FILES[task_set]).read_text(encoding="utf-8"))
     tasks = data["tasks"] if isinstance(data, dict) else data
     out = []
     for task in tasks:
@@ -588,7 +593,7 @@ def run_one(args: argparse.Namespace, client: LLMClient, task: dict, rep: int, c
     prompt_chars = len(SYSTEM_PROMPT) + len(messages[1]["content"])
     first_prompt_tokens = attempts[0]["prompt_tokens"]
     return {
-        "model": args.model, "sdk": args.sdk, "task": task["id"], "rep": rep, "seed": seed,
+        "model": args.model, "sdk": args.sdk, "task_set": args.task_set, "task": task["id"], "rep": rep, "seed": seed,
         "temperature": args.temperature, "num_ctx": args.num_ctx,
         "num_ctx_enforced_by": "request" if args.api == "ollama" else "server (Modelfile / OLLAMA_CONTEXT_LENGTH)",
         "max_tokens": args.max_tokens, "reasoning": args.reasoning,
@@ -639,8 +644,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True)
-    parser.add_argument("--sdk", required=True, choices=["before", "after", "after-2", "after-3", "after-4", "after-5"])
+    parser.add_argument("--sdk", required=True, choices=["before", "after", "after-2", "after-3", "after-4", "after-5", "after-6"])
     parser.add_argument("--tasks", default="all", help="'all' or comma separated ids")
+    parser.add_argument("--task-set", choices=sorted(TASK_FILES), default="core",
+                        help="core: tasks/tasks.yaml; hard: tasks/hard.yaml")
     parser.add_argument("--reps", type=int, default=1)
     parser.add_argument("--max-attempts", type=int, default=3)
     parser.add_argument("--out", type=Path, required=True)
@@ -673,7 +680,7 @@ def main(argv: list[str] | None = None) -> int:
     @returns Process exit code.
     """
     args = parse_args(argv)
-    tasks = load_tasks(args.root)
+    tasks = load_tasks(args.root, args.task_set)
     if args.tasks != "all":
         wanted = [t.strip() for t in args.tasks.split(",")]
         unknown = set(wanted) - {t["id"] for t in tasks}
