@@ -41,6 +41,19 @@ jobs:
       # What the SDK writes, read by OpenPGP.js as the browser extension does.
       - run: npm ci --prefix tests/interop --no-audit --no-fund
       - run: cargo test -p passbolt-sdk --features interop --test it interop
+      # The PHP package itself, through FFI, against the wiremock Passbolt of passbolt-php.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.1"
+          extensions: ffi
+          ini-values: ffi.enable=true
+      - run: cargo build -p passbolt-php
+      - run: cargo test -p passbolt-php --test php
+        env:
+          PASSBOLT_PHP: php
+      - run: php packaging/smoke/smoke.php packaging/php/tests/autoload.php
+        env:
+          PASSBOLT_PHP_LIBRARY: target/debug/libpassbolt_php.so
 
   # The engines the default build leaves out: gopenpgp, the default engine of the released
   # binaries, and Sequoia, on Nettle.

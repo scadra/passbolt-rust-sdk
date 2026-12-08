@@ -49,6 +49,7 @@ env:
   # The repositories Go and SwiftPM install from; the Go module path is the Go one's.
   GO_REPOSITORY: ${{ vars.GO_REPOSITORY || 'scadra/passbolt-sdk-go' }}
   SWIFT_REPOSITORY: ${{ vars.SWIFT_REPOSITORY || 'scadra/passbolt-sdk-swift' }}
+  PHP_REPOSITORY: ${{ vars.PHP_REPOSITORY || 'scadra/passbolt-sdk-php' }}
 
 jobs:
   version:
@@ -129,12 +130,17 @@ jobs:
         env:
           CARGO_PROFILE_RELEASE_STRIP: "false"
         run: cargo build --release --locked -p passbolt-ffi --lib --target "$TARGET" --features gopenpgp
+      # The library the PHP package loads through FFI.
+      - name: PHP library
+        if: matrix.ffi
+        run: cargo build --release --locked -p passbolt-php --lib --target "$TARGET" --features gopenpgp
       # A DLL that needs the MinGW runtime DLLs (libgcc_s, libwinpthread) does not load on a
       # Windows without them: only system DLLs may be imported.
       - name: Windows imports
         if: endsWith(matrix.target, '-windows-gnu')
         run: |
-          for file in target/$TARGET/release/passbolt.exe target/$TARGET/release/passbolt_ffi.dll; do
+          for file in target/$TARGET/release/passbolt.exe target/$TARGET/release/passbolt_ffi.dll \
+            target/$TARGET/release/passbolt_php.dll; do
             imports=$(x86_64-w64-mingw32-objdump -p "$file" | sed -n 's/.*DLL Name: //p')
             echo "$file: $imports"
             ! grep -Eiq '^(libgcc|libwinpthread|libstdc)' <<< "$imports"
@@ -180,7 +186,8 @@ jobs:
           fi
           if ${{ matrix.ffi }}; then
             mkdir -p native
-            for file in libpassbolt_ffi.so libpassbolt_ffi.dylib passbolt_ffi.dll libpassbolt_ffi.a; do
+            for file in libpassbolt_ffi.so libpassbolt_ffi.dylib passbolt_ffi.dll libpassbolt_ffi.a \
+              libpassbolt_php.so libpassbolt_php.dylib passbolt_php.dll; do
               if [[ -f "target/$TARGET/release/$file" ]]; then
                 cp "target/$TARGET/release/$file" native/
               fi
@@ -610,6 +617,58 @@ jobs:
           name: sdk-ruby
           path: dist/*.gem
 
+  # The Composer package: the PHP sources and the native library of each platform, under
+  # lib/native/<os>-<arch> as src/Native.php looks it up.
+  php:
+    name: PHP
+    needs: [version, native]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: ffi
+          ini-values: ffi.enable=true
+          tools: composer
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: native
+      - name: Package
+        run: |
+          pkg=build/passbolt-sdk-php
+          mkdir -p "$pkg" dist
+          cp -r packaging/php/composer.json packaging/php/src packaging/php/README.md LICENSE "$pkg/"
+          declare -A platform=(
+            [x86_64-unknown-linux-gnu]=linux-x86_64 [aarch64-unknown-linux-gnu]=linux-aarch64
+            [x86_64-apple-darwin]=darwin-x86_64 [aarch64-apple-darwin]=darwin-aarch64
+            [x86_64-pc-windows-gnu]=windows-x86_64
+          )
+          for target in "${!platform[@]}"; do
+            mkdir -p "$pkg/lib/native/${platform[$target]}"
+            find "native/native-$target" -name '*passbolt_php*' ! -name '*.a' \
+              -exec cp {} "$pkg/lib/native/${platform[$target]}/" \;
+            ls "$pkg/lib/native/${platform[$target]}"/*passbolt_php*
+          done
+          composer validate --strict "$pkg/composer.json"
+          (cd build && tar czf "../dist/passbolt-sdk-php-${{ needs.version.outputs.sdk }}.tar.gz" passbolt-sdk-php)
+      # Installed by Composer from the package, as an application requires it.
+      - name: Smoke test
+        env:
+          PASSBOLT_EXPECTED_ENGINE: gopenpgp
+        run: |
+          mkdir -p smoke-app
+          cd smoke-app
+          composer config repositories.passbolt path ../build/passbolt-sdk-php
+          composer require --no-interaction "switch-case/passbolt-sdk:*@dev"
+          cd ..
+          php packaging/smoke/smoke.php smoke-app/vendor/autoload.php
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-php
+          path: dist/*
+
   # One XCFramework for iOS devices, iOS simulators and macOS, under the Swift package PassboltSDK.
   ios:
     name: iOS and macOS
@@ -821,7 +880,7 @@ jobs:
 
   payload:
     name: Payload
-    needs: [version, native, python, js, java, dotnet, go, ruby, ios, android, windows]
+    needs: [version, native, python, js, java, dotnet, go, ruby, php, ios, android, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -1076,3 +1135,32 @@ jobs:
           git commit -m "PassboltSDK ${VERSION}, from ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
           git tag "${VERSION}"
           git push origin main "${VERSION}"
+
+  # Packagist serves a Git repository with composer.json at its root: each release commits the
+  # package, native libraries included, to PHP_REPOSITORY and tags it; Packagist follows its tags.
+  publish-php:
+    name: Publish PHP package
+    needs: [version, release-check]
+    if: vars.PUBLISH_PHP == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-php
+          path: dist
+      - name: Commit and tag the package
+        env:
+          TOKEN: ${{ secrets.SDK_REPOSITORIES_TOKEN }}
+          VERSION: ${{ needs.version.outputs.sdk }}
+        run: |
+          git clone "https://x-access-token:${TOKEN}@github.com/${PHP_REPOSITORY}.git" package
+          find package -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          tar xzf "dist/passbolt-sdk-php-${VERSION}.tar.gz" -C package --strip-components=1
+          cd package
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B main
+          git add -A
+          git commit -m "passbolt-sdk-php v${VERSION}, from ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
+          git tag "v${VERSION}"
+          git push origin main "v${VERSION}"

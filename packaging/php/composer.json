@@ -1,0 +1,17 @@
+{
+    "name": "switch-case/passbolt-sdk",
+    "description": "Passbolt SDK for PHP: log in to a Passbolt server, read, write and share its resources, with the OpenPGP of the Rust SDK",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "keywords": ["passbolt", "password-manager", "openpgp", "sdk"],
+    "homepage": "https://github.com/scadra/passbolt-rust-sdk",
+    "authors": [{"name": "Passbolt SA", "homepage": "https://www.passbolt.com"}],
+    "require": {
+        "php": ">=8.1",
+        "ext-ffi": "*",
+        "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": {"Passbolt\\": "src/"}
+    }
+}

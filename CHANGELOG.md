@@ -37,6 +37,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - Security docs in sections (`docs/security/`): secrets, network and server trust, OpenPGP
   engines (builds per target, maintenance, security of each engine), benchmark, post-quantum
   cryptography, tests
+- PHP: the Composer package `switch-case/passbolt-sdk` (PHP 8.1+, FFI extension), on `passbolt-php`,
+  a native library of the SDK called in JSON. `Passbolt\Session` has the methods of the JavaScript
+  session; `Passbolt\Passbolt` encrypts, decrypts and generates secrets without one; every error is
+  a `Passbolt\PassboltException` with the error code of JavaScript. Published to Packagist through
+  `scadra/passbolt-sdk-php` (`PUBLISH_PHP`)
 - The Sequoia OpenPGP engine on Nettle (`sequoia` feature, `OpenPgp::sequoia()`)
 - FFI bindings: `openpgp_engine()`, the name of the OpenPGP engine of the native library
 - LICENSE (AGPL-3.0), SECURITY.md, CONTRIBUTING.md and GitHub issue / pull request templates

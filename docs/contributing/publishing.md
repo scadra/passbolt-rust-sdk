@@ -29,12 +29,13 @@ Secrets and variables > Actions**). A registry without its variable is skipped.
 
 ## Git repositories
 
-Go and SwiftPM install from a Git repository rather than a registry. A release commits the
+Go, SwiftPM and Packagist (PHP) install from a Git repository rather than a registry. A release commits the
 package to its repository and tags it, with the secret `SDK_REPOSITORIES_TOKEN`.
 
 | Variable | Repository (variable to change it) | Tag |
 |---|---|---|
 | `PUBLISH_GO` | `scadra/passbolt-sdk-go` (`GO_REPOSITORY`): the module, static libraries included | `v<version>` |
+| `PUBLISH_PHP` | `scadra/passbolt-sdk-php` (`PHP_REPOSITORY`): `composer.json`, the sources and the native libraries; submit the repository to Packagist once, which then follows its tags | `v<version>` |
 | `PUBLISH_SWIFT` | `scadra/passbolt-sdk-swift` (`SWIFT_REPOSITORY`): `Package.swift` and the bindings; the XCFramework stays in the release, `Package.swift` naming its URL and checksum | `<version>` |
 
 ## Set up each registry

@@ -5,19 +5,21 @@ sidebar_position: 1
 
 # The SDK
 
-Call Passbolt from Rust, JavaScript, Python, Java, Kotlin, C#, Go, Ruby or Swift, with the same
-login, encryption and API code in each.
+Call Passbolt from Rust, JavaScript, Python, Java, Kotlin, C#, Go, Ruby, PHP or Swift, with the
+same login, encryption and API code in each.
 
-The SDK is one Rust library, `passbolt-sdk`, and two thin layers that make it callable from other
-languages:
+The SDK is one Rust library, `passbolt-sdk`, and three thin layers that make it callable from
+other languages:
 
 ```mermaid
 flowchart TD
     sdk["<b>passbolt-sdk</b><br/>Rust: login, crypto, API"]
     ffi["<b>passbolt-ffi</b> (UniFFI)<br/>Python, Java, Android/Kotlin,<br/>.NET, Go, Ruby, Swift"]
     wasm["<b>passbolt-wasm</b> (wasm-bindgen)<br/>JavaScript, TypeScript<br/>browsers, extensions, Node 20+"]
+    php["<b>passbolt-php</b> (FFI, JSON)<br/>PHP 8.1+"]
     sdk --> ffi
     sdk --> wasm
+    sdk --> php
 ```
 
 The encryption, the GPGAuth login and the Passbolt API calls are the same code in every language:
@@ -35,6 +37,7 @@ only the way you call them differs.
 | .NET (C#) | [.NET](dotnet.md) | Blocking, or `Task` (`AsyncPassboltClient`) |
 | Go | [Go](go.md) | Blocking |
 | Ruby | [Ruby](ruby.md) | Blocking |
+| PHP | [PHP](php.md) | Blocking |
 | Swift (iOS) | [Swift](swift.md) | Blocking, or `async` (`AsyncPassboltClient`) |
 
 The FFI bindings have two clients with the same methods:
