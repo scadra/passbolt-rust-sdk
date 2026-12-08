@@ -170,6 +170,31 @@ Two failures of Qwen remain in `after-3`, both new to read:
   too, and the model then picks `v5-default`, which the server's settings refuse to create. The
   list should hold only the types the settings allow.
 
+The 44 failed `after-3` runs of the four models led to `after-4` (#17 to #21): sharing refuses
+a username where an id is expected (ten runs had got a 400 that named no field), the type
+errors name only the creatable types, three Python mistakes get errors that name them, the
+resources of a list are documented as having no permissions, and the error script prints a
+sentence instead of `WRONG_PASSPHRASE`. Final success out of 30:
+
+| Model | after-3 | after-4 |
+|---|---|---|
+| Ministral 3B | 27 | 30 |
+| Qwen2.5-Coder 3B | 14 | 15 |
+| Gemma 3 4B | 12 | 15 |
+| Llama 3.2 3B | 7 | 4 |
+
+All within the intervals but Ministral's. What it shows:
+
+- The error script was not the cause of the `WRONG_PASSPHRASE` failures. With the token gone
+  from the docs, Qwen, Gemma and Llama still print it on stderr: they take it from the task
+  and write a failure where failures go. These tasks measure the prompt, not the SDK.
+- The new errors are read, and seldom acted on: Gemma and Qwen get "is not a user id ... list
+  the users", then pass the email again. A 3B model repeats more than it corrects.
+- What fails is now mostly the model's own: a variable used out of its block, a method or
+  class made up, a result filtered again. Python errors already name these.
+
+For these sizes, `after-4` is the plateau of what an SDK change can reach.
+
 ### 1. Positional booleans still documented in Java
 
 - **Where**: `docs/sdk/java.md:148-150` tells you to write `listResources(null, false, false)`
