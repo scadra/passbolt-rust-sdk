@@ -20,3 +20,8 @@
 2026-12-07T15:54:47+01:00 done llama-3.2-3b-instruct after-3 rc=0
 2026-12-07T16:01:31+01:00 done ministral-3b-2512 after-3 rc=0
 2026-12-07T16:01:31+01:00 ALL DONE
+2026-12-08T08:19:52+01:00 done gemma-3-4b-it after-4 rc=0
+2026-12-08T08:34:11+01:00 done llama-3.2-3b-instruct after-4 rc=0
+2026-12-08T08:40:16+01:00 done ministral-3b-2512 after-4 rc=0
+2026-12-08T08:40:16+01:00 ALL DONE
+2026-12-08T08:40:16+01:00 pass 1: 90/90

@@ -87,7 +87,9 @@ others, custom fields and icon among them, are the JSON objects `metadata_json` 
 `get_resource_view` decrypts the secret. `list_resource_views` decrypts it only with
 `with_secrets=True`: without it, `password` is `None`. A view has no favorite or owner field:
 filter the list with `favorites_only=True` or `owned_by_me=True`, which `list_resources` takes
-too. Each resource it returns passes the filter.
+too. Each resource it returns passes the filter. Filter nothing more: the resources of
+`list_resources` have no permissions (`permissions` is empty), `get_resource_permissions(id)`
+gives those of one resource.
 
 ### Read a password
 
@@ -215,7 +217,7 @@ try:
         view = client.get_resource_view(os.environ["PASSBOLT_RESOURCE_ID"])
         print(view.password)
 except passbolt.WrongPassphraseError:
-    print("WRONG_PASSPHRASE", file=sys.stderr)
+    print("The passphrase does not unlock the private key", file=sys.stderr)
     sys.exit(2)
 except passbolt.NotFoundError as error:
     print(error, file=sys.stderr)

@@ -58,6 +58,9 @@ pub(crate) fn requested_changes(
     permission_type: i32,
 ) -> Result<Vec<ShareChange>, PassboltError> {
     let requested: Vec<(&str, &str)> = aros(user_ids, group_ids).collect();
+    for &(aro, aro_foreign_key) in &requested {
+        check_aro_id(aro, aro_foreign_key)?;
+    }
     for (index, aro) in requested.iter().enumerate() {
         if let Some(other) = requested[index + 1..].iter().position(|other| other == aro) {
             return Err(PassboltError::InvalidArgument(format!(
@@ -99,6 +102,24 @@ pub(crate) fn requested_changes(
         requested.into_iter(),
         permission_type,
     ))
+}
+
+/// Refuse what the server would answer with a bare 400: a username, an email or a name
+/// where an id is expected.
+fn check_aro_id(aro: &str, aro_foreign_key: &str) -> Result<(), PassboltError> {
+    if uuid::Uuid::try_parse(aro_foreign_key).is_ok() {
+        return Ok(());
+    }
+    let (list, hint) = if aro == "User" {
+        ("users", "search them by username")
+    } else {
+        ("groups", "search them by name")
+    };
+    Err(PassboltError::InvalidArgument(format!(
+        "{aro_foreign_key:?} is not a {} id: sharing takes the ids of {list}; list the {list} \
+         and {hint} to get one",
+        aro.to_lowercase()
+    )))
 }
 
 /// `(aro, id)` of the users then the groups.

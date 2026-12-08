@@ -788,3 +788,45 @@ async fn giving_a_manager_the_member_role_demotes_them() {
         json!([{ "id": data::group_membership_id(ADA_ID), "is_admin": false }])
     );
 }
+
+#[tokio::test]
+async fn sharing_with_a_username_names_the_ids_it_takes() {
+    let fake = fake_serving_shareable_resource(r#"{"password":"p"}"#, ada_owner_permissions());
+    let client = login_ada(&fake).await;
+
+    let error = share_with(&client, &["betty@passbolt.test"], &[], 1)
+        .await
+        .unwrap_err();
+
+    assert_eq!(
+        error.to_string(),
+        "Invalid argument: \"betty@passbolt.test\" is not a user id: sharing takes the ids of \
+         users; list the users and search them by username to get one"
+    );
+    assert!(fake.requests_to("PUT", &share_path()).is_empty());
+}
+
+#[tokio::test]
+async fn sharing_a_folder_with_a_group_name_names_the_ids_it_takes() {
+    let fake = fake_serving_a_folder_tree();
+    let client = login_ada(&fake).await;
+
+    let error = passbolt_sdk::folder::share::share_folder(
+        &client,
+        FOLDER_ID,
+        &[],
+        &["ops".into()],
+        1,
+        true,
+    )
+    .await
+    .unwrap_err();
+
+    assert!(
+        error.to_string().contains("\"ops\" is not a group id"),
+        "{error}"
+    );
+    assert!(fake
+        .requests_to("PUT", &folder_share_path(FOLDER_ID))
+        .is_empty());
+}
