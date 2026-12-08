@@ -81,7 +81,7 @@ for wrong in (
     {},
     {"private_key_armored": "k", "private_key_file": "k"},
     {"private_key_armored": __file__},
-    {"private_key_armored": "k", "tls_skip_verify": "1"},
+    {"private_key_armored": "k", "tls_skip_verify": "maybe"},
 ):
     try:
         passbolt.Client.login("https://127.0.0.1:9", passphrase="", **wrong)
@@ -110,6 +110,12 @@ except AttributeError as error:
 else:
     raise SystemExit("expected an AttributeError for Resource.password")
 print("ok: the errors of a wrong login or a Resource read as a view")
+for flag in ("1", "true", "Yes", 1, "0", "", "off", 0):
+    try:
+        passbolt.Client.login("https://127.0.0.1:9", b"not a key", "", tls_skip_verify=flag)
+    except passbolt.CryptoError:
+        pass
+print("ok: tls_skip_verify as the text of an environment variable")
 
 # The OpenPGP engine of the native library encrypts and decrypts in this host: a test key of the
 # repository, CI checking the engine each package is built with.
