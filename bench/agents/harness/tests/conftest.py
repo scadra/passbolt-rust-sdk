@@ -91,7 +91,8 @@ class FakeLLM:
                 else:
                     data = {"choices": [{"index": 0, "finish_reason": "stop",
                                          "message": {"role": "assistant", "content": content}}],
-                            "usage": {"prompt_tokens": 500, "completion_tokens": 50}}
+                            "usage": {"prompt_tokens": 500, "completion_tokens": 50, "cost": 0.001,
+                                      "completion_tokens_details": {"reasoning_tokens": 20}}}
                 payload = json.dumps(data).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")

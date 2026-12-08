@@ -93,6 +93,18 @@ def test_ollama_native_api(bench_root, fake_llm, tmp_path):
     assert read(out)[0]["success"]
 
 
+def test_reasoning_is_set_and_counted(bench_root, fake_llm, tmp_path):
+    llm = fake_llm([GOOD, GOOD, GOOD])
+    for setting, expected in (("default", None), ("off", {"enabled": False}),
+                              ("low", {"effort": "low", "exclude": True})):
+        out = tmp_path / f"{setting}.jsonl"
+        invoke(bench_root, llm, out, "--tasks", "answer", "--reasoning", setting)
+        assert llm.requests[-1][1].get("reasoning") == expected
+        [row] = read(out)
+        assert row["reasoning"] == setting
+        assert row["reasoning_tokens"] == 20 and row["cost"] == 0.001
+
+
 def test_extract_code():
     assert run.extract_code("<think>```python\nx=1\n```</think>```python\nprint(1)\n```") == ("print(1)\n", "python_block")
     assert run.extract_code("```\nprint(2)\n```")[1] == "untagged_block"

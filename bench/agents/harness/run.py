@@ -29,7 +29,7 @@ import yaml
 
 from classify import classify_attempt, final_exception, is_infra_failure
 
-HARNESS_VERSION = "2"
+HARNESS_VERSION = "3"
 LLM_RETRIES = 3
 LLM_RETRY_DELAY_S = 15
 RATE_LIMIT_RETRIES = 8
@@ -127,15 +127,19 @@ def rate_limit_delay(retry_after: str | None, attempt: int) -> int:
 class LLMClient:
     """Minimal chat client for an OpenAI-compatible endpoint (or ollama native API)."""
 
-    def __init__(self, base_url: str, api: str, timeout: float, provider: str | None = None) -> None:
+    def __init__(self, base_url: str, api: str, timeout: float, provider: str | None = None,
+                 reasoning: str = "default") -> None:
         """Create the client.
 
         @param base_url Endpoint, e.g. http://localhost:11434/v1.
         @param api "openai" (/chat/completions) or "ollama" (/api/chat, honours num_ctx).
         @param timeout Request timeout in seconds.
         @param provider OpenRouter provider to pin, without fallback; None lets OpenRouter route.
+        @param reasoning "default" sends nothing (the model as served), "off" disables reasoning,
+            "low", "medium" or "high" set its effort.
         """
         self.provider = provider
+        self.reasoning = reasoning
         self.base_url = base_url.rstrip("/")
         self.api = api
         # A hosted endpoint (OpenRouter) needs a key; it is read from the environment, never logged.
@@ -184,7 +188,8 @@ class LLMClient:
         @param seed Sampling seed.
         @param max_tokens Completion budget.
         @param num_ctx Context window requested from the server.
-        @returns {"content", "prompt_tokens", "completion_tokens", "finish_reason", "provider"}.
+        @returns {"content", "prompt_tokens", "completion_tokens", "reasoning_tokens", "cost",
+            "finish_reason", "provider"}.
         @throws httpx.HTTPError On transport or HTTP failure.
         """
         if self.api == "ollama":
@@ -200,6 +205,7 @@ class LLMClient:
                 "content": data["message"]["content"],
                 "prompt_tokens": data.get("prompt_eval_count"),
                 "completion_tokens": data.get("eval_count"),
+                "reasoning_tokens": None, "cost": None,
                 "finish_reason": data.get("done_reason"),
                 "provider": "ollama",
             }
@@ -210,6 +216,12 @@ class LLMClient:
         }
         if self.provider:
             body["provider"] = {"order": [self.provider], "allow_fallbacks": False}
+        # A reasoning model spends its completion budget thinking before it answers: the reasoning
+        # is kept out of the reply (exclude), but its tokens are counted in completion_tokens.
+        if self.reasoning == "off":
+            body["reasoning"] = {"enabled": False}
+        elif self.reasoning != "default":
+            body["reasoning"] = {"effort": self.reasoning, "exclude": True}
         response = self.post(f"{self.base_url}/chat/completions", body)
         data = response.json()
         usage = data.get("usage") or {}
@@ -218,6 +230,8 @@ class LLMClient:
             "content": choice["message"].get("content") or "",
             "prompt_tokens": usage.get("prompt_tokens"),
             "completion_tokens": usage.get("completion_tokens"),
+            "reasoning_tokens": (usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
+            "cost": usage.get("cost"),
             "finish_reason": choice.get("finish_reason"),
             # OpenRouter names the provider that served the request: the same model may run on
             # different hardware and quantizations from one request to the next.
@@ -543,7 +557,8 @@ def run_one(args: argparse.Namespace, client: LLMClient, task: dict, rep: int, c
         attempt: dict[str, Any] = {
             "n": number, "seed": attempt_seed, "extraction": extraction, "code": code, "reply": reply["content"],
             "finish_reason": reply["finish_reason"], "provider": reply.get("provider"), "prompt_tokens": reply["prompt_tokens"],
-            "completion_tokens": reply["completion_tokens"], "llm_s": llm_s, "timeout_s": args.exec_timeout,
+            "completion_tokens": reply["completion_tokens"], "reasoning_tokens": reply.get("reasoning_tokens"),
+            "cost": reply.get("cost"), "llm_s": llm_s, "timeout_s": args.exec_timeout,
             "exit_code": None, "timed_out": False, "stdout": "", "stderr": "", "exec_s": None,
             "check": {"pass": False, "reason": "no code extracted"},
         }
@@ -576,13 +591,14 @@ def run_one(args: argparse.Namespace, client: LLMClient, task: dict, rep: int, c
         "model": args.model, "sdk": args.sdk, "task": task["id"], "rep": rep, "seed": seed,
         "temperature": args.temperature, "num_ctx": args.num_ctx,
         "num_ctx_enforced_by": "request" if args.api == "ollama" else "server (Modelfile / OLLAMA_CONTEXT_LENGTH)",
-        "max_tokens": args.max_tokens,
+        "max_tokens": args.max_tokens, "reasoning": args.reasoning,
         "api": args.api, "base_url": args.base_url, "provider_pinned": args.provider, "max_attempts": args.max_attempts, "exec_timeout_s": args.exec_timeout,
         "reset_mode": "per-attempt",
         "infra_retries": sum(a["infra_retries"] for a in attempts),
         "grader_retries": sum(a["grader_retries"] for a in attempts),
         "success": success, "first_try": bool(attempts[0]["check"]["pass"]), "attempts": len(attempts),
         "prompt_tokens": total("prompt_tokens"), "completion_tokens": total("completion_tokens"),
+        "reasoning_tokens": total("reasoning_tokens"), "cost": total("cost"),
         "error_class": None if success else classes[-1],
         "first_error_class": None if classes[0] == "none" else classes[0],
         "attempt_classes": classes,
@@ -636,6 +652,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--temperature", type=float, default=0.6)
     parser.add_argument("--num-ctx", type=int, default=16384)
     parser.add_argument("--max-tokens", type=int, default=2048)
+    parser.add_argument("--reasoning", choices=["default", "off", "low", "medium", "high"], default="default",
+                        help="reasoning sent to OpenRouter: default sends nothing (the model as served)")
     parser.add_argument("--exec-timeout", type=float, default=60.0)
     parser.add_argument("--llm-timeout", type=float, default=1800.0)
     parser.add_argument("--infra-retries", type=int, default=3,
@@ -666,7 +684,7 @@ def main(argv: list[str] | None = None) -> int:
     context = (args.root / "sdk" / args.sdk / "context.md").read_text(encoding="utf-8")
     env_json = json.loads((args.root / "infra" / "env.json").read_text(encoding="utf-8"))
     meta = lookup_meta(args.root, args.model, args.sdk)
-    client = LLMClient(args.base_url, args.api, args.llm_timeout, args.provider)
+    client = LLMClient(args.base_url, args.api, args.llm_timeout, args.provider, args.reasoning)
     args.out.parent.mkdir(parents=True, exist_ok=True)
 
     done = done_keys(args.out)
