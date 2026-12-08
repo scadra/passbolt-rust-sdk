@@ -1,0 +1,160 @@
+{
+  "unit": "percent of runs",
+  "metrics": [
+    "first_try",
+    "final"
+  ],
+  "series": [
+    "before",
+    "after",
+    "after-2",
+    "after-3",
+    "after-4",
+    "after-5",
+    "after-6"
+  ],
+  "data": [
+    {
+      "model": "meta-llama/llama-3.1-8b-instruct",
+      "before_first_try": 3.3,
+      "before_first_try_ci": [
+        0.6,
+        16.7
+      ],
+      "before_final": 16.7,
+      "before_final_ci": [
+        7.3,
+        33.6
+      ],
+      "before_n": 30,
+      "after_first_try": 16.7,
+      "after_first_try_ci": [
+        7.3,
+        33.6
+      ],
+      "after_final": 26.7,
+      "after_final_ci": [
+        14.2,
+        44.4
+      ],
+      "after_n": 30,
+      "after-2_first_try": 10.0,
+      "after-2_first_try_ci": [
+        3.5,
+        25.6
+      ],
+      "after-2_final": 26.7,
+      "after-2_final_ci": [
+        14.2,
+        44.4
+      ],
+      "after-2_n": 30,
+      "after-3_first_try": 26.7,
+      "after-3_first_try_ci": [
+        14.2,
+        44.4
+      ],
+      "after-3_final": 33.3,
+      "after-3_final_ci": [
+        19.2,
+        51.2
+      ],
+      "after-3_n": 30,
+      "after-4_first_try": 26.7,
+      "after-4_first_try_ci": [
+        14.2,
+        44.4
+      ],
+      "after-4_final": 46.7,
+      "after-4_final_ci": [
+        30.2,
+        63.9
+      ],
+      "after-4_n": 30,
+      "after-5_first_try": 26.7,
+      "after-5_first_try_ci": [
+        14.2,
+        44.4
+      ],
+      "after-5_final": 56.7,
+      "after-5_final_ci": [
+        39.2,
+        72.6
+      ],
+      "after-5_n": 30,
+      "fisher_p_first_try": 0.19450977211903697,
+      "fisher_p_final": 0.5320924727590363
+    },
+    {
+      "model": "mistralai/ministral-8b-2512",
+      "before_first_try": 30.0,
+      "before_first_try_ci": [
+        16.7,
+        47.9
+      ],
+      "before_final": 63.3,
+      "before_final_ci": [
+        45.5,
+        78.1
+      ],
+      "before_n": 30,
+      "after_first_try": 56.7,
+      "after_first_try_ci": [
+        39.2,
+        72.6
+      ],
+      "after_final": 90.0,
+      "after_final_ci": [
+        74.4,
+        96.5
+      ],
+      "after_n": 30,
+      "after-2_first_try": 60.0,
+      "after-2_first_try_ci": [
+        42.3,
+        75.4
+      ],
+      "after-2_final": 90.0,
+      "after-2_final_ci": [
+        74.4,
+        96.5
+      ],
+      "after-2_n": 30,
+      "after-3_first_try": 66.7,
+      "after-3_first_try_ci": [
+        48.8,
+        80.8
+      ],
+      "after-3_final": 100.0,
+      "after-3_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-3_n": 30,
+      "after-4_first_try": 63.3,
+      "after-4_first_try_ci": [
+        45.5,
+        78.1
+      ],
+      "after-4_final": 100.0,
+      "after-4_final_ci": [
+        88.6,
+        100.0
+      ],
+      "after-4_n": 30,
+      "after-5_first_try": 56.7,
+      "after-5_first_try_ci": [
+        39.2,
+        72.6
+      ],
+      "after-5_final": 93.3,
+      "after-5_final_ci": [
+        78.7,
+        98.2
+      ],
+      "after-5_n": 30,
+      "fisher_p_first_try": 0.06727850825588293,
+      "fisher_p_final": 0.030341421261910948
+    }
+  ]
+}
