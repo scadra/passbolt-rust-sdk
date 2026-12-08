@@ -1,6 +1,6 @@
 ---
 name: passbolt-sdk
-description: "Use when writing, running or fixing code that calls a Passbolt server through the Passbolt SDK, in any language: Python (import passbolt), JavaScript or TypeScript (@switch-case/passbolt-sdk), .NET (Passbolt.Sdk), Go, Java, Kotlin on Android, Swift, Ruby, Rust, or the passbolt CLI. Triggers: logging in with an OpenPGP private key and its passphrase; reading, creating, updating, rotating, moving or deleting passwords and other resources; folders; sharing with users or groups, changing or revoking a permission; favorites; TOTP and password generation; SDK errors (wrong passphrase, not found, HTTP 400, 403 or 404, self-signed certificates, TLS)."
+description: "Use when writing, running or fixing code that calls a Passbolt server through the Passbolt SDK, in any language: Python (import passbolt), JavaScript or TypeScript (@switch-case/passbolt-sdk), .NET (Passbolt.Sdk), Go, Java, Kotlin on Android, Swift, Ruby, PHP (switch-case/passbolt-sdk), Rust, or the passbolt CLI. Triggers: logging in with an OpenPGP private key and its passphrase; reading, creating, updating, rotating, moving or deleting passwords and other resources; folders; sharing with users or groups, changing or revoking a permission; favorites; TOTP and password generation; SDK errors (wrong passphrase, not found, HTTP 400, 403 or 404, self-signed certificates, TLS)."
 metadata:
   author: passbolt-rust-sdk
   version: "0.1.0"
@@ -64,6 +64,7 @@ Each guide opens with its installation and, for Python, the mistakes to avoid.
 | Android (Kotlin) | `io.github.scadra:passbolt-sdk-android` | `docs/sdk/android.md` |
 | Swift | `passbolt-sdk-swift` (`import PassboltSDK`) | `docs/sdk/swift.md` |
 | Ruby | `switch-case-passbolt-sdk` | `docs/sdk/ruby.md` |
+| PHP | `switch-case/passbolt-sdk` (`Passbolt\Session`) | `docs/sdk/php.md` |
 | Rust | `passbolt-sdk` | `docs/sdk/rust.md` |
 
 The concepts shared by every language: `docs/sdk/README.md` and `docs/concepts.md`.
