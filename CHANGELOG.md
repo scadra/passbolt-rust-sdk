@@ -4,6 +4,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Python docs: "Mistakes to avoid", the wrong then the right form of the calls agents got
+  wrong in the benchmark (usernames as ids, a secret read on a `Resource`, a list filtered
+  twice, the client out of its block, `tls_skip_verify` as text)
 - `ApiError::field_errors()`: the invalid fields of a 400 as `(path, message)` pairs
 - CI checks the examples of `docs/sdk/python.md` (names and signatures, against the wheel) and
   of `android.md`, `swift.md` and `ruby.md` (methods and named arguments, against the bindings)

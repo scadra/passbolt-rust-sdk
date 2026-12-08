@@ -19,6 +19,68 @@ pip install switch-case-passbolt-sdk
 
 You import it as `passbolt`. It ships type hints (`py.typed`).
 
+## Mistakes to avoid
+
+The calls that look right and fail. Each has the wrong form, then the right one.
+
+**Sharing takes ids, not usernames or group names.** An email in `user_ids` is refused.
+
+```python
+# Wrong
+client.share_resource(resource_id, passbolt.PermissionType.READ, user_ids=["betty@example.com"])
+```
+
+```python
+# Right: look the user up, then pass the id
+betty = next(u for u in client.list_users(search="betty@example.com") if u.username == "betty@example.com")
+ops = next(g for g in client.list_groups() if g.name == "Ops")
+client.share_resource(resource_id, passbolt.PermissionType.READ, user_ids=[betty.id], group_ids=[ops.id])
+```
+
+**A `Resource` holds no secret.** `get_resource` and `list_resources` give the encrypted record;
+the views decrypt it.
+
+```python
+# Wrong: a Resource has no password
+password = client.get_resource(resource_id).password
+```
+
+```python
+# Right
+password = client.get_resource_view(resource_id).password
+passwords = [view.password for view in client.list_resource_views(with_secrets=True)]
+```
+
+**The filters of a list are final.** `owned_by_me=True` and `favorites_only=True` return only
+the matching resources; their `permissions` is empty, so filtering on it again drops them all.
+
+```python
+# Wrong: permissions is empty in a list
+mine = [r for r in client.list_resources(owned_by_me=True) if r.permissions]
+```
+
+```python
+# Right
+mine = client.list_resources(owned_by_me=True)
+```
+
+**`Client` with `with`, `AsyncClient` with `async with`, and the client only inside the
+block.** It is logged out at the end of the block.
+
+```python
+# Right
+with passbolt.Client.login(url, private_key_file=key_path, passphrase=passphrase) as client:
+    names = [view.name for view in client.list_resource_views()]
+print(names)
+```
+
+**`tls_skip_verify` is a bool.** Compare the environment variable.
+
+```python
+# Right
+skip = os.environ.get("PASSBOLT_TLS_SKIP_VERIFY") == "1"
+```
+
 ## Initialize
 
 Log in with `passbolt.Client.login`. Its calls block; for asyncio, see [Async calls](#async-calls).
