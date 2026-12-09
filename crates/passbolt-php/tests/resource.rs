@@ -174,3 +174,37 @@ fn test_the_pwned_check_needs_a_password() {
 
     assert_eq!(failure["code"], "INVALID_ARGUMENT");
 }
+
+#[test]
+fn test_passkeys_are_available_on_a_server_listing_their_type() {
+    let passbolt = Passbolt::new();
+    passbolt.on(
+        "GET",
+        "/resource-types.json",
+        &json!([{"id": "b3c4d5e6-1a2b-5c3d-8e4f-5a6b7c8d9e07", "slug": "v5-passkey", "name": "Passkey"}]),
+    );
+    let session = passbolt.session();
+
+    assert_eq!(
+        ok(call("passkeysAvailable", Some(session), json!({}))),
+        true
+    );
+}
+
+#[test]
+fn test_a_passkey_request_passbolt_cannot_answer_has_its_code() {
+    let passbolt = Passbolt::new();
+    let session = passbolt.session();
+
+    let failure = error(call(
+        "authenticateWithPasskey",
+        Some(session),
+        json!({
+            "origin": "https://example.com",
+            "options": {"challenge": "AQID", "rpId": "example.org"},
+            "userVerified": true
+        }),
+    ));
+
+    assert_eq!(failure["code"], "PASSKEY_UNSUPPORTED");
+}
