@@ -21,7 +21,7 @@ passbolt-rust is a command-line client and an SDK written in Rust. It uses pure 
 |---|---|---|
 | `passbolt` CLI | Scripts, CI jobs, terminals: list, read, create, share and export secrets. | [CLI](cli/README.md) |
 | `passbolt-sdk` | The Rust library the CLI is built on: login, resources, folders, users, groups, sharing, metadata v5. | [Rust](sdk/rust.md) |
-| SDK bindings | The same library from JavaScript/TypeScript, Python, Java, Android, .NET, Go, Ruby and Swift. | [SDK](sdk/README.md) |
+| SDK bindings | The same library from JavaScript/TypeScript, Python, Java, Android, .NET, Go, Ruby, PHP and Swift. | [SDK](sdk/README.md) |
 
 All of them:
 
