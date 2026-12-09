@@ -19,7 +19,7 @@ use futures_executor::block_on;
 use passbolt_ffi::{
     fetch_server_key, generate_secret, secret_strength, AsyncPassboltClient, GeneratorType,
     LoginOptions, MetadataKeysSettings, NewResource, PassboltClient, PassboltError,
-    PasswordExpirySettings,
+    PasskeyErrorKind, PasswordExpirySettings,
 };
 use passbolt_sdk::crypto;
 use serde_json::{json, Value};
@@ -1023,5 +1023,54 @@ fn the_views_are_filtered_as_the_resources() {
     assert!(
         queries[1].contains("filter%5Bis%2Downed%2Dby%2Dme%5D=1"),
         "{queries:?}"
+    );
+}
+
+#[test]
+fn passkeys_are_available_on_a_server_listing_their_type() {
+    let passbolt = Passbolt::new();
+    passbolt.on(
+        "GET",
+        "/resource-types.json",
+        &json!([{"id": "b3c4d5e6-1a2b-5c3d-8e4f-5a6b7c8d9e07", "slug": "v5-passkey", "name": "Passkey"}]),
+    );
+
+    assert!(passbolt.login().passkeys_available().unwrap());
+}
+
+#[test]
+fn passkey_options_that_are_not_webauthn_json_are_an_invalid_argument() {
+    let passbolt = Passbolt::new();
+
+    let error = passbolt
+        .login()
+        .register_passkey("https://example.com".into(), "{}".into(), true, None)
+        .unwrap_err();
+
+    assert!(
+        matches!(error, PassboltError::InvalidArgument { .. }),
+        "{error}"
+    );
+}
+
+#[test]
+fn a_passkey_request_passbolt_cannot_answer_says_so_by_its_kind() {
+    let passbolt = Passbolt::new();
+    let options = json!({"challenge": "AQID", "rpId": "example.org"}).to_string();
+
+    let error = passbolt
+        .login()
+        .authenticate_with_passkey("https://example.com".into(), options, true, None)
+        .unwrap_err();
+
+    assert!(
+        matches!(
+            error,
+            PassboltError::Passkey {
+                kind: PasskeyErrorKind::Unsupported,
+                ..
+            }
+        ),
+        "{error}"
     );
 }

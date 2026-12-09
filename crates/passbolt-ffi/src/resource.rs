@@ -19,6 +19,7 @@ use passbolt_sdk::types;
 use serde_json::{Map, Value};
 
 use crate::error::PassboltError;
+use crate::passkey::PasskeyMetadata;
 use crate::types::TotpData;
 
 fn to_iso(date_time: Option<DateTime<Utc>>) -> Option<String> {
@@ -66,6 +67,8 @@ pub struct ResourceView {
     pub secret_json: Option<String>,
     /// Why the metadata or the secret could not be decrypted.
     pub error: Option<String>,
+    /// What a passkey resource says of its passkey; `None` for the other types.
+    pub passkey: Option<PasskeyMetadata>,
 }
 
 impl From<view::ResourceView> for ResourceView {
@@ -76,7 +79,9 @@ impl From<view::ResourceView> for ResourceView {
             .and_then(|secret| secret.get("totp"))
             .and_then(|totp| serde_json::from_value::<types::TotpData>(totp.clone()).ok())
             .map(TotpData::from);
+        let passkey = view.passkey().map(PasskeyMetadata::from);
         Self {
+            passkey,
             id: view.id,
             name: view.name,
             username: view.username,

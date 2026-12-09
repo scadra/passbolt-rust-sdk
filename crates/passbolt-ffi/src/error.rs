@@ -12,7 +12,7 @@
 
 use std::fmt;
 
-use passbolt_sdk::error::{AuthError, CryptoError, PassboltError as SdkError};
+use passbolt_sdk::error::{AuthError, CryptoError, PassboltError as SdkError, PasskeyError};
 
 /// FFI-safe error type exposed to all target languages.
 #[derive(Debug, uniffi::Error)]
@@ -43,9 +43,47 @@ pub enum PassboltError {
     WrongPassphrase {
         reason: String,
     },
+    /// A passkey ceremony did not take place: `kind` says why.
+    Passkey {
+        kind: PasskeyErrorKind,
+        reason: String,
+    },
     Other {
         reason: String,
     },
+}
+
+/// Why a passkey ceremony did not take place.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PasskeyErrorKind {
+    /// The request asks for what Passbolt passkeys cannot do: let another authenticator answer.
+    Unsupported,
+    /// The website requires a verified user: verify the user, then try again.
+    UserVerificationRequired,
+    /// The account already has a passkey the website excludes (`InvalidStateError`).
+    Excluded,
+    /// No passkey of the user answers the request.
+    NoCredential,
+    /// Several passkeys answer: choose one by its resource id.
+    Ambiguous,
+    /// The passkey does not match its resource (`NotAllowedError`).
+    Unavailable,
+    /// The passkey may be saved, its website did not get it (`NotAllowedError`).
+    NotRegistered,
+}
+
+impl From<&PasskeyError> for PasskeyErrorKind {
+    fn from(error: &PasskeyError) -> Self {
+        match error {
+            PasskeyError::UserVerificationRequired => Self::UserVerificationRequired,
+            PasskeyError::Excluded(_) => Self::Excluded,
+            PasskeyError::NoCredential(_) => Self::NoCredential,
+            PasskeyError::Ambiguous { .. } => Self::Ambiguous,
+            PasskeyError::Unavailable(_) => Self::Unavailable,
+            PasskeyError::NotRegistered(_) => Self::NotRegistered,
+            _ => Self::Unsupported,
+        }
+    }
 }
 
 impl fmt::Display for PassboltError {
@@ -59,7 +97,7 @@ impl fmt::Display for PassboltError {
             Self::Config { reason } => write!(f, "Config error: {reason}"),
             Self::InvalidArgument { reason } => write!(f, "Invalid argument: {reason}"),
             Self::WrongPassphrase { reason } => write!(f, "Wrong passphrase: {reason}"),
-            Self::Other { reason } => write!(f, "{reason}"),
+            Self::Passkey { reason, .. } | Self::Other { reason } => write!(f, "{reason}"),
         }
     }
 }
@@ -89,6 +127,10 @@ impl From<SdkError> for PassboltError {
             SdkError::NotFound(message) => Self::NotFound { reason: message },
             SdkError::Config(message) => Self::Config { reason: message },
             SdkError::InvalidArgument(message) => Self::InvalidArgument { reason: message },
+            SdkError::Passkey(passkey_error) => Self::Passkey {
+                kind: PasskeyErrorKind::from(&passkey_error),
+                reason: passkey_error.to_string(),
+            },
             _ => Self::Other {
                 reason: e.to_string(),
             },
@@ -113,6 +155,7 @@ mod tests {
             PassboltError::Config { reason } => ("Config", reason),
             PassboltError::InvalidArgument { reason } => ("InvalidArgument", reason),
             PassboltError::WrongPassphrase { reason } => ("WrongPassphrase", reason),
+            PassboltError::Passkey { reason, .. } => ("Passkey", reason),
             PassboltError::Other { reason } => ("Other", reason),
         }
     }
@@ -149,6 +192,11 @@ mod tests {
         SdkError::InvalidArgument("empty id".into()),
         "InvalidArgument",
         "empty id"
+    )]
+    #[case::passkey(
+        PasskeyError::NoCredential("example.com".into()).into(),
+        "Passkey",
+        "No passkey for example.com"
     )]
     #[case::other(SdkError::Other("unexpected".into()), "Other", "unexpected")]
     fn test_from_passbolt_error_maps_variant_and_reason(
