@@ -660,6 +660,8 @@ jobs:
         run: |
           mkdir -p smoke-app
           cd smoke-app
+          # composer config edits a composer.json: the application starts with an empty one.
+          echo '{}' > composer.json
           composer config repositories.passbolt path ../build/passbolt-sdk-php
           composer require --no-interaction "switch-case/passbolt-sdk:*@dev"
           cd ..
