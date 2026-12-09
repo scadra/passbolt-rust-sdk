@@ -31,6 +31,11 @@ const ERIN_PASSPHRASE: &str = "erin-passphrase";
 const FRANK_PUBLIC: &str = include_str!("../../tests/fixtures/keys/frank_public.asc");
 const EXPIRED_PUBLIC: &str = include_str!("../../tests/fixtures/keys/expired_public.asc");
 const REVOKED_PUBLIC: &str = include_str!("../../tests/fixtures/keys/revoked_public.asc");
+/// Its only encryption subkey revoked.
+const REVOKED_SUBKEY_PUBLIC: &str =
+    include_str!("../../tests/fixtures/keys/revoked_subkey_public.asc");
+/// An Ed25519 key without subkey: nothing to encrypt for.
+const SIGN_ONLY_PUBLIC: &str = include_str!("../../tests/fixtures/keys/sign_only_public.asc");
 /// Written by OpenPGP.js: see `tests/fixtures/messages/README.md`.
 const SEIPD_V2_MESSAGE: &str = include_str!("../../tests/fixtures/messages/erin_seipd_v2.asc");
 const GNUPG_AEAD_MESSAGE: &str = include_str!("../../tests/fixtures/messages/erin_gnupg_aead.asc");
@@ -180,6 +185,8 @@ async fn test_a_wrong_passphrase_is_refused_even_after_the_right_one() {
 #[rstest]
 #[case::revoked(REVOKED_PUBLIC)]
 #[case::expired(EXPIRED_PUBLIC)]
+#[case::revoked_encryption_subkey(REVOKED_SUBKEY_PUBLIC)]
+#[case::no_encryption_subkey(SIGN_ONLY_PUBLIC)]
 #[tokio::test]
 async fn test_no_message_is_written_for_an_unusable_key(#[case] public: &str) {
     for openpgp in ENGINES.iter() {
@@ -189,6 +196,88 @@ async fn test_no_message_is_written_for_an_unusable_key(#[case] public: &str) {
             encrypt_message(b"secret", &[&key]).await.is_err(),
             "{openpgp:?}"
         );
+    }
+}
+
+/// `armored` with one bit of its byte `from_end` bytes before the end flipped, armored again
+/// (without checksum, which would tell the change before the engine does).
+fn altered(armored: &str, from_end: usize) -> String {
+    use base64::engine::general_purpose::STANDARD;
+    use base64::Engine as _;
+
+    let body: String = armored
+        .lines()
+        .skip_while(|line| !line.is_empty())
+        .skip(1)
+        .take_while(|line| !line.starts_with('=') && !line.starts_with("-----"))
+        .collect();
+    let mut bytes = STANDARD.decode(body).unwrap();
+    let index = bytes.len() - from_end;
+    bytes[index] ^= 0x01;
+    let encoded = STANDARD.encode(&bytes);
+    let lines: Vec<&str> = encoded
+        .as_bytes()
+        .chunks(64)
+        .map(|line| std::str::from_utf8(line).unwrap())
+        .collect();
+    format!(
+        "-----BEGIN PGP MESSAGE-----\n\n{}\n-----END PGP MESSAGE-----\n",
+        lines.join("\n")
+    )
+}
+
+/// The modification detection code of SEIPD v1, the authentication tags of SEIPD v2: a bit
+/// changed in the encrypted data or in its tag fails the message.
+#[rstest]
+#[case::seipd_v1_tag(ERIN_PUBLIC, 1)]
+#[case::seipd_v1_data(ERIN_PUBLIC, 40)]
+#[case::seipd_v2_tag(ERIN_SEIPD_V2_PUBLIC, 1)]
+#[case::seipd_v2_data(ERIN_SEIPD_V2_PUBLIC, 40)]
+#[tokio::test]
+async fn test_an_altered_message_is_refused(#[case] public: &str, #[case] from_end: usize) {
+    for openpgp in ENGINES.iter() {
+        let (secret, public) = keypair(openpgp, ERIN_PRIVATE, public);
+        let armored = encrypt_message(
+            b"a secret long enough to fill the encrypted data",
+            &[&public],
+        )
+        .await
+        .unwrap();
+        assert!(
+            decrypt_message(&armored, &secret, ERIN_PASSPHRASE)
+                .await
+                .is_ok(),
+            "{openpgp:?}"
+        );
+
+        let result = decrypt_message(&altered(&armored, from_end), &secret, ERIN_PASSPHRASE).await;
+
+        assert!(result.is_err(), "{openpgp:?} read an altered message");
+    }
+}
+
+/// A signed message altered in transit: refused, not returned without its signature.
+#[tokio::test]
+async fn test_an_altered_signed_message_is_refused() {
+    for openpgp in ENGINES.iter() {
+        let armored = signed_by_server(openpgp).await;
+        let erin = openpgp.parse_private_key(ERIN_PRIVATE).unwrap();
+        let server = openpgp.parse_public_key(SERVER_PUBLIC).unwrap();
+
+        for from_end in [1, 40] {
+            let result = decrypt_and_verify(
+                &altered(&armored, from_end),
+                &erin,
+                ERIN_PASSPHRASE,
+                &[&server],
+            )
+            .await;
+
+            assert!(
+                result.is_err(),
+                "{openpgp:?} read an altered signed message"
+            );
+        }
     }
 }
 
