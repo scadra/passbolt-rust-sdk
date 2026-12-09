@@ -1,0 +1,152 @@
+{
+  "passphrase": "corpus-passphrase",
+  "writers": {
+    "openpgpjs": "OpenPGP.js 6.1.1"
+  },
+  "messages": [
+    {
+      "file": "rsa3072_openpgpjs_encrypted.asc",
+      "key": "rsa3072",
+      "writer": "openpgpjs",
+      "compression": "uncompressed",
+      "signed": false,
+      "text": "Passbolt corpus, rsa3072, OpenPGP.js encrypted\nline two"
+    },
+    {
+      "file": "rsa3072_openpgpjs_encrypted_zlib.asc",
+      "key": "rsa3072",
+      "writer": "openpgpjs",
+      "compression": "zlib",
+      "signed": false,
+      "text": "Passbolt corpus, rsa3072, OpenPGP.js encrypted_zlib\nline two"
+    },
+    {
+      "file": "rsa3072_openpgpjs_signed_encrypted.asc",
+      "key": "rsa3072",
+      "writer": "openpgpjs",
+      "compression": "uncompressed",
+      "signed": true,
+      "text": "Passbolt corpus, rsa3072, OpenPGP.js signed_encrypted\nline two"
+    },
+    {
+      "file": "rsa4096_openpgpjs_encrypted.asc",
+      "key": "rsa4096",
+      "writer": "openpgpjs",
+      "compression": "uncompressed",
+      "signed": false,
+      "text": "Passbolt corpus, rsa4096, OpenPGP.js encrypted\nline two"
+    },
+    {
+      "file": "rsa4096_openpgpjs_encrypted_zlib.asc",
+      "key": "rsa4096",
+      "writer": "openpgpjs",
+      "compression": "zlib",
+      "signed": false,
+      "text": "Passbolt corpus, rsa4096, OpenPGP.js encrypted_zlib\nline two"
+    },
+    {
+      "file": "rsa4096_openpgpjs_signed_encrypted.asc",
+      "key": "rsa4096",
+      "writer": "openpgpjs",
+      "compression": "uncompressed",
+      "signed": true,
+      "text": "Passbolt corpus, rsa4096, OpenPGP.js signed_encrypted\nline two"
+    },
+    {
+      "file": "curve25519_openpgpjs_encrypted.asc",
+      "key": "curve25519",
+      "writer": "openpgpjs",
+      "compression": "uncompressed",
+      "signed": false,
+      "text": "Passbolt corpus, curve25519, OpenPGP.js encrypted\nline two"
+    },
+    {
+      "file": "curve25519_openpgpjs_encrypted_zlib.asc",
+      "key": "curve25519",
+      "writer": "openpgpjs",
+      "compression": "zlib",
+      "signed": false,
+      "text": "Passbolt corpus, curve25519, OpenPGP.js encrypted_zlib\nline two"
+    },
+    {
+      "file": "curve25519_openpgpjs_signed_encrypted.asc",
+      "key": "curve25519",
+      "writer": "openpgpjs",
+      "compression": "uncompressed",
+      "signed": true,
+      "text": "Passbolt corpus, curve25519, OpenPGP.js signed_encrypted\nline two"
+    },
+    {
+      "file": "p256_openpgpjs_encrypted.asc",
+      "key": "p256",
+      "writer": "openpgpjs",
+      "compression": "uncompressed",
+      "signed": false,
+      "text": "Passbolt corpus, p256, OpenPGP.js encrypted\nline two"
+    },
+    {
+      "file": "p256_openpgpjs_encrypted_zlib.asc",
+      "key": "p256",
+      "writer": "openpgpjs",
+      "compression": "zlib",
+      "signed": false,
+      "text": "Passbolt corpus, p256, OpenPGP.js encrypted_zlib\nline two"
+    },
+    {
+      "file": "p256_openpgpjs_signed_encrypted.asc",
+      "key": "p256",
+      "writer": "openpgpjs",
+      "compression": "uncompressed",
+      "signed": true,
+      "text": "Passbolt corpus, p256, OpenPGP.js signed_encrypted\nline two"
+    },
+    {
+      "file": "p384_openpgpjs_encrypted.asc",
+      "key": "p384",
+      "writer": "openpgpjs",
+      "compression": "uncompressed",
+      "signed": false,
+      "text": "Passbolt corpus, p384, OpenPGP.js encrypted\nline two"
+    },
+    {
+      "file": "p384_openpgpjs_encrypted_zlib.asc",
+      "key": "p384",
+      "writer": "openpgpjs",
+      "compression": "zlib",
+      "signed": false,
+      "text": "Passbolt corpus, p384, OpenPGP.js encrypted_zlib\nline two"
+    },
+    {
+      "file": "p384_openpgpjs_signed_encrypted.asc",
+      "key": "p384",
+      "writer": "openpgpjs",
+      "compression": "uncompressed",
+      "signed": true,
+      "text": "Passbolt corpus, p384, OpenPGP.js signed_encrypted\nline two"
+    },
+    {
+      "file": "p521_openpgpjs_encrypted.asc",
+      "key": "p521",
+      "writer": "openpgpjs",
+      "compression": "uncompressed",
+      "signed": false,
+      "text": "Passbolt corpus, p521, OpenPGP.js encrypted\nline two"
+    },
+    {
+      "file": "p521_openpgpjs_encrypted_zlib.asc",
+      "key": "p521",
+      "writer": "openpgpjs",
+      "compression": "zlib",
+      "signed": false,
+      "text": "Passbolt corpus, p521, OpenPGP.js encrypted_zlib\nline two"
+    },
+    {
+      "file": "p521_openpgpjs_signed_encrypted.asc",
+      "key": "p521",
+      "writer": "openpgpjs",
+      "compression": "uncompressed",
+      "signed": true,
+      "text": "Passbolt corpus, p521, OpenPGP.js signed_encrypted\nline two"
+    }
+  ]
+}

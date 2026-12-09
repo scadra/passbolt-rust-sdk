@@ -223,6 +223,70 @@ async fn test_compressed_messages_are_read(#[case] armored: &str) {
     }
 }
 
+/// The interoperability corpus: `tests/fixtures/corpus/README.md`.
+#[derive(serde::Deserialize)]
+struct Corpus {
+    passphrase: String,
+    messages: Vec<CorpusMessage>,
+}
+
+#[derive(serde::Deserialize)]
+struct CorpusMessage {
+    file: String,
+    key: String,
+    writer: String,
+    compression: String,
+    signed: bool,
+    text: String,
+}
+
+fn corpus_file(path: &str) -> String {
+    let path = format!(
+        "{}/tests/fixtures/corpus/{path}",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"))
+}
+
+/// What OpenPGP.js and GnuPG write for keys of each algorithm, read by every engine; a signed
+/// message is verified with the key of its writer.
+#[tokio::test]
+async fn test_every_engine_reads_the_corpus() {
+    let corpus: Corpus = serde_json::from_str(&corpus_file("manifest.json")).unwrap();
+    assert!(corpus.messages.len() >= 18, "the corpus lost messages");
+    for openpgp in ENGINES.iter() {
+        let mut keys = std::collections::HashMap::new();
+        let mut failures = Vec::new();
+        for message in &corpus.messages {
+            let (private, public) = keys.entry(message.key.clone()).or_insert_with(|| {
+                keypair(
+                    openpgp,
+                    &corpus_file(&format!("keys/{}_private.asc", message.key)),
+                    &corpus_file(&format!("keys/{}_public.asc", message.key)),
+                )
+            });
+            let armored = corpus_file(&format!("messages/{}", message.file));
+            let plaintext = if message.signed {
+                decrypt_and_verify(&armored, private, &corpus.passphrase, &[&*public]).await
+            } else {
+                decrypt_message(&armored, private, &corpus.passphrase).await
+            };
+            match plaintext {
+                Ok(plaintext) if plaintext == message.text.as_bytes() => {}
+                outcome => failures.push(format!(
+                    "{} ({}, {}, signed: {}): {:?}",
+                    message.file,
+                    message.writer,
+                    message.compression,
+                    message.signed,
+                    outcome.map(|plaintext| String::from_utf8_lossy(&plaintext).into_owned())
+                )),
+            }
+        }
+        assert!(failures.is_empty(), "{openpgp:?}:\n{}", failures.join("\n"));
+    }
+}
+
 /// `armored` with one bit of its byte `from_end` bytes before the end flipped, armored again
 /// (without checksum, which would tell the change before the engine does).
 fn altered(armored: &str, from_end: usize) -> String {
