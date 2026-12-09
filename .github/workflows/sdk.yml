@@ -671,13 +671,17 @@ jobs:
           name: sdk-php
           path: dist/*
 
-  # One XCFramework for iOS devices, iOS simulators and macOS, under the Swift package PassboltSDK.
-  ios:
-    name: iOS and macOS
-    needs: [version, bindings]
+  # The static library of each Apple target, one job each: built one after the other, the five
+  # release builds took over twenty minutes.
+  apple-libraries:
+    name: Apple library (${{ matrix.target }})
+    needs: version
     runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [aarch64-apple-ios, aarch64-apple-ios-sim, x86_64-apple-ios, aarch64-apple-darwin, x86_64-apple-darwin]
     env:
-      TARGETS: aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios aarch64-apple-darwin x86_64-apple-darwin
       # The oldest systems of packaging/swift/Package.swift.
       IPHONEOS_DEPLOYMENT_TARGET: "15.0"
       MACOSX_DEPLOYMENT_TARGET: "12.0"
@@ -689,22 +693,50 @@ jobs:
         run: bash scripts/set-version.sh "${GITHUB_REF_NAME#v}"
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-apple-darwin,x86_64-apple-darwin
+          targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
       # gopenpgp, the default engine of the framework, is built with Go and the Xcode SDKs.
       - uses: actions/setup-go@v5
         with:
           go-version-file: crates/passbolt-sdk/gopenpgp/go.mod
           cache-dependency-path: crates/passbolt-sdk/gopenpgp/go.sum
+      - name: Static library
+        run: |
+          cargo rustc --release --locked -p passbolt-ffi --lib --crate-type staticlib \
+            --target "${{ matrix.target }}" --features gopenpgp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/libpassbolt_ffi.a
+          if-no-files-found: error
+
+  # One XCFramework for iOS devices, iOS simulators and macOS, under the Swift package PassboltSDK.
+  ios:
+    name: iOS and macOS
+    needs: [version, bindings, apple-libraries]
+    runs-on: macos-15
+    env:
+      IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: bindings
           path: bindings
-      - name: Static libraries
+      # Each library back where cargo writes it: target/<target>/release/.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: apple-*
+          path: apple
+      - name: Libraries
         run: |
-          for target in $TARGETS; do
-            cargo rustc --release --locked -p passbolt-ffi --lib --crate-type staticlib \
-              --target "$target" --features gopenpgp
+          for dir in apple/apple-*; do
+            target="${dir#apple/apple-}"
+            mkdir -p "target/$target/release"
+            mv "$dir/libpassbolt_ffi.a" "target/$target/release/"
           done
       - name: Package
         run: |
