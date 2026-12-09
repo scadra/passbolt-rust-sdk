@@ -51,6 +51,7 @@ pub mod group;
 pub mod http;
 pub mod metadata;
 pub mod mfa;
+pub mod passkey;
 pub mod permission;
 pub mod platform;
 pub mod pwned;

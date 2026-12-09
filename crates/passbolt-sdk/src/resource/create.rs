@@ -58,12 +58,14 @@ pub struct NewResource {
 }
 
 /// The types the server lets a resource be created with, as a sentence: those of a version the
-/// settings allow, `v5-password-string` (read-only) left out.
+/// settings allow, `v5-password-string` (read-only) and passkeys (registered, not written) left
+/// out.
 fn creatable_slugs(types: &[ResourceType], settings: &MetadataTypesSettings) -> String {
     let slugs: Vec<&str> = types
         .iter()
         .filter(|resource_type| {
             resource_type.slug != "v5-password-string"
+                && !resource_type.is_passkey()
                 && settings.allows_resource_creation(resource_type.is_v5())
         })
         .map(|resource_type| resource_type.slug.as_str())
@@ -93,6 +95,11 @@ pub async fn create_resource<H: HttpClient>(
     if slug == "v5-password-string" {
         return Err(PassboltError::InvalidArgument(
             "v5-password-string is read-only: the server refuses to create it".into(),
+        ));
+    }
+    if slug == crate::passkey::RESOURCE_TYPE_SLUG {
+        return Err(PassboltError::InvalidArgument(
+            "A passkey is not written by hand: registering it with its website creates it".into(),
         ));
     }
     let types = client.resource_types().await?;

@@ -19,7 +19,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::error::PassboltError;
-use crate::types::{Resource, ResourceMetadata, ResourceType};
+use crate::types::{PasskeyMetadata, Resource, ResourceMetadata, ResourceType};
 
 /// A resource with its v5 metadata decrypted, and its secret when it was asked for.
 #[derive(Debug, Clone, Serialize)]
@@ -152,6 +152,15 @@ impl ResourceView {
     #[must_use]
     pub fn is_v5(&self) -> bool {
         self.resource.is_v5()
+    }
+
+    /// What a passkey resource says of its passkey; `None` for the other types.
+    #[must_use]
+    pub fn passkey(&self) -> Option<PasskeyMetadata> {
+        if self.resource_type.as_deref() != Some(crate::passkey::RESOURCE_TYPE_SLUG) {
+            return None;
+        }
+        serde_json::from_value(self.metadata.get("passkey")?.clone()).ok()
     }
 
     /// The secret note of v5 types: their secret description.

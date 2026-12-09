@@ -90,6 +90,7 @@ pub async fn update_resource<H: HttpClient>(
             })
     };
     let current_type = find_type(resource.resource_type_id.as_deref().unwrap_or_default())?;
+    refuse_passkey_changes(current_type, changes)?;
     let new_type = find_type(next_slug(current_type, changes)?)?;
 
     let (mut fields, kept_fields) = current_fields(client, &resource, current_type).await?;
@@ -184,6 +185,28 @@ pub async fn update_resource<H: HttpClient>(
     }
 
     client.update_resource(id, &payload).await
+}
+
+/// A passkey keeps the key, the relying party and the user name its website registered: only
+/// its name, URIs, description and icon change. The other types change freely.
+fn refuse_passkey_changes(
+    current_type: &ResourceType,
+    changes: &ResourceChanges,
+) -> Result<(), PassboltError> {
+    if !current_type.is_passkey() {
+        return Ok(());
+    }
+    let registered = changes.username.is_some()
+        || ["username", "passkey"]
+            .iter()
+            .any(|field| changes.metadata_fields.contains_key(*field));
+    if changes.changes_the_secret() || registered {
+        return Err(invalid(
+            current_type,
+            "the secret, the user name and the passkey fields of a passkey cannot change",
+        ));
+    }
+    Ok(())
 }
 
 /// The type after the TOTP changes: adding or removing a TOTP switches to the matching type.

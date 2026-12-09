@@ -1,0 +1,15 @@
+{
+  "object_type": "PASSBOLT_RESOURCE_METADATA",
+  "resource_type_id": "b3c4d5e6-1a2b-5c3d-8e4f-5a6b7c8d9e07",
+  "name": "Example passkey",
+  "username": "ada@example.com",
+  "uris": [
+    "https://example.com"
+  ],
+  "passkey": {
+    "rp_id": "example.com",
+    "credential_id": "yuDS1TCepE-VXzAgRc2VJw",
+    "user_handle": "tgxcV0RS0EwaVt_lsRJB63GS0tUJcLPeJz5o2rlkG8M",
+    "prf_support": true
+  }
+}

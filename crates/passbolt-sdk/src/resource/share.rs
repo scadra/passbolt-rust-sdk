@@ -255,7 +255,7 @@ async fn secrets_for<H: HttpClient>(
     user_ids: &[String],
 ) -> Result<Vec<SecretPayload>, PassboltError> {
     let plaintext = client
-        .decrypt_resource_secret_text(resource)
+        .decrypt_any_resource_secret_text(resource)
         .await?
         .ok_or_else(|| PassboltError::NotFound(format!("Secret of resource {}", resource.id)))?;
     let mut secrets = Vec::with_capacity(user_ids.len());

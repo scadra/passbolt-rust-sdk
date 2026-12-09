@@ -4,6 +4,13 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Passkeys, the `v5-passkey` resources of Passbolt 5.19: `passkey::passkeys_available` (the
+  server lists the type), `passkey::find_passkeys` (by relying party id and allowed credential
+  ids), `ResourceView::passkey()` (relying party, credential id, user handle, PRF support). As in
+  the browser extension, the secret of a passkey is never disclosed: reading it is refused, lists
+  and views leave it out, exports skip passkeys (`exchange::export::skipped_passkeys_count`). A
+  passkey keeps what its website registered: updates change its name, URIs, description and icon
+  only, and it cannot be created by hand
 - `skills/passbolt-sdk/SKILL.md`: an agent skill for every language, with the principles to
   follow (look names up, read the error, verify the work) and how Passbolt data works
 - Python docs: "Mistakes to avoid", the wrong then the right form of the calls agents got
