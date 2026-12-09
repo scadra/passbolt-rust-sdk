@@ -945,10 +945,10 @@ impl<H: HttpClient> PassboltSdk<H> {
         }))
     }
 
-    // ── Batch decrypt (native only — requires tokio JoinSet) ────────────────
+    // ── Batch decrypt (parallel with the runtime feature — tokio JoinSet) ───
 
     /// Decrypt secrets for a batch of resources in parallel.
-    #[cfg(feature = "native")]
+    #[cfg(feature = "runtime")]
     pub async fn decrypt_secrets_batch(
         &self,
         resources: &[Resource],
@@ -969,9 +969,9 @@ impl<H: HttpClient> PassboltSdk<H> {
     /// The decrypted secrets of `resources` by resource id, as written, or why one could not be
     /// decrypted; resources without a secret for the user and passkeys are left out. Decrypted in parallel
     /// on `workers` threads (0: one per CPU).
-    // Without `native`, decryption is sequential: nothing to await, nothing to share.
+    // Without `runtime`, decryption is sequential: nothing to await, nothing to share.
     #[cfg_attr(
-        not(feature = "native"),
+        not(feature = "runtime"),
         allow(
             clippy::unused_async,
             clippy::unused_async_trait_impl,
@@ -995,7 +995,7 @@ impl<H: HttpClient> PassboltSdk<H> {
         let key = Arc::new(self.private_key.clone());
         let passphrase = Arc::new(self.passphrase.clone());
 
-        #[cfg(feature = "native")]
+        #[cfg(feature = "runtime")]
         {
             use tokio::task::JoinSet;
 
@@ -1035,7 +1035,7 @@ impl<H: HttpClient> PassboltSdk<H> {
             }
             Ok(texts)
         }
-        #[cfg(not(feature = "native"))]
+        #[cfg(not(feature = "runtime"))]
         {
             let _ = workers;
             let mut texts = HashMap::new();

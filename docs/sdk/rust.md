@@ -21,13 +21,15 @@ secrecy = "0.10"
 
 | Feature | Default | Description |
 |---|---|---|
-| `native` | Yes | The reqwest HTTP client, `NativeHttpClient`. |
+| `native` | Yes | The reqwest HTTP client, `NativeHttpClient`; turns on `runtime`. |
+| `runtime` | No | Batch decryption in parallel on tokio (`decrypt_secrets_batch`), without the HTTP client. Needs a tokio runtime. |
 | `totp` | No | TOTP codes for MFA. |
 | `full` | No | `native` and `totp`. |
 
 :::note
 Without `native`, implement the `HttpClient` trait over your own transport, as `passbolt-wasm`
-does over `fetch`.
+does over `fetch`. Add `runtime` to keep parallel batch decryption; without it,
+`decrypt_secret_texts_batch` decrypts one secret after the other.
 :::
 
 ## Initialize

@@ -37,7 +37,8 @@ The SDK has these features:
 
 | Feature | Brings |
 |---|---|
-| `native` (default) | `NativeHttpClient` (reqwest, rustls) and tokio |
+| `native` (default) | `NativeHttpClient` (reqwest, rustls) and tokio; turns on `runtime` |
+| `runtime` | Parallel batch decryption on tokio (`rt`, `sync`), without reqwest |
 | `totp` | `TotpProvider`, the TOTP codes of a base32 secret |
 | `full` | `native` and `totp` |
 | `openpgpjs` | The OpenPGP.js engine |

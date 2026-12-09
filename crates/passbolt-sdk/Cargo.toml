@@ -8,7 +8,10 @@ license = "AGPL-3.0-or-later"
 
 [features]
 default = ["native", "openpgpjs"]
-native = ["dep:reqwest", "dep:tokio"]
+native = ["runtime", "dep:reqwest", "tokio/full"]
+# Batch decryption in parallel on tokio, without the HTTP client of `native`: for a client that
+# brings its own `HttpClient`. `native` turns it on.
+runtime = ["dep:tokio"]
 totp = ["dep:totp-rs"]
 full = ["native", "totp"]
 # Interop tests with OpenPGP.js: needs node and `npm ci --prefix tests/interop`.
@@ -64,8 +67,8 @@ regex-lite = "0.1"
 # The characters of a secret as users see them (emoji), for its entropy
 unicode-segmentation = "1"
 
-# Async runtime (gated behind native feature)
-tokio = { version = "1", features = ["full"], optional = true }
+# Async runtime (gated behind the runtime feature; `native` adds the rest of tokio)
+tokio = { version = "1", features = ["rt", "sync"], optional = true }
 
 # HTTP client (gated behind native feature)
 reqwest = { version = "0.12", features = ["json", "rustls-tls", "rustls-tls-native-roots", "cookies"], default-features = false, optional = true }

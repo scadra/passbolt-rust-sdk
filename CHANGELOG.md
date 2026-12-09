@@ -4,6 +4,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Rust: the `runtime` feature, parallel batch decryption (`decrypt_secrets_batch`) on tokio
+  without the reqwest client of `native`, for a client that brings its own `HttpClient`. `native`
+  turns it on and brings the same dependencies as before
 - Passkeys, the `v5-passkey` resources of Passbolt 5.19: `passkey::passkeys_available` (the
   server lists the type), `passkey::find_passkeys` (by relying party id and allowed credential
   ids), `ResourceView::passkey()` (relying party, credential id, user handle, PRF support). As in
