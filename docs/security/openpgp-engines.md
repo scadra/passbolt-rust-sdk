@@ -124,6 +124,14 @@ paid at the first operation of a session instead of at each one.
 - **GopenPGP and OpenPGP.js** keep the unlocked key in Go or JavaScript memory, which their
   garbage collectors may copy before it is freed.
 
+### Off the executor
+
+rPGP runs the operations of a key (S2K, RSA, ECDH) on a pool of threads of the SDK, one per CPU,
+not on the thread that polls the future: an executor does not lose a thread for the
+milliseconds of an RSA decryption. The pool needs no runtime, tokio or other. Each operation gets
+a copy of its input; the passphrase and the plaintext are copied into buffers zeroized when the
+operation ends. In WebAssembly, where there are no threads, rPGP runs on the calling thread.
+
 ## Choose the engine
 
 In Rust, enable the feature and set `SdkConfig.openpgp`:

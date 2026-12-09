@@ -4,6 +4,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- rPGP runs the operations of a key (S2K, RSA, ECDH) on a pool of threads of the SDK, one per
+  CPU, instead of on the thread that polls their future: an async executor is no longer blocked
+  for the milliseconds of an RSA decryption. No runtime needed; in WebAssembly, unchanged
 - Rust: the `runtime` feature, parallel batch decryption (`decrypt_secrets_batch`) on tokio
   without the reqwest client of `native`, for a client that brings its own `HttpClient`. `native`
   turns it on and brings the same dependencies as before

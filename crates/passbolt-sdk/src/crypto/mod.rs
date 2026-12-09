@@ -17,6 +17,8 @@
 mod gopenpgp;
 #[cfg(feature = "openpgpjs")]
 mod openpgpjs;
+#[cfg(not(target_arch = "wasm32"))]
+mod pool;
 mod rpgp;
 #[cfg(all(feature = "sequoia", not(target_arch = "wasm32")))]
 mod sequoia;

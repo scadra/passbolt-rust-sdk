@@ -14,6 +14,11 @@
 //!
 //! A private key is unlocked once per passphrase, until its last handle is dropped: the S2K of
 //! a key costs tens of milliseconds.
+//!
+//! The operations of a private or public key (S2K, RSA, ECDH) run on the threads of the
+//! [`pool`](super::pool), not on the thread that polls their future, which an executor would
+//! otherwise lose for milliseconds; in WebAssembly, on the calling thread. They are given copies
+//! of their input, the passphrase and plaintext in [`Zeroizing`] buffers.
 
 use std::sync::{Arc, Mutex};
 
@@ -30,6 +35,7 @@ use pgp::types::{
     DecryptionKey, EskType, KeyDetails, KeyVersion, Password, PkeskVersion, VerifyingKey,
 };
 use sha2::{Digest, Sha256};
+use zeroize::Zeroizing;
 
 use super::{key_of, ready, CryptoFuture, Engine, KeyHandle, SessionKey};
 use crate::error::CryptoError;
@@ -107,6 +113,29 @@ impl PrivateKey {
     }
 }
 
+/// `job` off the thread that polls its future, where there are threads.
+#[cfg(not(target_arch = "wasm32"))]
+fn offload<T: Send + 'static>(
+    lost: fn(String) -> CryptoError,
+    job: impl FnOnce() -> Result<T, CryptoError> + Send + 'static,
+) -> CryptoFuture<'static, T> {
+    super::pool::run(lost, job)
+}
+
+/// `job`, at once: WebAssembly has no threads to give it.
+#[cfg(target_arch = "wasm32")]
+fn offload<T: Send + 'static>(
+    _lost: fn(String) -> CryptoError,
+    job: impl FnOnce() -> Result<T, CryptoError> + Send + 'static,
+) -> CryptoFuture<'static, T> {
+    ready(job())
+}
+
+/// Owned copies of `handles`, for a job of the pool.
+fn owned(handles: &[&KeyHandle]) -> Vec<KeyHandle> {
+    handles.iter().map(|handle| Arc::clone(handle)).collect()
+}
+
 impl Engine for Rpgp {
     fn name(&self) -> &'static str {
         if self.post_quantum {
@@ -138,11 +167,12 @@ impl Engine for Rpgp {
         private_key: &'a KeyHandle,
         passphrase: &'a str,
     ) -> CryptoFuture<'a, Vec<u8>> {
-        let decrypted = || {
-            let key = unlock_for_decryption(private_key, passphrase)?;
-            decrypt_message(armored_message, &key, UNLOCKED)
-        };
-        ready(decrypted())
+        let (message, private_key) = (armored_message.to_owned(), Arc::clone(private_key));
+        let passphrase = Zeroizing::new(passphrase.to_owned());
+        offload(CryptoError::Decrypt, move || {
+            let key = unlock_for_decryption(&private_key, &passphrase)?;
+            decrypt_message(&message, &key, UNLOCKED)
+        })
     }
 
     fn decrypt_keeping_session_key<'a>(
@@ -151,11 +181,12 @@ impl Engine for Rpgp {
         private_key: &'a KeyHandle,
         passphrase: &'a str,
     ) -> CryptoFuture<'a, (Vec<u8>, SessionKey)> {
-        let decrypted = || {
-            let key = unlock_for_decryption(private_key, passphrase)?;
-            decrypt_message_keeping_session_key(armored_message, &key, UNLOCKED)
-        };
-        ready(decrypted())
+        let (message, private_key) = (armored_message.to_owned(), Arc::clone(private_key));
+        let passphrase = Zeroizing::new(passphrase.to_owned());
+        offload(CryptoError::Decrypt, move || {
+            let key = unlock_for_decryption(&private_key, &passphrase)?;
+            decrypt_message_keeping_session_key(&message, &key, UNLOCKED)
+        })
     }
 
     fn decrypt_with_session_key<'a>(
@@ -173,16 +204,14 @@ impl Engine for Rpgp {
         passphrase: &'a str,
         verification_keys: &'a [&'a KeyHandle],
     ) -> CryptoFuture<'a, Vec<u8>> {
-        let verified = || {
-            let key = unlock_for_decryption(private_key, passphrase)?;
-            decrypt_and_verify(
-                armored_message,
-                &key,
-                UNLOCKED,
-                &public_keys(verification_keys)?,
-            )
-        };
-        ready(verified())
+        let (message, private_key) = (armored_message.to_owned(), Arc::clone(private_key));
+        let passphrase = Zeroizing::new(passphrase.to_owned());
+        let verification_keys = owned(verification_keys);
+        offload(CryptoError::Decrypt, move || {
+            let key = unlock_for_decryption(&private_key, &passphrase)?;
+            let verification_keys: Vec<&KeyHandle> = verification_keys.iter().collect();
+            decrypt_and_verify(&message, &key, UNLOCKED, &public_keys(&verification_keys)?)
+        })
     }
 
     fn encrypt<'a>(
@@ -190,10 +219,12 @@ impl Engine for Rpgp {
         plaintext: &'a [u8],
         recipients: &'a [&'a KeyHandle],
     ) -> CryptoFuture<'a, String> {
-        ready(
-            public_keys(recipients)
-                .and_then(|keys| encrypt_message(plaintext, &keys, self.post_quantum)),
-        )
+        let (plaintext, recipients) = (Zeroizing::new(plaintext.to_vec()), owned(recipients));
+        let post_quantum = self.post_quantum;
+        offload(CryptoError::Encrypt, move || {
+            let recipients: Vec<&KeyHandle> = recipients.iter().collect();
+            encrypt_message(&plaintext, &public_keys(&recipients)?, post_quantum)
+        })
     }
 
     fn sign_and_encrypt<'a>(
@@ -202,7 +233,14 @@ impl Engine for Rpgp {
         signers: &'a [(&'a KeyHandle, &'a str)],
         recipients: &'a [&'a KeyHandle],
     ) -> CryptoFuture<'a, String> {
-        let signed = || {
+        let plaintext = Zeroizing::new(plaintext.to_owned());
+        let signers: Vec<(KeyHandle, Zeroizing<String>)> = signers
+            .iter()
+            .map(|(key, passphrase)| (Arc::clone(key), Zeroizing::new((*passphrase).to_owned())))
+            .collect();
+        let recipients = owned(recipients);
+        let post_quantum = self.post_quantum;
+        offload(CryptoError::Encrypt, move || {
             let unlocked = signers
                 .iter()
                 .map(|(key, passphrase)| key_of::<PrivateKey>(key)?.unlock(passphrase))
@@ -214,14 +252,14 @@ impl Engine for Rpgp {
                     passphrase: UNLOCKED,
                 })
                 .collect();
+            let recipients: Vec<&KeyHandle> = recipients.iter().collect();
             sign_and_encrypt(
-                plaintext,
+                &plaintext,
                 &signers,
-                &public_keys(recipients)?,
-                self.post_quantum,
+                &public_keys(&recipients)?,
+                post_quantum,
             )
-        };
-        ready(signed())
+        })
     }
 }
 
