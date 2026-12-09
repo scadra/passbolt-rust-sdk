@@ -124,6 +124,56 @@ impl Samples {
     }
 }
 
+/// The answers of a registration and of a sign in, from options of the declared types.
+fn add_passkey_responses(samples: &mut Samples) -> Result<(), Box<dyn Error>> {
+    use passbolt_sdk::passkey::authenticator::{get_assertion, make_credential};
+    use passbolt_sdk::passkey::webauthn::{
+        prepare_authentication, prepare_registration, CreationOptions, RequestOptions,
+    };
+
+    let creation_options = serde_json::json!({
+        "rp": {"id": "example.com", "name": "Example"},
+        "user": {"id": "AQID", "name": "ada@example.com", "displayName": "Ada"},
+        "challenge": "AQID",
+        "pubKeyCredParams": [{"type": "public-key", "alg": -7}],
+        "extensions": {"credProps": true, "prf": {"eval": {"first": "AQ"}}}
+    });
+    samples.add(
+        "passkeyCreationOptions",
+        "PasskeyCreationOptions",
+        &creation_options,
+    )?;
+    let options: CreationOptions = serde_json::from_value(creation_options)?;
+    let registration = prepare_registration("https://example.com", &options)?;
+    let credential = make_credential(&registration.rp_id, true)?;
+    samples.add(
+        "passkeyRegistration",
+        "PasskeyRegistrationResponse",
+        &registration.response(&credential)?,
+    )?;
+
+    let request_options = serde_json::json!({"challenge": "AQID", "rpId": "example.com"});
+    samples.add(
+        "passkeyRequestOptions",
+        "PasskeyRequestOptions",
+        &request_options,
+    )?;
+    let options: RequestOptions = serde_json::from_value(request_options)?;
+    let authentication = prepare_authentication("https://example.com", &options)?;
+    let assertion = get_assertion(
+        &authentication.rp_id,
+        &authentication.client_data_json,
+        true,
+        &credential.private_key,
+    )?;
+    samples.add(
+        "passkeyAuthentication",
+        "PasskeyAuthenticationResponse",
+        &authentication.response("AQID", "AQID", &assertion, None)?,
+    )?;
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let mut samples = Samples(String::from("import type * as T from \"./types.js\";\n\n"));
 
@@ -144,6 +194,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         &ResourceView::new(resource_v5, Some(metadata), &resource_types)?,
     )?;
     samples.add("resourceTypes", "ResourceType[]", &resource_types)?;
+    add_passkey_responses(&mut samples)?;
 
     let folder: Folder = fixture("folder")?;
     samples.add(

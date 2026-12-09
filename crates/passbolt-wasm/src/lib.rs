@@ -23,6 +23,7 @@ mod http;
 use passbolt_sdk::config::SdkConfig;
 use passbolt_sdk::error::PassboltError;
 use passbolt_sdk::generator::{PasswordPolicies, Strength, PIN_CODE_MIN_LENGTH};
+use passbolt_sdk::passkey::webauthn::{CreationOptions, RequestOptions};
 use passbolt_sdk::types::{SecretData, TotpData};
 use passbolt_sdk::PassboltSdk;
 use serde::{Deserialize, Serialize};
@@ -86,7 +87,22 @@ const fn error_code(error: &PassboltError) -> &'static str {
         PassboltError::Json(_) => "INVALID_RESPONSE",
         PassboltError::Config(_) => "CONFIG",
         PassboltError::InvalidArgument(_) => "INVALID_ARGUMENT",
+        PassboltError::Passkey(passkey) => passkey_error_code(passkey),
         _ => "UNKNOWN",
+    }
+}
+
+const fn passkey_error_code(error: &passbolt_sdk::PasskeyError) -> &'static str {
+    use passbolt_sdk::PasskeyError;
+
+    match error {
+        PasskeyError::UserVerificationRequired => "PASSKEY_USER_VERIFICATION_REQUIRED",
+        PasskeyError::Excluded(_) => "PASSKEY_EXCLUDED",
+        PasskeyError::NoCredential(_) => "PASSKEY_NO_CREDENTIAL",
+        PasskeyError::Ambiguous { .. } => "PASSKEY_AMBIGUOUS",
+        PasskeyError::Unavailable(_) => "PASSKEY_UNAVAILABLE",
+        PasskeyError::NotRegistered(_) => "PASSKEY_NOT_REGISTERED",
+        _ => "PASSKEY_UNSUPPORTED",
     }
 }
 
@@ -579,6 +595,95 @@ impl PassboltSession {
         .await
         .map_err(to_js_error)?;
         to_js_value(&views)
+    }
+
+    /// Whether the server keeps passkeys: it lists their resource type.
+    #[wasm_bindgen(js_name = "passkeysAvailable")]
+    pub async fn passkeys_available(&self) -> Result<bool, JsValue> {
+        passbolt_sdk::passkey::passkeys_available(&self.client)
+            .await
+            .map_err(to_js_error)
+    }
+
+    /// The passkeys of the user answering the request options of the website at `origin`
+    /// (`https://example.com`), in their JSON form, for the user to choose one. Without their
+    /// secrets: the secret of a passkey is never disclosed.
+    #[wasm_bindgen(
+        js_name = "findPasskeysForRequest",
+        unchecked_return_type = "ResourceView[]"
+    )]
+    pub async fn find_passkeys_for_request(
+        &self,
+        origin: String,
+        #[wasm_bindgen(unchecked_param_type = "PasskeyRequestOptions")] options: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        let options: RequestOptions = object_from_js(options, "passkey request options")?;
+        let views =
+            passbolt_sdk::passkey::find_passkeys_for_request(&self.client, &origin, &options)
+                .await
+                .map_err(to_js_error)?;
+        to_js_value(&views)
+    }
+
+    /// Register a new passkey with the website at `origin`, from the creation options it gave
+    /// `navigator.credentials.create()` in their JSON form, and keep it as a personal passkey
+    /// resource. `userVerified`: the user was verified for it; `name` of the resource, by
+    /// default the site name. `response` is what `create()` resolves to.
+    #[wasm_bindgen(
+        js_name = "registerPasskey",
+        unchecked_return_type = "PasskeyRegistration"
+    )]
+    pub async fn register_passkey(
+        &self,
+        origin: String,
+        #[wasm_bindgen(unchecked_param_type = "PasskeyCreationOptions")] options: JsValue,
+        #[wasm_bindgen(js_name = "userVerified")] user_verified: bool,
+        name: Option<String>,
+    ) -> Result<JsValue, JsValue> {
+        let options: CreationOptions = object_from_js(options, "passkey creation options")?;
+        let registration = passbolt_sdk::passkey::register_passkey(
+            &self.client,
+            &origin,
+            &options,
+            name.as_deref(),
+            user_verified,
+        )
+        .await
+        .map_err(to_js_error)?;
+        to_js_value(&serde_json::json!({
+            "resourceId": registration.resource.id,
+            "response": registration.response,
+        }))
+    }
+
+    /// Sign in to the website at `origin` with a passkey, from the request options it gave
+    /// `navigator.credentials.get()` in their JSON form. `resourceId`: the passkey the user
+    /// chose, none for the only one. `response` is what `get()` resolves to.
+    #[wasm_bindgen(
+        js_name = "authenticateWithPasskey",
+        unchecked_return_type = "PasskeyAuthentication"
+    )]
+    pub async fn authenticate_with_passkey(
+        &self,
+        origin: String,
+        #[wasm_bindgen(unchecked_param_type = "PasskeyRequestOptions")] options: JsValue,
+        #[wasm_bindgen(js_name = "userVerified")] user_verified: bool,
+        #[wasm_bindgen(js_name = "resourceId")] resource_id: Option<String>,
+    ) -> Result<JsValue, JsValue> {
+        let options: RequestOptions = object_from_js(options, "passkey request options")?;
+        let authentication = passbolt_sdk::passkey::authenticate_with_passkey(
+            &self.client,
+            &origin,
+            &options,
+            resource_id.as_deref(),
+            user_verified,
+        )
+        .await
+        .map_err(to_js_error)?;
+        to_js_value(&serde_json::json!({
+            "resourceId": authentication.resource_id,
+            "response": authentication.response,
+        }))
     }
 
     /// Create a resource of any type from `{name, resource_type?, username?, uris?, password?,

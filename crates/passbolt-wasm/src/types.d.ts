@@ -78,6 +78,19 @@ export type PassboltErrorCode =
   | "INVALID_RESPONSE"
   | "CONFIG"
   | "INVALID_ARGUMENT"
+  /** The passkey request asks for what Passbolt passkeys cannot do: let another authenticator answer. */
+  | "PASSKEY_UNSUPPORTED"
+  /** The website requires a verified user: verify the user, then try again. */
+  | "PASSKEY_USER_VERIFICATION_REQUIRED"
+  /** The account already has a passkey the website excludes (`InvalidStateError`). */
+  | "PASSKEY_EXCLUDED"
+  | "PASSKEY_NO_CREDENTIAL"
+  /** Several passkeys answer: choose one by its resource id. */
+  | "PASSKEY_AMBIGUOUS"
+  /** The passkey does not match its resource (`NotAllowedError`). */
+  | "PASSKEY_UNAVAILABLE"
+  /** The passkey may be saved, its website did not get it (`NotAllowedError`). */
+  | "PASSKEY_NOT_REGISTERED"
   | "UNKNOWN";
 
 /**
@@ -266,13 +279,104 @@ export interface ResourceView {
   created: Timestamp | null;
   modified: Timestamp | null;
   expired: Timestamp | null;
-  /** The decrypted v5 metadata, or the v4 fields. */
+  /**
+   * The decrypted v5 metadata, or the v4 fields; for a passkey, `passkey` holds its `rp_id`,
+   * `credential_id`, `user_handle` and `prf_support`.
+   */
   metadata: { [field: string]: Json };
   password?: string | null;
   /** The decrypted secret. */
   secret?: { [field: string]: Json } | null;
   /** Why the metadata or the secret could not be decrypted. */
   error?: string | null;
+}
+
+/** A credential of a website, its `id` in base64url. */
+export interface PasskeyCredentialDescriptor {
+  type: string;
+  id: string;
+  transports?: string[];
+}
+
+/** PRF inputs, in base64url. */
+export interface PasskeyPrfValues {
+  first: string;
+  second?: string;
+}
+
+/** The extensions Passbolt passkeys answer; others are ignored. */
+export interface PasskeyExtensionInputs {
+  credProps?: boolean;
+  prf?: { eval?: PasskeyPrfValues; evalByCredential?: { [credentialId: string]: PasskeyPrfValues } };
+  largeBlob?: { support?: string; read?: boolean; write?: string };
+}
+
+/**
+ * `PublicKeyCredentialCreationOptionsJSON`: the options of `navigator.credentials.create()`,
+ * bytes in base64url. Other members are ignored.
+ */
+export interface PasskeyCreationOptions {
+  rp: { id?: string; name: string };
+  user: { id: string; name: string; displayName: string };
+  challenge: string;
+  pubKeyCredParams: { type: string; alg: number }[];
+  excludeCredentials?: PasskeyCredentialDescriptor[];
+  authenticatorSelection?: { authenticatorAttachment?: string; userVerification?: string };
+  extensions?: PasskeyExtensionInputs;
+}
+
+/** `PublicKeyCredentialRequestOptionsJSON`: the options of `navigator.credentials.get()`. */
+export interface PasskeyRequestOptions {
+  challenge: string;
+  rpId?: string;
+  allowCredentials?: PasskeyCredentialDescriptor[];
+  userVerification?: string;
+  extensions?: PasskeyExtensionInputs;
+}
+
+/** `RegistrationResponseJSON`: what `navigator.credentials.create()` resolves to. */
+export interface PasskeyRegistrationResponse {
+  id: string;
+  rawId: string;
+  type: string;
+  authenticatorAttachment: string;
+  response: {
+    clientDataJSON: string;
+    authenticatorData: string;
+    transports: string[];
+    /** `SubjectPublicKeyInfo` DER, in base64url. */
+    publicKey: string;
+    publicKeyAlgorithm: number;
+    attestationObject: string;
+  };
+  clientExtensionResults: { [extension: string]: Json };
+}
+
+/** `AuthenticationResponseJSON`: what `navigator.credentials.get()` resolves to. */
+export interface PasskeyAuthenticationResponse {
+  id: string;
+  rawId: string;
+  type: string;
+  authenticatorAttachment: string;
+  response: {
+    clientDataJSON: string;
+    authenticatorData: string;
+    signature: string;
+    userHandle: string;
+  };
+  clientExtensionResults: { [extension: string]: Json };
+}
+
+/** `registerPasskey`: the passkey resource that keeps the new passkey, and the answer. */
+export interface PasskeyRegistration {
+  resourceId: string;
+  response: PasskeyRegistrationResponse;
+}
+
+/** `authenticateWithPasskey`: the passkey resource that signed, and the answer. */
+export interface PasskeyAuthentication {
+  resourceId: string;
+  response: PasskeyAuthenticationResponse;
 }
 
 export interface TotpData {
