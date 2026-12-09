@@ -16,5 +16,6 @@ pub mod export;
 pub mod gendoc;
 pub mod generate;
 pub mod import;
+pub mod passkey;
 pub mod root;
 pub mod verify;

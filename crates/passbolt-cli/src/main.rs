@@ -946,6 +946,10 @@ async fn dispatch(
             Box::pin(cli::import::run(args, client, json_output)).await?;
         }
 
+        Commands::Passkey(args) => {
+            Box::pin(cli::passkey::run(args, client, json_output)).await?;
+        }
+
         // ── Migrate metadata ────────────────────────────────────────────────
         Commands::MigrateMetadata { shared_only } => {
             let upgraded =

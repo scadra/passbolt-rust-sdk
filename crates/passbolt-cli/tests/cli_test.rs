@@ -605,3 +605,13 @@ fn test_generate_refuses_settings_that_cannot_generate() {
         .failure()
         .stderr(contains("between 8 and 128"));
 }
+
+#[test]
+fn test_passkey_register_says_what_it_prints() {
+    passbolt()
+        .args(["passkey", "register", "--help"])
+        .assert()
+        .success()
+        .stdout(contains("registration response"))
+        .stdout(contains("--verify-user"));
+}

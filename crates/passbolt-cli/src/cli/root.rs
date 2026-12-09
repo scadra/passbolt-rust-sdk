@@ -213,6 +213,9 @@ pub enum Commands {
     /// Import a CSV file of another password manager
     Import(crate::cli::import::ImportArgs),
 
+    /// List passkeys, register one with a website, sign in to a website with one
+    Passkey(crate::cli::passkey::PasskeyArgs),
+
     /// Upgrade v4 resources to v5: their name, username, URI and description get encrypted
     /// (administrators)
     MigrateMetadata {
