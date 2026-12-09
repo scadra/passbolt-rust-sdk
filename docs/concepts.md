@@ -82,9 +82,12 @@ metadata and which in the secret. You must set the fields marked as required.
 | `v5-note` | name, uris, description, icon | description (required): the secret note |
 | `v5-pin-code` | name, description, icon | pin_code (required, 4 to 12 digits), description |
 | `v5-custom-fields` | name, uris, description, icon, custom fields (required) | custom fields (required) |
+| `v5-passkey` | name, username, uris, description, icon, passkey (required: relying party, credential id, user handle) | the passkey private key and PRF secrets, never disclosed |
 
 :::note
-`v5-password-string` can be read but not created: the server refuses it.
+`v5-password-string` can be read but not created: the server refuses it. A `v5-passkey` is
+created by registering it with its website, never by hand, and its secret is never read: see
+[passkeys](guides/passkeys.md).
 :::
 
 ### Choose the type on create

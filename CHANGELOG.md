@@ -22,6 +22,16 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   verify; `passkey::find_passkeys_for_request` and `passkey::authenticate_with_passkey`: the
   answer to `navigator.credentials.get()`, signed with the passkey the user chose, once its secret
   matches its resource
+- Passkeys in every binding: `passkeys_available`, `find_passkeys_for_request`, `register_passkey`
+  and `authenticate_with_passkey` on both FFI clients (options and answers as WebAuthn JSON
+  strings, `PasskeyRegistration`, `PasskeyAuthentication`), `ResourceView.passkey`
+  (`PasskeyMetadata`), `PassboltError.Passkey` with its `PasskeyErrorKind` (`PasskeyError` in
+  Python and Ruby); `passkeysAvailable`, `findPasskeysForRequest`, `registerPasskey`,
+  `authenticateWithPasskey` in JavaScript and PHP, with the `PASSKEY_*` error codes
+- CLI: `passbolt passkey list`, `passkey register` and `passkey sign-in`, from the WebAuthn JSON
+  options of a website; `--verify-user` asks the passphrase again
+- Docs: the passkeys guide, `passbolt passkey`, the passkey methods and records of the API
+  reference
 - `skills/passbolt-sdk/SKILL.md`: an agent skill for every language, with the principles to
   follow (look names up, read the error, verify the work) and how Passbolt data works
 - Python docs: "Mistakes to avoid", the wrong then the right form of the calls agents got
