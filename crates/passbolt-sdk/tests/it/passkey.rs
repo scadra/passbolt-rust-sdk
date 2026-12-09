@@ -10,15 +10,27 @@
 // @link          https://www.passbolt.com Passbolt(tm)
 // @since         0.2.0
 
-use passbolt_sdk::passkey::{find_passkeys, passkeys_available};
+use base64::engine::general_purpose::URL_SAFE_NO_PAD as BASE64URL;
+use base64::Engine;
+use hmac::{Hmac, Mac};
+use p256::ecdsa::signature::Verifier;
+use p256::ecdsa::{Signature, VerifyingKey};
+use p256::pkcs8::{DecodePrivateKey, DecodePublicKey};
+use passbolt_sdk::passkey::webauthn::{CreationOptions, RequestOptions};
+use passbolt_sdk::passkey::{
+    authenticate_with_passkey, find_passkeys, find_passkeys_for_request, passkeys_available,
+    register_passkey,
+};
 use passbolt_sdk::resource::create::{create_resource, NewResource};
 use passbolt_sdk::resource::get::get_resource_view;
 use passbolt_sdk::resource::list::list_resources;
 use passbolt_sdk::resource::share::share_resource;
 use passbolt_sdk::resource::update::{update_resource, ResourceChanges};
+use passbolt_sdk::PasskeyError;
 use passbolt_sdk::{PassboltError, ResourceQuery};
 use rstest::rstest;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 use crate::common::*;
 
@@ -269,4 +281,317 @@ async fn sharing_a_passkey_encrypts_its_secret_as_it_is_for_the_new_user() {
     let body = fake.body_of("PUT", &share_path);
     let shared = BETTY.decrypt_json(secret_of(&body, BETTY_ID));
     assert_eq!(shared, data::secret_v5_passkey());
+}
+
+const ORIGIN: &str = "https://login.example.com";
+const SECOND_PASSKEY_ID: &str = "7a5b2c30-0000-4000-8000-0000000000e3";
+
+fn creation_options() -> CreationOptions {
+    serde_json::from_value(json!({
+        "rp": {"id": "example.com", "name": "Example"},
+        "user": {"id": "tgxcV0RS0EwaVt_lsRJB63GS0tUJcLPeJz5o2rlkG8M", "name": "ada@example.com", "displayName": "Ada Lovelace"},
+        "challenge": "c2lnbi11cA",
+        "pubKeyCredParams": [{"type": "public-key", "alg": -7}],
+        "excludeCredentials": [{"type": "public-key", "id": "yuDS1TCepE-VXzAgRc2VJw"}],
+        "authenticatorSelection": {"userVerification": "required"},
+        "extensions": {"credProps": true}
+    }))
+    .unwrap()
+}
+
+fn request_options(changes: &Value) -> RequestOptions {
+    let mut options = json!({"challenge": "c2lnbi1pbg", "rpId": "example.com"});
+    for (key, value) in changes.as_object().unwrap() {
+        options[key] = value.clone();
+    }
+    serde_json::from_value(options).unwrap()
+}
+
+/// A server with passkeys, serving `resources` and creating the new one.
+fn passkey_server(resources: &[Value]) -> FakePassbolt {
+    let fake = FakePassbolt::new();
+    fake.with_directory();
+    fake.with_metadata_settings(
+        data::metadata_types_settings(),
+        data::metadata_keys_settings(),
+    );
+    fake.on("GET", "/resources.json", json!(resources));
+    fake.on(
+        "POST",
+        "/resources.json",
+        passkey_resource("v5-passkey", &data::metadata_passkey()),
+    );
+    fake
+}
+
+fn decoded(base64url: &Value) -> Vec<u8> {
+    BASE64URL.decode(base64url.as_str().unwrap()).unwrap()
+}
+
+/// Whether `signature` signs `authenticator_data || SHA-256(client_data)` for `public_key`.
+fn verifies(public_key: &p256::PublicKey, response: &Value) -> bool {
+    let mut signed = decoded(&response["authenticatorData"]);
+    signed.extend_from_slice(&Sha256::digest(decoded(&response["clientDataJSON"])));
+    let signature = Signature::from_der(&decoded(&response["signature"])).unwrap();
+    VerifyingKey::from(public_key)
+        .verify(&signed, &signature)
+        .is_ok()
+}
+
+fn fixture_public_key() -> p256::PublicKey {
+    let private_key = data::secret_v5_passkey()["passkey"]["private_key"].clone();
+    p256::SecretKey::from_pkcs8_der(&decoded(&private_key))
+        .unwrap()
+        .public_key()
+}
+
+fn assert_passkey_error(error: &PassboltError, expected: fn(&PasskeyError) -> bool) {
+    assert!(
+        matches!(error, PassboltError::Passkey(passkey_error) if expected(passkey_error)),
+        "unexpected error: {error:?}"
+    );
+}
+
+#[tokio::test]
+async fn registering_keeps_a_personal_passkey_the_answer_of_the_website_matches() {
+    let fake = passkey_server(&[]);
+    let client = login_ada(&fake).await;
+
+    let registration = register_passkey(&client, ORIGIN, &creation_options(), None, true)
+        .await
+        .unwrap();
+
+    let body = fake.body_of("POST", "/resources.json");
+    let metadata = ADA.decrypt_json(body["metadata"].as_str().unwrap());
+    let secret = ADA.decrypt_json(body["secrets"][0]["data"].as_str().unwrap());
+    let response = serde_json::to_value(&registration.response).unwrap();
+    assert_eq!(
+        body["resource_type_id"],
+        data::resource_type_id("v5-passkey")
+    );
+    assert_eq!(body["metadata_key_type"], "user_key");
+    assert_eq!(metadata["name"], "Example");
+    assert_eq!(metadata["username"], "ada@example.com");
+    assert_eq!(metadata["uris"], json!([ORIGIN]));
+    assert_eq!(
+        metadata["passkey"],
+        json!({
+            "rp_id": "example.com",
+            "credential_id": response["id"],
+            "user_handle": "tgxcV0RS0EwaVt_lsRJB63GS0tUJcLPeJz5o2rlkG8M",
+            "prf_support": true
+        })
+    );
+    assert_eq!(secret["resource_type_slug"], "v5-passkey");
+    assert_eq!(secret["username"], "ada@example.com");
+    assert_eq!(secret["passkey"]["credential_id"], response["id"]);
+    assert_eq!(secret["passkey"]["user_display_name"], "Ada Lovelace");
+    let private_key =
+        p256::SecretKey::from_pkcs8_der(&decoded(&secret["passkey"]["private_key"])).unwrap();
+    let public_key =
+        p256::PublicKey::from_public_key_der(&decoded(&response["response"]["publicKey"])).unwrap();
+    assert_eq!(private_key.public_key(), public_key);
+    assert_eq!(
+        response["clientExtensionResults"],
+        json!({"credProps": {"rk": true}})
+    );
+}
+
+#[tokio::test]
+async fn a_registration_can_name_its_passkey() {
+    let fake = passkey_server(&[]);
+    let client = login_ada(&fake).await;
+
+    register_passkey(&client, ORIGIN, &creation_options(), Some("Work"), true)
+        .await
+        .unwrap();
+
+    let body = fake.body_of("POST", "/resources.json");
+    assert_eq!(
+        ADA.decrypt_json(body["metadata"].as_str().unwrap())["name"],
+        "Work"
+    );
+}
+
+#[tokio::test]
+async fn a_passkey_the_website_excludes_is_not_registered_again() {
+    let fake = passkey_server(&[passkey_resource("v5-passkey", &data::metadata_passkey())]);
+    let client = login_ada(&fake).await;
+
+    let error = register_passkey(&client, ORIGIN, &creation_options(), None, true)
+        .await
+        .unwrap_err();
+
+    assert_passkey_error(&error, |error| matches!(error, PasskeyError::Excluded(_)));
+    assert!(fake.requests_to("POST", "/resources.json").is_empty());
+}
+
+#[tokio::test]
+async fn a_website_requiring_a_verified_user_gets_no_passkey_of_an_unverified_one() {
+    let fake = passkey_server(&[]);
+    let client = login_ada(&fake).await;
+
+    let error = register_passkey(&client, ORIGIN, &creation_options(), None, false)
+        .await
+        .unwrap_err();
+
+    assert_passkey_error(&error, |error| {
+        matches!(error, PasskeyError::UserVerificationRequired)
+    });
+    assert!(fake.requests_to("POST", "/resources.json").is_empty());
+}
+
+#[tokio::test]
+async fn no_passkey_is_registered_on_a_server_without_passkeys() {
+    let fake = passkey_server(&[]);
+    let mut types = data::resource_types();
+    types
+        .as_array_mut()
+        .unwrap()
+        .retain(|resource_type| resource_type["slug"] != "v5-passkey");
+    fake.on("GET", "/resource-types.json", types);
+    let client = login_ada(&fake).await;
+
+    let error = register_passkey(&client, ORIGIN, &creation_options(), None, true)
+        .await
+        .unwrap_err();
+
+    assert_passkey_error(&error, |error| {
+        matches!(error, PasskeyError::Unsupported(_))
+    });
+}
+
+#[tokio::test]
+async fn a_passkey_the_server_refuses_is_reported_as_not_saved() {
+    let fake = passkey_server(&[]);
+    fake.on_error("POST", "/resources.json", 400);
+    let client = login_ada(&fake).await;
+
+    let error = register_passkey(&client, ORIGIN, &creation_options(), None, true)
+        .await
+        .unwrap_err();
+
+    assert!(matches!(error, PassboltError::Api(_)), "{error:?}");
+}
+
+#[tokio::test]
+async fn signing_in_answers_with_a_signature_of_the_passkey_key() {
+    let fake = fake_serving_passkey();
+    let client = login_ada(&fake).await;
+
+    let authentication =
+        authenticate_with_passkey(&client, ORIGIN, &request_options(&json!({})), None, false)
+            .await
+            .unwrap();
+
+    let response = serde_json::to_value(&authentication.response).unwrap();
+    assert_eq!(authentication.resource_id, RESOURCE_ID);
+    assert_eq!(response["id"], "yuDS1TCepE-VXzAgRc2VJw");
+    assert_eq!(
+        response["response"]["userHandle"],
+        "tgxcV0RS0EwaVt_lsRJB63GS0tUJcLPeJz5o2rlkG8M"
+    );
+    assert!(verifies(&fixture_public_key(), &response["response"]));
+    let client_data: Value =
+        serde_json::from_slice(&decoded(&response["response"]["clientDataJSON"])).unwrap();
+    assert_eq!(
+        client_data,
+        json!({"type": "webauthn.get", "challenge": "c2lnbi1pbg", "origin": ORIGIN, "crossOrigin": false})
+    );
+}
+
+#[tokio::test]
+async fn signing_in_evaluates_the_prf_with_the_secret_of_the_passkey() {
+    let fake = fake_serving_passkey();
+    let client = login_ada(&fake).await;
+    let options = request_options(&json!({"extensions": {"prf": {"eval": {"first": "Zmlyc3Q"}}}}));
+
+    let authentication = authenticate_with_passkey(&client, ORIGIN, &options, None, true)
+        .await
+        .unwrap();
+
+    let secret = data::secret_v5_passkey()["passkey"]["hmac_credentials"]["cred_with_uv"].clone();
+    let mut expected = Hmac::<Sha256>::new_from_slice(&decoded(&secret)).unwrap();
+    expected.update(&Sha256::digest(b"WebAuthn PRF\0first"));
+    let response = serde_json::to_value(&authentication.response).unwrap();
+    assert_eq!(
+        response["clientExtensionResults"]["prf"]["results"]["first"],
+        BASE64URL.encode(expected.finalize().into_bytes())
+    );
+}
+
+#[rstest]
+#[case::other_relying_party(json!({"rpId": "login.example.com"}))]
+#[case::other_credential(json!({"allowCredentials": [{"type": "public-key", "id": "AAAAAAAAAAAAAAAAAAAAAA"}]}))]
+#[tokio::test]
+async fn signing_in_without_a_passkey_that_answers_is_refused(#[case] changes: Value) {
+    let fake = fake_serving_passkey();
+    let client = login_ada(&fake).await;
+
+    let error = authenticate_with_passkey(&client, ORIGIN, &request_options(&changes), None, true)
+        .await
+        .unwrap_err();
+
+    assert_passkey_error(&error, |error| {
+        matches!(error, PasskeyError::NoCredential(_))
+    });
+}
+
+#[tokio::test]
+async fn a_passkey_whose_secret_names_another_credential_does_not_sign() {
+    let mut secret = data::secret_v5_passkey();
+    secret["passkey"]["credential_id"] = "AAAAAAAAAAAAAAAAAAAAAA".into();
+    let resource = data::resource_v5_with_secret(
+        "v5-passkey",
+        &data::metadata_passkey(),
+        (&ADA, "user_key", ADA_GPGKEY_ID),
+        &secret.to_string(),
+    );
+    let fake = fake_serving(resource);
+    let client = login_ada(&fake).await;
+
+    let error =
+        authenticate_with_passkey(&client, ORIGIN, &request_options(&json!({})), None, true)
+            .await
+            .unwrap_err();
+
+    assert_passkey_error(&error, |error| {
+        matches!(error, PasskeyError::Unavailable(_))
+    });
+}
+
+/// Two passkeys of example.com, the second for another account.
+fn fake_serving_two_passkeys() -> FakePassbolt {
+    let first = passkey_resource("v5-passkey", &data::metadata_passkey());
+    let mut second_metadata = data::metadata_passkey();
+    second_metadata["name"] = "Second account".into();
+    let mut second = passkey_resource("v5-passkey", &second_metadata);
+    second["id"] = SECOND_PASSKEY_ID.into();
+    let fake = fake_serving(first.clone());
+    fake.on("GET", "/resources.json", json!([first, second]));
+    fake
+}
+
+#[tokio::test]
+async fn several_passkeys_answering_need_a_choice() {
+    let fake = fake_serving_two_passkeys();
+    let client = login_ada(&fake).await;
+    let options = request_options(&json!({}));
+
+    let candidates = find_passkeys_for_request(&client, ORIGIN, &options)
+        .await
+        .unwrap();
+    let error = authenticate_with_passkey(&client, ORIGIN, &options, None, true)
+        .await
+        .unwrap_err();
+    let chosen =
+        authenticate_with_passkey(&client, ORIGIN, &options, Some(SECOND_PASSKEY_ID), true)
+            .await
+            .unwrap();
+
+    assert_eq!(candidates.len(), 2);
+    assert_passkey_error(&error, |error| {
+        matches!(error, PasskeyError::Ambiguous { count: 2, .. })
+    });
+    assert_eq!(chosen.resource_id, SECOND_PASSKEY_ID);
 }

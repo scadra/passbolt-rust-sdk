@@ -84,6 +84,19 @@ pub async fn create_resource<H: HttpClient>(
     client: &PassboltSdk<H>,
     new_resource: &NewResource,
 ) -> Result<Resource, PassboltError> {
+    if new_resource.resource_type.as_deref() == Some(crate::passkey::RESOURCE_TYPE_SLUG) {
+        return Err(PassboltError::InvalidArgument(
+            "A passkey is not written by hand: registering it with its website creates it".into(),
+        ));
+    }
+    create_resource_of_any_type(client, new_resource).await
+}
+
+/// [`create_resource`], passkeys included: their registration creates them.
+pub(crate) async fn create_resource_of_any_type<H: HttpClient>(
+    client: &PassboltSdk<H>,
+    new_resource: &NewResource,
+) -> Result<Resource, PassboltError> {
     let settings = client.metadata_settings().await?;
     let slug = match &new_resource.resource_type {
         Some(slug) => slug.as_str(),
@@ -95,11 +108,6 @@ pub async fn create_resource<H: HttpClient>(
     if slug == "v5-password-string" {
         return Err(PassboltError::InvalidArgument(
             "v5-password-string is read-only: the server refuses to create it".into(),
-        ));
-    }
-    if slug == crate::passkey::RESOURCE_TYPE_SLUG {
-        return Err(PassboltError::InvalidArgument(
-            "A passkey is not written by hand: registering it with its website creates it".into(),
         ));
     }
     let types = client.resource_types().await?;

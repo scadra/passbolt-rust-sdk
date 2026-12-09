@@ -16,6 +16,12 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   zero, the PRF extension), `passkey::rp_id` (the relying party id an origin may use, with the
   Public Suffix List), `passkey::webauthn` (the WebAuthn JSON options of a website checked, the
   client data, the JSON answer with its extension outputs); `PasskeyError`
+- `passkey::register_passkey`: a new passkey for the `navigator.credentials.create()` options of
+  a website, kept as a personal passkey resource before the website gets its answer, refused for
+  an account the website excludes or a website requiring a verified user the caller did not
+  verify; `passkey::find_passkeys_for_request` and `passkey::authenticate_with_passkey`: the
+  answer to `navigator.credentials.get()`, signed with the passkey the user chose, once its secret
+  matches its resource
 - `skills/passbolt-sdk/SKILL.md`: an agent skill for every language, with the principles to
   follow (look names up, read the error, verify the work) and how Passbolt data works
 - Python docs: "Mistakes to avoid", the wrong then the right form of the calls agents got

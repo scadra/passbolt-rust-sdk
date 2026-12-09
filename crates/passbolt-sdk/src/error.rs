@@ -176,6 +176,16 @@ pub enum PasskeyError {
     /// The passkey does not match its resource, or cannot sign (`NotAllowedError` in a browser).
     #[error("Passkey unavailable: {0}")]
     Unavailable(String),
+
+    /// Saving the new passkey failed after its request may have reached the server: it may be
+    /// saved, the website did not get it. Registering again could keep two passkeys of the
+    /// account (`NotAllowedError` in a browser).
+    #[error("The passkey may be saved, but its website did not get it: {0}")]
+    NotRegistered(String),
+
+    /// Several passkeys answer the request: the user chooses one, by its resource id.
+    #[error("{count} passkeys of {rp_id} answer: choose one by its resource id")]
+    Ambiguous { rp_id: String, count: usize },
 }
 
 // ── Aggregator ───────────────────────────────────────────────────────────────
