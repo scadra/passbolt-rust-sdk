@@ -16,6 +16,11 @@
 //! The metadata names the relying party and the credential; the secret holds the private key
 //! and is never disclosed: it only signs.
 
+pub mod authenticator;
+mod cbor;
+pub mod rp_id;
+pub mod webauthn;
+
 use serde_json::Value;
 
 use crate::client::{PassboltSdk, ResourceQuery};

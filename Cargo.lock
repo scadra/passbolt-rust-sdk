@@ -3131,10 +3131,13 @@ dependencies = [
  "futures-executor",
  "hex",
  "hkdf",
+ "hmac",
  "js-sys",
+ "p256",
  "percent-encoding",
  "pgp",
  "proptest",
+ "psl",
  "rand 0.8.8",
  "regex-lite",
  "reqwest",
@@ -3556,6 +3559,15 @@ dependencies = [
  "rusty-fork",
  "tempfile",
  "unarray",
+]
+
+[[package]]
+name = "psl"
+version = "2.1.276"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0ba9e896b2b7fc423fa1a62cd6445ff72757bb8aae68aaa27f5ae93624a175a1"
+dependencies = [
+ "psl-types",
 ]
 
 [[package]]

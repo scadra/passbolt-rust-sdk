@@ -54,6 +54,11 @@ hex = "0.4"
 percent-encoding = "2"
 uuid = { version = "1", features = ["v4"] }
 url = "2"
+# Passkeys: ES256 keys of WebAuthn, the HMAC of the PRF extension, the Public Suffix List of
+# relying party ids; RustCrypto of the generation rPGP already builds.
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
+hmac = "0.12"
+psl = "2"
 # Resource type schemas (`pattern`)
 regex-lite = "0.1"
 # The characters of a secret as users see them (emoji), for its entropy

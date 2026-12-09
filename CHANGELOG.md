@@ -11,6 +11,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   and views leave it out, exports skip passkeys (`exchange::export::skipped_passkeys_count`). A
   passkey keeps what its website registered: updates change its name, URIs, description and icon
   only, and it cannot be created by hand
+- The passkey authenticator, without network, byte for byte as the browser extension builds
+  it: `passkey::authenticator` (ES256 credentials, "none" attestation, backed up, counter at
+  zero, the PRF extension), `passkey::rp_id` (the relying party id an origin may use, with the
+  Public Suffix List), `passkey::webauthn` (the WebAuthn JSON options of a website checked, the
+  client data, the JSON answer with its extension outputs); `PasskeyError`
 - `skills/passbolt-sdk/SKILL.md`: an agent skill for every language, with the principles to
   follow (look names up, read the error, verify the work) and how Passbolt data works
 - Python docs: "Mistakes to avoid", the wrong then the right form of the calls agents got

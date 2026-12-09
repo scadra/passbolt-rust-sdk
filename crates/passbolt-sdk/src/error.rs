@@ -150,6 +150,34 @@ fn collect_field_errors(path: &str, value: &serde_json::Value, errors: &mut Vec<
     }
 }
 
+/// Why a passkey ceremony did not take place.
+#[derive(Debug, Error)]
+#[non_exhaustive]
+pub enum PasskeyError {
+    /// The request asks for what Passbolt passkeys cannot do (another algorithm, an insecure
+    /// origin…): another authenticator should answer it, as the browser extension lets the
+    /// browser do.
+    #[error("Passkey request not supported: {0}")]
+    Unsupported(String),
+
+    /// The website requires user verification and the user was not verified.
+    #[error("The website requires the user to be verified")]
+    UserVerificationRequired,
+
+    /// A passkey of the user is among the credentials the website excludes: the account already
+    /// has one (`InvalidStateError` in a browser).
+    #[error("A passkey of this account is already registered for {0}")]
+    Excluded(String),
+
+    /// The user has no passkey the request accepts.
+    #[error("No passkey for {0}")]
+    NoCredential(String),
+
+    /// The passkey does not match its resource, or cannot sign (`NotAllowedError` in a browser).
+    #[error("Passkey unavailable: {0}")]
+    Unavailable(String),
+}
+
 // ── Aggregator ───────────────────────────────────────────────────────────────
 
 /// SDK-level error type for all Passbolt operations.
@@ -170,6 +198,9 @@ pub enum PassboltError {
 
     #[error(transparent)]
     Api(#[from] ApiError),
+
+    #[error(transparent)]
+    Passkey(#[from] PasskeyError),
 
     #[error("JSON error: {0}")]
     Json(#[from] serde_json::Error),
