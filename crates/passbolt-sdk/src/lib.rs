@@ -19,6 +19,8 @@
 //! # Example
 //!
 //! ```rust,no_run
+//! # #[cfg(feature = "native")]
+//! # mod example {
 //! use passbolt_sdk::{PassboltSdk, SdkConfig, NativeHttpClient, NativeHttpConfig};
 //!
 //! # async fn example() -> Result<(), Box<dyn std::error::Error>> {
@@ -33,6 +35,7 @@
 //! let http = NativeHttpClient::new(&http_config)?;
 //! // let client = PassboltSdk::login(http, &sdk_config, None, 3).await?;
 //! # Ok(())
+//! # }
 //! # }
 //! ```
 
