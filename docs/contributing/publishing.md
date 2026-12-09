@@ -17,7 +17,7 @@ Secrets and variables > Actions**). A registry without its variable is skipped.
 |---|---|---|
 | `PUBLISH_NPM` | npm `@switch-case/passbolt-sdk` | Secret `NPM_TOKEN` |
 | `PUBLISH_PYPI` | PyPI `switch-case-passbolt-sdk` | Trusted Publishing, environment `pypi` |
-| `PUBLISH_NUGET` | NuGet `SwitchCase.Passbolt.Sdk` | Trusted Publishing, environment `nuget`, variable `NUGET_USER` |
+| `PUBLISH_NUGET` | NuGet `SwitchCase.Passbolt.Sdk` | Trusted Publishing, environment `nuget`, secret `NUGET_USER` |
 | `PUBLISH_RUBYGEMS` | RubyGems `switch-case-passbolt-sdk` | Trusted Publishing, environment `rubygems` |
 | `PUBLISH_MAVEN` | Maven Central `<MAVEN_GROUP>:passbolt-sdk`, `:passbolt-sdk-android` | Secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` (Central Portal token), `MAVEN_GPG_PRIVATE_KEY` (armored), `MAVEN_GPG_PASSPHRASE` |
 | `PUBLISH_CRATES` | crates.io `<CRATES_PREFIX>-passbolt-sdk`, `-passbolt-cli` | Secret `CARGO_REGISTRY_TOKEN` |
@@ -48,10 +48,10 @@ workflow `sdk.yml`, and the environment of the table above.
 |---|---|
 | npm | An organization `switch-case` (free plan), and a granular access token with read and write on it. `--provenance` requires the `repository` of `packaging/js/package.json` to name this repository. |
 | PyPI | An account with 2FA, and a pending publisher (**Account > Publishing**) for the project `switch-case-passbolt-sdk`. |
-| NuGet | A trusted publishing policy for the owner `switch-case`, scope "Push new packages and package versions", package `SwitchCase.Passbolt.Sdk`. `NUGET_USER` is the nuget.org profile name. |
+| NuGet | A trusted publishing policy for the owner `switch-case`, scope "Push new packages and package versions", package `SwitchCase.Passbolt.Sdk`. The secret `NUGET_USER` is the nuget.org profile name. |
 | RubyGems | An account with MFA, and a pending trusted publisher for the gem `switch-case-passbolt-sdk`. |
 | Maven Central | Sign in to central.sonatype.com with GitHub, which verifies `io.github.scadra`; a user token; a GPG signing key, its public part sent to `keys.openpgp.org`. |
-| Go and Swift repositories | Two repositories, and a fine-grained personal access token with "Contents: read and write" on both, as `SDK_REPOSITORIES_TOKEN`. |
+| Go, Swift and PHP repositories | Three repositories, and a fine-grained personal access token with "Contents: read and write" on them, as `SDK_REPOSITORIES_TOKEN`. |
 | crates.io | A verified e-mail, and an API token with the `publish-new` and `publish-update` scopes for `switch-case-passbolt-*`. Once the crates exist, Trusted Publishing can replace it. |
 
 :::caution
