@@ -1009,7 +1009,7 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
 
   # Trusted Publishing: nuget.org trusts this workflow and its `nuget` environment, and gives a
-  # short-lived key to the profile of NUGET_USER.
+  # short-lived key to the profile of the secret NUGET_USER.
   publish-nuget:
     name: Publish NuGet
     needs: release-check
@@ -1030,7 +1030,7 @@ jobs:
       - id: login
         uses: NuGet/login@v1
         with:
-          user: ${{ vars.NUGET_USER }}
+          user: ${{ secrets.NUGET_USER }}
       - run: dotnet nuget push dist/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
