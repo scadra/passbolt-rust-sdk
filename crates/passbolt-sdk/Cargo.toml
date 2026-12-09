@@ -41,8 +41,9 @@ serde_json = "1"
 zeroize = { version = "1", features = ["derive"] }
 secrecy = { version = "0.10", features = ["serde"] }
 
-# OpenPGP — pure Rust
-pgp = { version = "0.21", default-features = false }
+# OpenPGP — pure Rust. bzip2 decompresses the messages GnuPG compresses with it, as the other
+# engines do; libbz2-rs-sys, in Rust.
+pgp = { version = "0.21", default-features = false, features = ["bzip2"] }
 rand = "0.8"
 
 # HIBP password breach check
@@ -95,7 +96,7 @@ rquickjs = { version = "0.14", features = ["parallel", "bindgen"], optional = tr
 
 # In the browser, rPGP reads the clock and the randomness through the Web APIs.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-pgp = { version = "0.21", default-features = false, features = ["wasm"] }
+pgp = { version = "0.21", default-features = false, features = ["bzip2", "wasm"] }
 wasm-bindgen = { version = "0.2", optional = true }
 js-sys = { version = "0.3", optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }

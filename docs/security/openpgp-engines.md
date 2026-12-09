@@ -124,6 +124,12 @@ paid at the first operation of a session instead of at each one.
 - **GopenPGP and OpenPGP.js** keep the unlocked key in Go or JavaScript memory, which their
   garbage collectors may copy before it is freed.
 
+### Compressed messages
+
+Passbolt clients write uncompressed messages. Every engine reads the ZIP, ZLIB and BZIP2 messages
+GnuPG writes, as the Passbolt server may for a key that asks for compression: rPGP decompresses
+BZIP2 with `libbz2-rs-sys`, a port of libbzip2 to Rust.
+
 ### Off the executor
 
 rPGP runs the operations of a key (S2K, RSA, ECDH) on a pool of threads of the SDK, one per CPU,

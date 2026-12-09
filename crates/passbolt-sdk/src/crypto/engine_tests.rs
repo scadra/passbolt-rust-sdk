@@ -39,6 +39,10 @@ const SIGN_ONLY_PUBLIC: &str = include_str!("../../tests/fixtures/keys/sign_only
 /// Written by OpenPGP.js: see `tests/fixtures/messages/README.md`.
 const SEIPD_V2_MESSAGE: &str = include_str!("../../tests/fixtures/messages/erin_seipd_v2.asc");
 const GNUPG_AEAD_MESSAGE: &str = include_str!("../../tests/fixtures/messages/erin_gnupg_aead.asc");
+/// Written by GnuPG, compressed: see `tests/fixtures/messages/README.md`.
+const GNUPG_ZLIB_MESSAGE: &str = include_str!("../../tests/fixtures/messages/erin_gnupg_zlib.asc");
+const GNUPG_BZIP2_MESSAGE: &str =
+    include_str!("../../tests/fixtures/messages/erin_gnupg_bzip2.asc");
 
 /// Every engine built in, started once for all tests.
 static ENGINES: LazyLock<Vec<OpenPgp>> = LazyLock::new(|| {
@@ -194,6 +198,26 @@ async fn test_no_message_is_written_for_an_unusable_key(#[case] public: &str) {
 
         assert!(
             encrypt_message(b"secret", &[&key]).await.is_err(),
+            "{openpgp:?}"
+        );
+    }
+}
+
+/// Passbolt clients write uncompressed messages; GnuPG compresses with the first algorithm of
+/// the recipient's preferences, ZLIB unless the key asks for BZIP2 first.
+#[rstest]
+#[case::zlib(GNUPG_ZLIB_MESSAGE)]
+#[case::bzip2(GNUPG_BZIP2_MESSAGE)]
+#[tokio::test]
+async fn test_compressed_messages_are_read(#[case] armored: &str) {
+    for openpgp in ENGINES.iter() {
+        let erin = openpgp.parse_private_key(ERIN_PRIVATE).unwrap();
+
+        let plaintext = decrypt_message(armored, &erin, ERIN_PASSPHRASE).await;
+
+        assert_eq!(
+            plaintext.as_deref().map_err(ToString::to_string),
+            Ok(b"line one\nline two".as_slice()),
             "{openpgp:?}"
         );
     }

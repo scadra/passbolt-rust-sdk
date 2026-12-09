@@ -4,6 +4,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- rPGP reads BZIP2-compressed messages, as GnuPG writes them for a key that puts BZIP2 first
+  in its preferences, as the other engines already did (`pgp/bzip2`, `libbz2-rs-sys` in Rust)
 - rPGP runs the operations of a key (S2K, RSA, ECDH) on a pool of threads of the SDK, one per
   CPU, instead of on the thread that polls their future: an async executor is no longer blocked
   for the milliseconds of an RSA decryption. No runtime needed; in WebAssembly, unchanged
