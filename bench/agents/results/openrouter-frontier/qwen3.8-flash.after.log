@@ -1,0 +1,85 @@
+[17:22:26] model=qwen/qwen3.8-flash sdk=after tasks=10 reps=3 already done=0 to run=30 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/qwen3.8-flash.after.jsonl
+[17:23:49]   list_all rep=0 attempt=1: none (llm 78s, 10532+8339 tok)
+[17:23:49] [1/30] list_all rep=0: success=True attempts=1 class=None 83s ETA 40 min
+[17:25:31]   list_favorites rep=0 attempt=1: none (llm 98s, 10539+9179 tok)
+[17:25:31] [2/30] list_favorites rep=0: success=True attempts=1 class=None 105s ETA 44 min
+[17:28:04]   list_owned rep=0 attempt=1: format (llm 155s, 10552+16384 tok)
+[17:30:34]   list_owned rep=0 attempt=2: exit_nonzero (llm 151s, 10589+16384 tok)
+[17:30:58]   list_owned rep=0 attempt=3: wrong_output (llm 19s, 10893+2414 tok)
+[17:30:58] [3/30] list_owned rep=0: success=False attempts=3 class=wrong_output 332s ETA 78 min
+[17:31:22]   read_password rep=0 attempt=1: none (llm 19s, 10528+1918 tok)
+[17:31:22] [4/30] read_password rep=0: success=True attempts=1 class=None 24s ETA 59 min
+[17:31:44]   create_resource rep=0 attempt=1: none (llm 17s, 10562+1811 tok)
+[17:31:44] [5/30] create_resource rep=0: success=True attempts=1 class=None 22s ETA 47 min
+[17:32:59]   share_user_read rep=0 attempt=1: none (llm 68s, 10581+7683 tok)
+[17:32:59] [6/30] share_user_read rep=0: success=True attempts=1 class=None 76s ETA 43 min
+[17:34:32]   share_group_update rep=0 attempt=1: none (llm 88s, 10567+8204 tok)
+[17:34:32] [7/30] share_group_update rep=0: success=True attempts=1 class=None 94s ETA 40 min
+[17:35:35]   folder_share rep=0 attempt=1: none (llm 54s, 10606+5840 tok)
+[17:35:35] [8/30] folder_share rep=0: success=True attempts=1 class=None 63s ETA 37 min
+[17:38:09]   wrong_passphrase rep=0 attempt=1: format (llm 154s, 10556+16384 tok)
+[17:39:19]   wrong_passphrase rep=0 attempt=2: none (llm 67s, 10593+8196 tok)
+[17:39:19] [9/30] wrong_passphrase rep=0: success=True attempts=2 class=None 224s ETA 40 min
+[17:40:11]   not_found rep=0 attempt=1: exit_nonzero (llm 49s, 10570+5206 tok)
+[17:40:36]   not_found rep=0 attempt=2: none (llm 22s, 10933+2114 tok)
+[17:40:36] [10/30] not_found rep=0: success=True attempts=2 class=None 77s ETA 37 min
+[17:41:02]   list_all rep=1 attempt=1: none (llm 21s, 10532+2394 tok)
+[17:41:02] [11/30] list_all rep=1: success=True attempts=1 class=None 26s ETA 32 min
+[17:42:12]   list_favorites rep=1 attempt=1: none (llm 64s, 10539+7931 tok)
+[17:42:12] [12/30] list_favorites rep=1: success=True attempts=1 class=None 70s ETA 30 min
+[17:44:37]   list_owned rep=1 attempt=1: format (llm 145s, 10552+16384 tok)
+[17:47:04]   list_owned rep=1 attempt=2: format (llm 147s, 10589+16384 tok)
+[17:49:36]   list_owned rep=1 attempt=3: format (llm 151s, 10626+16384 tok)
+[17:49:36] [13/30] list_owned rep=1: success=False attempts=3 class=format 444s ETA 36 min
+[17:52:00]   read_password rep=1 attempt=1: format (llm 145s, 10528+16384 tok)
+[17:54:18]   read_password rep=1 attempt=2: format (llm 137s, 10565+16384 tok)
+[17:54:50]   read_password rep=1 attempt=3: none (llm 27s, 10602+3291 tok)
+[17:54:50] [14/30] read_password rep=1: success=True attempts=3 class=None 314s ETA 37 min
+[17:56:05]   create_resource rep=1 attempt=1: none (llm 69s, 10562+7835 tok)
+[17:56:05] [15/30] create_resource rep=1: success=True attempts=1 class=None 75s ETA 34 min
+[17:58:48]   share_user_read rep=1 attempt=1: format (llm 164s, 10581+16384 tok)
+[17:59:27]   share_user_read rep=1 attempt=2: none (llm 31s, 10618+2974 tok)
+[17:59:27] [16/30] share_user_read rep=1: success=True attempts=2 class=None 202s ETA 33 min
+[18:01:45]   share_group_update rep=1 attempt=1: format (llm 138s, 10567+16384 tok)
+[18:02:39]   share_group_update rep=1 attempt=2: none (llm 49s, 10604+5297 tok)
+[18:02:39] [17/30] share_group_update rep=1: success=True attempts=2 class=None 193s ETA 31 min
+[18:03:10]   folder_share rep=1 attempt=1: none (llm 22s, 10606+2721 tok)
+[18:03:10] [18/30] folder_share rep=1: success=True attempts=1 class=None 31s ETA 27 min
+[18:05:17]   wrong_passphrase rep=1 attempt=1: none (llm 122s, 10556+11861 tok)
+[18:05:17] [19/30] wrong_passphrase rep=1: success=True attempts=1 class=None 127s ETA 25 min
+[18:07:23]   not_found rep=1 attempt=1: format (llm 126s, 10570+16384 tok)
+[18:08:26]   not_found rep=1 attempt=2: none (llm 60s, 10607+7308 tok)
+[18:08:26] [20/30] not_found rep=1: success=True attempts=2 class=None 189s ETA 23 min
+[18:09:03]   list_all rep=2 attempt=1: none (llm 32s, 10532+3283 tok)
+[18:09:03] [21/30] list_all rep=2: success=True attempts=1 class=None 37s ETA 20 min
+[18:09:50]   list_favorites rep=2 attempt=1: none (llm 41s, 10539+4126 tok)
+[18:09:50] [22/30] list_favorites rep=2: success=True attempts=1 class=None 47s ETA 17 min
+[18:12:23]   list_owned rep=2 attempt=1: format (llm 153s, 10552+16384 tok)
+[18:14:52]   list_owned rep=2 attempt=2: exit_nonzero (llm 147s, 10589+16384 tok)
+[18:15:43]   list_owned rep=2 attempt=3: none (llm 46s, 10764+5143 tok)
+[18:15:43] [23/30] list_owned rep=2: success=True attempts=3 class=None 353s ETA 16 min
+[18:18:00]   read_password rep=2 attempt=1: format (llm 137s, 10528+16384 tok)
+[18:18:30]   read_password rep=2 attempt=2: none (llm 25s, 10565+2996 tok)
+[18:18:30] [24/30] read_password rep=2: success=True attempts=2 class=None 167s ETA 14 min
+[18:18:49]   create_resource rep=2 attempt=1: none (llm 14s, 10562+1633 tok)
+[18:18:49] [25/30] create_resource rep=2: success=True attempts=1 class=None 19s ETA 11 min
+[18:20:46]   share_user_read rep=2 attempt=1: none (llm 109s, 10581+11631 tok)
+[18:20:46] [26/30] share_user_read rep=2: success=True attempts=1 class=None 117s ETA 9 min
+[18:23:20]   share_group_update rep=2 attempt=1: format (llm 153s, 10567+16384 tok)
+[18:24:22]   share_group_update rep=2 attempt=2: none (llm 57s, 10604+6216 tok)
+[18:24:22] [27/30] share_group_update rep=2: success=True attempts=2 class=None 216s ETA 7 min
+[18:26:39]   folder_share rep=2 attempt=1: format (llm 136s, 10606+16384 tok)
+[18:29:04]   folder_share rep=2 attempt=2: format (llm 145s, 10643+16384 tok)
+[18:31:30]   folder_share rep=2 attempt=3: format (llm 146s, 10680+16384 tok)
+[18:31:30] [28/30] folder_share rep=2: success=False attempts=3 class=format 428s ETA 5 min
+[18:34:03]   wrong_passphrase rep=2 attempt=1: format (llm 152s, 10556+16384 tok)
+[18:36:08]   wrong_passphrase rep=2 attempt=2: none (llm 123s, 10593+11434 tok)
+[18:36:08] [29/30] wrong_passphrase rep=2: success=True attempts=2 class=None 277s ETA 3 min
+[18:38:42]   not_found rep=2 attempt=1: format (llm 155s, 10570+16384 tok)
+[18:41:01]   not_found rep=2 attempt=2: none (llm 135s, 10607+14776 tok)
+[18:41:01] [30/30] not_found rep=2: success=True attempts=2 class=None 293s ETA 0 min
+[20:12:02] model=qwen/qwen3.8-flash sdk=after tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/qwen3.8-flash.after.jsonl
+[20:13:05] model=qwen/qwen3.8-flash sdk=after tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/qwen3.8-flash.after.jsonl
+[20:14:08] model=qwen/qwen3.8-flash sdk=after tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/qwen3.8-flash.after.jsonl
+[20:15:12] model=qwen/qwen3.8-flash sdk=after tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/qwen3.8-flash.after.jsonl
+[20:16:15] model=qwen/qwen3.8-flash sdk=after tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/qwen3.8-flash.after.jsonl

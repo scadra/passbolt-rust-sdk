@@ -221,8 +221,35 @@ What it shows:
 - Ministral 8B reaches 30 at `after-3`; its 28 at `after-5` is two runs of `list_owned`, within
   the intervals.
 
-The SDK helps in proportion to what the model can take from it. The next runs move to larger
-models, where the ten tasks no longer tell two versions apart: a hard set of six tasks
+Six frontier models then ran the six versions (`results/openrouter-frontier`, 16,384 output
+tokens for their reasoning). They pass all 1,080 runs, raw binding included, so final success
+tells nothing; first-try success does, from 154 out of 180 on `before` to 180 on `after-4`:
+
+| Model | before | after | after-2 | after-3 | after-4 | after-5 |
+|---|---|---|---|---|---|---|
+| Claude Sonnet 5.5 | 28 | 30 | 30 | 30 | 30 | 30 |
+| Claude Haiku 5.5 | 23 | 27 | 27 | 30 | 30 | 30 |
+| GPT-6.1 Terra | 27 | 27 | 30 | 30 | 30 | 30 |
+| GPT-6 Luna | 24 | 23 | 24 | 28 | 30 | 30 |
+| Kimi K3.1 Pro | 27 | 29 | 30 | 30 | 30 | 30 |
+| DeepSeek V4.1 Flash | 25 | 28 | 28 | 30 | 30 | 29 |
+
+Their failed first attempts fall on the traps the small models showed, and each goes with the
+fix that targets it:
+
+- `not_found`: 9 of 18 first attempts fail on `after`, all with `except passbolt.NotFoundError`,
+  which a 404 did not raise. One is left on `after-2` (#1).
+- `wrong_passphrase`: 17 of 18 fail on `before`, where the error text had to be guessed; none
+  from `after-3` (`WrongPassphraseError`, #10).
+- `list_owned`: 6, 5 and 6 fail on `before` to `after-2`, with exit code 0 and an empty list. 22
+  of these 54 first attempts filter on `resource.permissions`, which a list leaves empty. From
+  `after-3` (#14), all 54 use `owned_by_me=True`.
+
+A large model recovers on the second attempt; the trap costs it a round trip, not the run. Tokens
+per run still grow with the docs: 10,510 to 18,956 for Sonnet from `before` to `after-5`.
+
+The SDK helps in proportion to what the model can take from it. The next runs stay with the
+larger models, where the ten tasks no longer tell two versions apart: a hard set of six tasks
 ([#29](https://github.com/scadra/passbolt-rust-sdk/pull/29)), and `after-6` with an agent skill
 for every language ([#27](https://github.com/scadra/passbolt-rust-sdk/pull/27)).
 

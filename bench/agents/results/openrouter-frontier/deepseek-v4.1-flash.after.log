@@ -1,0 +1,68 @@
+[14:55:09] model=deepseek/deepseek-v4.1-flash sdk=after tasks=10 reps=3 already done=0 to run=30 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/deepseek-v4.1-flash.after.jsonl
+[14:55:44]   list_all rep=0 attempt=1: none (llm 2s, 10402+290 tok)
+[14:55:44] [1/30] list_all rep=0: success=True attempts=1 class=None 36s ETA 17 min
+[14:56:12]   list_favorites rep=0 attempt=1: none (llm 3s, 10409+533 tok)
+[14:56:12] [2/30] list_favorites rep=0: success=True attempts=1 class=None 28s ETA 15 min
+[14:56:44]   list_owned rep=0 attempt=1: none (llm 12s, 10422+2456 tok)
+[14:56:44] [3/30] list_owned rep=0: success=True attempts=1 class=None 34s ETA 15 min
+[14:57:08]   read_password rep=0 attempt=1: none (llm 4s, 10399+909 tok)
+[14:57:08] [4/30] read_password rep=0: success=True attempts=1 class=None 25s ETA 13 min
+[14:57:34]   create_resource rep=0 attempt=1: none (llm 2s, 10432+283 tok)
+[14:57:34] [5/30] create_resource rep=0: success=True attempts=1 class=None 27s ETA 12 min
+[14:57:56]   share_user_read rep=0 attempt=1: none (llm 4s, 10454+999 tok)
+[14:57:56] [6/30] share_user_read rep=0: success=True attempts=1 class=None 22s ETA 11 min
+[14:58:40]   share_group_update rep=0 attempt=1: none (llm 17s, 10442+4145 tok)
+[14:58:40] [7/30] share_group_update rep=0: success=True attempts=1 class=None 45s ETA 12 min
+[14:59:38]   folder_share rep=0 attempt=1: none (llm 4s, 10478+983 tok)
+[14:59:38] [8/30] folder_share rep=0: success=True attempts=1 class=None 60s ETA 13 min
+[14:59:57]   wrong_passphrase rep=0 attempt=1: exit_nonzero (llm 7s, 10429+1306 tok)
+[15:00:28]   wrong_passphrase rep=0 attempt=2: none (llm 5s, 10790+956 tok)
+[15:00:28] [9/30] wrong_passphrase rep=0: success=True attempts=2 class=None 51s ETA 13 min
+[15:00:46]   not_found rep=0 attempt=1: none (llm 7s, 10446+1248 tok)
+[15:00:46] [10/30] not_found rep=0: success=True attempts=1 class=None 18s ETA 12 min
+[15:01:00]   list_all rep=1 attempt=1: none (llm 2s, 10402+304 tok)
+[15:01:00] [11/30] list_all rep=1: success=True attempts=1 class=None 15s ETA 10 min
+[15:01:26]   list_favorites rep=1 attempt=1: none (llm 5s, 10409+1026 tok)
+[15:01:26] [12/30] list_favorites rep=1: success=True attempts=1 class=None 27s ETA 10 min
+[15:01:48]   list_owned rep=1 attempt=1: none (llm 17s, 10422+3181 tok)
+[15:01:48] [13/30] list_owned rep=1: success=True attempts=1 class=None 23s ETA 9 min
+[15:02:08]   read_password rep=1 attempt=1: none (llm 4s, 10399+757 tok)
+[15:02:08] [14/30] read_password rep=1: success=True attempts=1 class=None 20s ETA 8 min
+[15:02:25]   create_resource rep=1 attempt=1: none (llm 3s, 10432+634 tok)
+[15:02:25] [15/30] create_resource rep=1: success=True attempts=1 class=None 18s ETA 7 min
+[15:02:41]   share_user_read rep=1 attempt=1: none (llm 5s, 10454+1041 tok)
+[15:02:41] [16/30] share_user_read rep=1: success=True attempts=1 class=None 15s ETA 7 min
+[15:03:03]   share_group_update rep=1 attempt=1: none (llm 10s, 10442+2021 tok)
+[15:03:03] [17/30] share_group_update rep=1: success=True attempts=1 class=None 23s ETA 6 min
+[15:03:24]   folder_share rep=1 attempt=1: none (llm 5s, 10478+1065 tok)
+[15:03:24] [18/30] folder_share rep=1: success=True attempts=1 class=None 22s ETA 6 min
+[15:03:45]   wrong_passphrase rep=1 attempt=1: none (llm 11s, 10429+2207 tok)
+[15:03:45] [19/30] wrong_passphrase rep=1: success=True attempts=1 class=None 21s ETA 5 min
+[15:03:58]   not_found rep=1 attempt=1: exit_nonzero (llm 9s, 10446+1879 tok)
+[15:04:08]   not_found rep=1 attempt=2: none (llm 3s, 10985+575 tok)
+[15:04:08] [20/30] not_found rep=1: success=True attempts=2 class=None 24s ETA 5 min
+[15:04:17]   list_all rep=2 attempt=1: none (llm 2s, 10402+368 tok)
+[15:04:17] [21/30] list_all rep=2: success=True attempts=1 class=None 8s ETA 4 min
+[15:04:36]   list_favorites rep=2 attempt=1: none (llm 13s, 10409+2460 tok)
+[15:04:36] [22/30] list_favorites rep=2: success=True attempts=1 class=None 20s ETA 4 min
+[15:05:13]   list_owned rep=2 attempt=1: none (llm 31s, 10422+5433 tok)
+[15:05:13] [23/30] list_owned rep=2: success=True attempts=1 class=None 38s ETA 3 min
+[15:05:27]   read_password rep=2 attempt=1: none (llm 3s, 10399+505 tok)
+[15:05:27] [24/30] read_password rep=2: success=True attempts=1 class=None 15s ETA 3 min
+[15:05:42]   create_resource rep=2 attempt=1: none (llm 3s, 10432+464 tok)
+[15:05:42] [25/30] create_resource rep=2: success=True attempts=1 class=None 15s ETA 2 min
+[15:06:04]   share_user_read rep=2 attempt=1: none (llm 6s, 10454+1237 tok)
+[15:06:04] [26/30] share_user_read rep=2: success=True attempts=1 class=None 23s ETA 2 min
+[15:06:22]   share_group_update rep=2 attempt=1: none (llm 12s, 10442+2464 tok)
+[15:06:22] [27/30] share_group_update rep=2: success=True attempts=1 class=None 18s ETA 1 min
+[15:06:43]   folder_share rep=2 attempt=1: none (llm 7s, 10478+1486 tok)
+[15:06:43] [28/30] folder_share rep=2: success=True attempts=1 class=None 22s ETA 1 min
+[15:07:07]   wrong_passphrase rep=2 attempt=1: none (llm 17s, 10429+3265 tok)
+[15:07:07] [29/30] wrong_passphrase rep=2: success=True attempts=1 class=None 25s ETA 0 min
+[15:07:17]   not_found rep=2 attempt=1: none (llm 6s, 10446+1077 tok)
+[15:07:17] [30/30] not_found rep=2: success=True attempts=1 class=None 9s ETA 0 min
+[20:12:01] model=deepseek/deepseek-v4.1-flash sdk=after tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/deepseek-v4.1-flash.after.jsonl
+[20:13:04] model=deepseek/deepseek-v4.1-flash sdk=after tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/deepseek-v4.1-flash.after.jsonl
+[20:14:08] model=deepseek/deepseek-v4.1-flash sdk=after tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/deepseek-v4.1-flash.after.jsonl
+[20:15:11] model=deepseek/deepseek-v4.1-flash sdk=after tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/deepseek-v4.1-flash.after.jsonl
+[20:16:14] model=deepseek/deepseek-v4.1-flash sdk=after tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/deepseek-v4.1-flash.after.jsonl

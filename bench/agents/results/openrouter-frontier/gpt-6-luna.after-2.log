@@ -1,0 +1,72 @@
+[16:14:21] model=openai/gpt-6-luna sdk=after-2 tasks=10 reps=3 already done=0 to run=30 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6-luna.after-2.jsonl
+[16:14:30]   list_all rep=0 attempt=1: none (llm 5s, 10278+540 tok)
+[16:14:30] [1/30] list_all rep=0: success=True attempts=1 class=None 10s ETA 5 min
+[16:14:39]   list_favorites rep=0 attempt=1: none (llm 3s, 10285+328 tok)
+[16:14:39] [2/30] list_favorites rep=0: success=True attempts=1 class=None 9s ETA 4 min
+[16:14:51]   list_owned rep=0 attempt=1: wrong_output (llm 6s, 10298+601 tok)
+[16:15:01]   list_owned rep=0 attempt=2: none (llm 6s, 10540+380 tok)
+[16:15:01] [3/30] list_owned rep=0: success=True attempts=2 class=None 22s ETA 6 min
+[16:15:12]   read_password rep=0 attempt=1: none (llm 6s, 10274+633 tok)
+[16:15:12] [4/30] read_password rep=0: success=True attempts=1 class=None 11s ETA 6 min
+[16:15:21]   create_resource rep=0 attempt=1: none (llm 3s, 10307+377 tok)
+[16:15:21] [5/30] create_resource rep=0: success=True attempts=1 class=None 9s ETA 5 min
+[16:15:33]   share_user_read rep=0 attempt=1: none (llm 5s, 10326+656 tok)
+[16:15:33] [6/30] share_user_read rep=0: success=True attempts=1 class=None 13s ETA 5 min
+[16:15:49]   share_group_update rep=0 attempt=1: none (llm 10s, 10314+1368 tok)
+[16:15:49] [7/30] share_group_update rep=0: success=True attempts=1 class=None 16s ETA 5 min
+[16:16:04]   folder_share rep=0 attempt=1: none (llm 7s, 10349+853 tok)
+[16:16:04] [8/30] folder_share rep=0: success=True attempts=1 class=None 16s ETA 5 min
+[16:16:23]   wrong_passphrase rep=0 attempt=1: exit_nonzero (llm 13s, 10305+1709 tok)
+[16:16:29]   wrong_passphrase rep=0 attempt=2: none (llm 4s, 10848+542 tok)
+[16:16:29] [9/30] wrong_passphrase rep=0: success=True attempts=2 class=None 26s ETA 5 min
+[16:16:41]   not_found rep=0 attempt=1: none (llm 9s, 10316+1088 tok)
+[16:16:41] [10/30] not_found rep=0: success=True attempts=1 class=None 12s ETA 5 min
+[16:16:51]   list_all rep=1 attempt=1: none (llm 5s, 10278+368 tok)
+[16:16:51] [11/30] list_all rep=1: success=True attempts=1 class=None 10s ETA 4 min
+[16:17:00]   list_favorites rep=1 attempt=1: none (llm 3s, 10285+261 tok)
+[16:17:00] [12/30] list_favorites rep=1: success=True attempts=1 class=None 9s ETA 4 min
+[16:17:11]   list_owned rep=1 attempt=1: wrong_output (llm 6s, 10298+671 tok)
+[16:17:23]   list_owned rep=1 attempt=2: none (llm 6s, 10617+823 tok)
+[16:17:23] [13/30] list_owned rep=1: success=True attempts=2 class=None 24s ETA 4 min
+[16:17:34]   read_password rep=1 attempt=1: none (llm 6s, 10274+699 tok)
+[16:17:34] [14/30] read_password rep=1: success=True attempts=1 class=None 11s ETA 4 min
+[16:17:42]   create_resource rep=1 attempt=1: none (llm 3s, 10307+307 tok)
+[16:17:42] [15/30] create_resource rep=1: success=True attempts=1 class=None 8s ETA 3 min
+[16:17:56]   share_user_read rep=1 attempt=1: none (llm 6s, 10326+709 tok)
+[16:17:56] [16/30] share_user_read rep=1: success=True attempts=1 class=None 14s ETA 3 min
+[16:18:08]   share_group_update rep=1 attempt=1: none (llm 7s, 10314+833 tok)
+[16:18:08] [17/30] share_group_update rep=1: success=True attempts=1 class=None 13s ETA 3 min
+[16:18:27]   folder_share rep=1 attempt=1: none (llm 10s, 10349+1044 tok)
+[16:18:27] [18/30] folder_share rep=1: success=True attempts=1 class=None 19s ETA 3 min
+[16:18:40]   wrong_passphrase rep=1 attempt=1: exit_nonzero (llm 11s, 10305+1378 tok)
+[16:18:46]   wrong_passphrase rep=1 attempt=2: none (llm 4s, 10827+514 tok)
+[16:18:46] [19/30] wrong_passphrase rep=1: success=True attempts=2 class=None 20s ETA 3 min
+[16:19:03]   not_found rep=1 attempt=1: name (llm 14s, 10316+1166 tok)
+[16:19:09]   not_found rep=1 attempt=2: none (llm 4s, 10746+487 tok)
+[16:19:09] [20/30] not_found rep=1: success=True attempts=2 class=None 24s ETA 2 min
+[16:19:21]   list_all rep=2 attempt=1: none (llm 7s, 10278+558 tok)
+[16:19:21] [21/30] list_all rep=2: success=True attempts=1 class=None 12s ETA 2 min
+[16:19:32]   list_favorites rep=2 attempt=1: none (llm 5s, 10285+466 tok)
+[16:19:32] [22/30] list_favorites rep=2: success=True attempts=1 class=None 11s ETA 2 min
+[16:19:44]   list_owned rep=2 attempt=1: wrong_output (llm 8s, 10298+859 tok)
+[16:19:54]   list_owned rep=2 attempt=2: none (llm 6s, 10636+407 tok)
+[16:19:54] [23/30] list_owned rep=2: success=True attempts=2 class=None 23s ETA 2 min
+[16:20:05]   read_password rep=2 attempt=1: none (llm 5s, 10274+624 tok)
+[16:20:05] [24/30] read_password rep=2: success=True attempts=1 class=None 10s ETA 1 min
+[16:20:13]   create_resource rep=2 attempt=1: none (llm 4s, 10307+488 tok)
+[16:20:13] [25/30] create_resource rep=2: success=True attempts=1 class=None 9s ETA 1 min
+[16:20:26]   share_user_read rep=2 attempt=1: none (llm 5s, 10326+686 tok)
+[16:20:26] [26/30] share_user_read rep=2: success=True attempts=1 class=None 13s ETA 1 min
+[16:20:41]   share_group_update rep=2 attempt=1: none (llm 9s, 10314+1055 tok)
+[16:20:41] [27/30] share_group_update rep=2: success=True attempts=1 class=None 14s ETA 1 min
+[16:20:56]   folder_share rep=2 attempt=1: none (llm 7s, 10349+860 tok)
+[16:20:56] [28/30] folder_share rep=2: success=True attempts=1 class=None 16s ETA 0 min
+[16:21:12]   wrong_passphrase rep=2 attempt=1: none (llm 14s, 10305+1636 tok)
+[16:21:12] [29/30] wrong_passphrase rep=2: success=True attempts=1 class=None 16s ETA 0 min
+[16:21:23]   not_found rep=2 attempt=1: none (llm 8s, 10316+879 tok)
+[16:21:23] [30/30] not_found rep=2: success=True attempts=1 class=None 12s ETA 0 min
+[19:19:23] model=openai/gpt-6-luna sdk=after-2 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6-luna.after-2.jsonl
+[19:20:27] model=openai/gpt-6-luna sdk=after-2 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6-luna.after-2.jsonl
+[19:21:31] model=openai/gpt-6-luna sdk=after-2 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6-luna.after-2.jsonl
+[19:22:35] model=openai/gpt-6-luna sdk=after-2 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6-luna.after-2.jsonl
+[19:23:40] model=openai/gpt-6-luna sdk=after-2 tasks=10 reps=3 already done=30 to run=0 out=/home/scadra/Projects/passbolt-rust-sdk-bench/bench/agents/results/openrouter-frontier/gpt-6-luna.after-2.jsonl
