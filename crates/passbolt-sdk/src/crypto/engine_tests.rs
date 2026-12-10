@@ -31,9 +31,18 @@ const ERIN_PASSPHRASE: &str = "erin-passphrase";
 const FRANK_PUBLIC: &str = include_str!("../../tests/fixtures/keys/frank_public.asc");
 const EXPIRED_PUBLIC: &str = include_str!("../../tests/fixtures/keys/expired_public.asc");
 const REVOKED_PUBLIC: &str = include_str!("../../tests/fixtures/keys/revoked_public.asc");
+/// Its only encryption subkey revoked.
+const REVOKED_SUBKEY_PUBLIC: &str =
+    include_str!("../../tests/fixtures/keys/revoked_subkey_public.asc");
+/// An Ed25519 key without subkey: nothing to encrypt for.
+const SIGN_ONLY_PUBLIC: &str = include_str!("../../tests/fixtures/keys/sign_only_public.asc");
 /// Written by OpenPGP.js: see `tests/fixtures/messages/README.md`.
 const SEIPD_V2_MESSAGE: &str = include_str!("../../tests/fixtures/messages/erin_seipd_v2.asc");
 const GNUPG_AEAD_MESSAGE: &str = include_str!("../../tests/fixtures/messages/erin_gnupg_aead.asc");
+/// Written by GnuPG, compressed: see `tests/fixtures/messages/README.md`.
+const GNUPG_ZLIB_MESSAGE: &str = include_str!("../../tests/fixtures/messages/erin_gnupg_zlib.asc");
+const GNUPG_BZIP2_MESSAGE: &str =
+    include_str!("../../tests/fixtures/messages/erin_gnupg_bzip2.asc");
 
 /// Every engine built in, started once for all tests.
 static ENGINES: LazyLock<Vec<OpenPgp>> = LazyLock::new(|| {
@@ -180,6 +189,8 @@ async fn test_a_wrong_passphrase_is_refused_even_after_the_right_one() {
 #[rstest]
 #[case::revoked(REVOKED_PUBLIC)]
 #[case::expired(EXPIRED_PUBLIC)]
+#[case::revoked_encryption_subkey(REVOKED_SUBKEY_PUBLIC)]
+#[case::no_encryption_subkey(SIGN_ONLY_PUBLIC)]
 #[tokio::test]
 async fn test_no_message_is_written_for_an_unusable_key(#[case] public: &str) {
     for openpgp in ENGINES.iter() {
@@ -189,6 +200,172 @@ async fn test_no_message_is_written_for_an_unusable_key(#[case] public: &str) {
             encrypt_message(b"secret", &[&key]).await.is_err(),
             "{openpgp:?}"
         );
+    }
+}
+
+/// Passbolt clients write uncompressed messages; GnuPG compresses with the first algorithm of
+/// the recipient's preferences, ZLIB unless the key asks for BZIP2 first.
+#[rstest]
+#[case::zlib(GNUPG_ZLIB_MESSAGE)]
+#[case::bzip2(GNUPG_BZIP2_MESSAGE)]
+#[tokio::test]
+async fn test_compressed_messages_are_read(#[case] armored: &str) {
+    for openpgp in ENGINES.iter() {
+        let erin = openpgp.parse_private_key(ERIN_PRIVATE).unwrap();
+
+        let plaintext = decrypt_message(armored, &erin, ERIN_PASSPHRASE).await;
+
+        assert_eq!(
+            plaintext.as_deref().map_err(ToString::to_string),
+            Ok(b"line one\nline two".as_slice()),
+            "{openpgp:?}"
+        );
+    }
+}
+
+/// The interoperability corpus: `tests/fixtures/corpus/README.md`.
+#[derive(serde::Deserialize)]
+struct Corpus {
+    passphrase: String,
+    messages: Vec<CorpusMessage>,
+}
+
+#[derive(serde::Deserialize)]
+struct CorpusMessage {
+    file: String,
+    key: String,
+    writer: String,
+    compression: String,
+    signed: bool,
+    text: String,
+}
+
+fn corpus_file(path: &str) -> String {
+    let path = format!(
+        "{}/tests/fixtures/corpus/{path}",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"))
+}
+
+/// What OpenPGP.js and GnuPG write for keys of each algorithm, read by every engine; a signed
+/// message is verified with the key of its writer.
+#[tokio::test]
+async fn test_every_engine_reads_the_corpus() {
+    let corpus: Corpus = serde_json::from_str(&corpus_file("manifest.json")).unwrap();
+    assert!(corpus.messages.len() >= 18, "the corpus lost messages");
+    for openpgp in ENGINES.iter() {
+        let mut keys = std::collections::HashMap::new();
+        let mut failures = Vec::new();
+        for message in &corpus.messages {
+            let (private, public) = keys.entry(message.key.clone()).or_insert_with(|| {
+                keypair(
+                    openpgp,
+                    &corpus_file(&format!("keys/{}_private.asc", message.key)),
+                    &corpus_file(&format!("keys/{}_public.asc", message.key)),
+                )
+            });
+            let armored = corpus_file(&format!("messages/{}", message.file));
+            let plaintext = if message.signed {
+                decrypt_and_verify(&armored, private, &corpus.passphrase, &[&*public]).await
+            } else {
+                decrypt_message(&armored, private, &corpus.passphrase).await
+            };
+            match plaintext {
+                Ok(plaintext) if plaintext == message.text.as_bytes() => {}
+                outcome => failures.push(format!(
+                    "{} ({}, {}, signed: {}): {:?}",
+                    message.file,
+                    message.writer,
+                    message.compression,
+                    message.signed,
+                    outcome.map(|plaintext| String::from_utf8_lossy(&plaintext).into_owned())
+                )),
+            }
+        }
+        assert!(failures.is_empty(), "{openpgp:?}:\n{}", failures.join("\n"));
+    }
+}
+
+/// `armored` with one bit of its byte `from_end` bytes before the end flipped, armored again
+/// (without checksum, which would tell the change before the engine does).
+fn altered(armored: &str, from_end: usize) -> String {
+    use base64::engine::general_purpose::STANDARD;
+    use base64::Engine as _;
+
+    let body: String = armored
+        .lines()
+        .skip_while(|line| !line.is_empty())
+        .skip(1)
+        .take_while(|line| !line.starts_with('=') && !line.starts_with("-----"))
+        .collect();
+    let mut bytes = STANDARD.decode(body).unwrap();
+    let index = bytes.len() - from_end;
+    bytes[index] ^= 0x01;
+    let encoded = STANDARD.encode(&bytes);
+    let lines: Vec<&str> = encoded
+        .as_bytes()
+        .chunks(64)
+        .map(|line| std::str::from_utf8(line).unwrap())
+        .collect();
+    format!(
+        "-----BEGIN PGP MESSAGE-----\n\n{}\n-----END PGP MESSAGE-----\n",
+        lines.join("\n")
+    )
+}
+
+/// The modification detection code of SEIPD v1, the authentication tags of SEIPD v2: a bit
+/// changed in the encrypted data or in its tag fails the message.
+#[rstest]
+#[case::seipd_v1_tag(ERIN_PUBLIC, 1)]
+#[case::seipd_v1_data(ERIN_PUBLIC, 40)]
+#[case::seipd_v2_tag(ERIN_SEIPD_V2_PUBLIC, 1)]
+#[case::seipd_v2_data(ERIN_SEIPD_V2_PUBLIC, 40)]
+#[tokio::test]
+async fn test_an_altered_message_is_refused(#[case] public: &str, #[case] from_end: usize) {
+    for openpgp in ENGINES.iter() {
+        let (secret, public) = keypair(openpgp, ERIN_PRIVATE, public);
+        let armored = encrypt_message(
+            b"a secret long enough to fill the encrypted data",
+            &[&public],
+        )
+        .await
+        .unwrap();
+        assert!(
+            decrypt_message(&armored, &secret, ERIN_PASSPHRASE)
+                .await
+                .is_ok(),
+            "{openpgp:?}"
+        );
+
+        let result = decrypt_message(&altered(&armored, from_end), &secret, ERIN_PASSPHRASE).await;
+
+        assert!(result.is_err(), "{openpgp:?} read an altered message");
+    }
+}
+
+/// A signed message altered in transit: refused, not returned without its signature.
+#[tokio::test]
+async fn test_an_altered_signed_message_is_refused() {
+    for openpgp in ENGINES.iter() {
+        let armored = signed_by_server(openpgp).await;
+        let erin = openpgp.parse_private_key(ERIN_PRIVATE).unwrap();
+        let server = openpgp.parse_public_key(SERVER_PUBLIC).unwrap();
+
+        for from_end in [1, 40] {
+            let result = decrypt_and_verify(
+                &altered(&armored, from_end),
+                &erin,
+                ERIN_PASSPHRASE,
+                &[&server],
+            )
+            .await;
+
+            assert!(
+                result.is_err(),
+                "{openpgp:?} read an altered signed message"
+            );
+        }
     }
 }
 

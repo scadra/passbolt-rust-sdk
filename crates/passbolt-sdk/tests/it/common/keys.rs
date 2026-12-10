@@ -65,6 +65,22 @@ impl TestKey {
         .unwrap()
     }
 
+    /// `plaintext` encrypted for this key, signed by `signer`.
+    pub fn encrypt_signed_by(&self, plaintext: &str, signer: &Self) -> String {
+        let public_key = crypto::parse_public_key(self.public).unwrap();
+        let signing_key = crypto::parse_private_key(signer.private).unwrap();
+        let signer = crypto::Signer {
+            key: &signing_key,
+            passphrase: signer.passphrase,
+        };
+        block_on(crypto::sign_and_encrypt(
+            plaintext,
+            &[signer],
+            &[&public_key],
+        ))
+        .unwrap()
+    }
+
     pub fn decrypt(&self, armored_message: &str) -> String {
         let private_key = crypto::parse_private_key(self.private).unwrap();
         String::from_utf8(

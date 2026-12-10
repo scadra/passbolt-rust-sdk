@@ -3298,6 +3298,7 @@ dependencies = [
  "buffer-redux",
  "byteorder",
  "bytes",
+ "bzip2",
  "camellia",
  "cast5",
  "cfb-mode",

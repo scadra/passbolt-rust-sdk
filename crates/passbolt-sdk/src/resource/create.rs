@@ -137,7 +137,7 @@ pub(crate) async fn create_resource_of_any_type<H: HttpClient>(
     let (user_public_key, _) = document::public_key_of(client.openpgp(), &me)?;
     let secret = crypto::sign_and_encrypt(
         &document::secret_plaintext(&documents.secret)?,
-        &[client.user_signer()],
+        &[client.user_signer().await?.signer()],
         &[&user_public_key],
     )
     .await?;

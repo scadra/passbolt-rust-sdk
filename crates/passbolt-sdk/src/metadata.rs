@@ -221,6 +221,15 @@ pub async fn encrypt_for_user(
     })
 }
 
+/// Whether a decrypted share holds the private part of the metadata key it is attached to.
+pub(crate) fn check_private_key_data(
+    openpgp: &OpenPgp,
+    metadata_key: &MetadataKey,
+    plaintext: &[u8],
+) -> Result<(), PassboltError> {
+    parse_private_key_data(openpgp, metadata_key, plaintext).map(|_| ())
+}
+
 /// The share must hold the private part of the metadata key it is attached to.
 fn parse_private_key_data(
     openpgp: &OpenPgp,

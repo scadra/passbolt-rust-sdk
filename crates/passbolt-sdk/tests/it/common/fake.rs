@@ -262,6 +262,12 @@ impl FakePassbolt {
         self.state.lock().unwrap().mfa_verified = false;
     }
 
+    /// MFA verified outside the SDK, through the same cookie jar: the `passbolt_mfa` cookie
+    /// is set, the next requests are not challenged.
+    pub fn pass_mfa(&self) {
+        self.state.lock().unwrap().mfa_verified = true;
+    }
+
     /// Accept TOTP codes but keep challenging, as a misbehaving server would.
     pub fn ignore_mfa_verification(&self) {
         self.state.lock().unwrap().mfa_verification_ignored = true;
@@ -345,7 +351,11 @@ impl FakePassbolt {
             .unwrap_or((path_and_query, ""));
         let body: Option<Value> = body
             .filter(|bytes| !bytes.is_empty())
-            .map(|bytes| serde_json::from_slice(bytes).unwrap());
+            // Bodies of another type than JSON (a file, a form) are kept as text.
+            .map(|bytes| {
+                serde_json::from_slice(bytes)
+                    .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(bytes).into_owned()))
+            });
         self.state.lock().unwrap().requests.push(RecordedRequest {
             method,
             path: path.to_string(),

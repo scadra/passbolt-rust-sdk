@@ -4,6 +4,52 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Rust: roles and RBAC, read: `get_roles`, `get_my_rbacs`, `get_rbacs` (`rbac::Rbac` with its
+  `UiAction` or `Action` and its `ControlFunction`), `rbac::ui_action_control`
+- Rust: shared metadata keys. `metadata_key_trust` (`MetadataKeyTrust`: the active key, the
+  fingerprint trusted, whether the user's share is signed by them) and `trust_metadata_key`,
+  to trust a new active key mid-session as the browser extension does (the share signed by the
+  user, the metadata keys read again, no new login); `trusted_metadata_key`.
+  `users_missing_metadata_keys` and `share_missing_metadata_keys` share the keys a user misses,
+  signed when the administrator trusts them
+- Rust: `decrypt_resource_secret_protected` and `decrypt_resource_secret_text_protected`: the
+  secret wiped from memory when it is dropped (`resource::protected::ProtectedSecret`, its
+  fields `SecretString`s). The decrypted bytes stay in a zeroized buffer, the text is moved out
+  of it without a copy, the JSON is read without the whole-secret `serde_json::Value` the plain
+  read makes. `SecretData` and the plain reads are unchanged
+- Rust: key and signature primitives on rPGP: `crypto::sign_cleartext` and `verify_cleartext`,
+  `sign_detached` and `verify_detached`, `crypto::check_passphrase`,
+  `OpenPgp::change_passphrase` (same key, same fingerprint), `OpenPgp::key_info` (`KeyInfo`:
+  fingerprint, key id, algorithm and size or curve, dates, user ids, revocation) and
+  `KeyInfo::passbolt_issues`, the rules of the Passbolt server (`KeyIssue`). New `Engine`
+  methods with a default answer, `CryptoError::Unsupported` (new), for the other engines
+- Rust: MFA the client verifies itself (Yubikey, Duo, WebAuthn). `PassboltServer::start_login`
+  stops at the MFA challenge (`LoginStep::MfaRequired`) with the providers the server offers, a
+  session to verify one of them through, and `finish`. `PassboltSdk::report_mfa_providers`
+  reports the challenges the client does not answer as `AuthError::MfaChallenge { providers }`
+  (new); off by default, `MfaRequired` and `MfaUnsupported` as before
+- Rust: `PassboltSdk::lock`, `unlock` and `is_locked`: forget the passphrase, the unlocked
+  private key and what was decrypted with them without logging out, then unlock with the
+  passphrase, checked without the network. A locked client fails what decrypts or signs with
+  `AuthError::Locked` (new), or asks the `PassphraseProvider` set with
+  `set_passphrase_provider`
+- Rust: `PassboltServer`, a server before login: its public settings, its key, the proof that it
+  holds it, then `login` through the same transport
+- Rust: `PassboltSdk::request`, `request_raw` and `request_paginated`, to call an endpoint the SDK
+  does not model with the session of the client: its CSRF token, its MFA handling, its errors.
+  JSON or bytes of their own type (a file, a multipart form); the answer unwrapped or as sent.
+  A path that leaves the server (absolute URL, another host, `/../`) is refused before anything
+  is sent
+- rPGP reads BZIP2-compressed messages, as GnuPG writes them for a key that puts BZIP2 first
+  in its preferences, as the other engines already did (`pgp/bzip2`, `libbz2-rs-sys` in Rust)
+- rPGP runs the operations of a private key that take milliseconds, its S2K until it is unlocked
+  and RSA, on a pool of threads of the SDK, one per CPU, instead of on the thread that polls their
+  future: an async executor is no longer blocked for the milliseconds of an RSA decryption. The
+  others (an unlocked elliptic curve key, encryption) still run at once. No runtime needed; in
+  WebAssembly, unchanged
+- Rust: the `runtime` feature, parallel batch decryption (`decrypt_secrets_batch`) on tokio
+  without the reqwest client of `native`, for a client that brings its own `HttpClient`. `native`
+  turns it on and brings the same dependencies as before
 - Passkeys, the `v5-passkey` resources of Passbolt 5.19: `passkey::passkeys_available` (the
   server lists the type), `passkey::find_passkeys` (by relying party id and allowed credential
   ids), `ResourceView::passkey()` (relying party, credential id, user handle, PRF support). As in
@@ -102,6 +148,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   language's own way: coroutines in Python (`passbolt.AsyncClient`, `async with`), `suspend` in
   Kotlin, `async` in Swift, `Task` in C#, `CompletableFuture` in Java; Go and Ruby keep the
   blocking client. The Android AAR now depends on kotlinx-coroutines
+
+### Deprecated
+- Rust: `PassboltSdk::passphrase_arc`: its copies outlive `lock`; empty once locked
 
 ### Changed
 - A read by id of a resource, folder, user or group that does not exist, or that the user

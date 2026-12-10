@@ -26,8 +26,8 @@ use passbolt_sdk::passkey::{
     authenticate_with_passkey, find_passkeys, register_passkey, RESOURCE_TYPE_SLUG,
 };
 use passbolt_sdk::resource::list::list_resources;
-use passbolt_sdk::ResourceQuery;
-use secrecy::ExposeSecret;
+use passbolt_sdk::{CryptoError, PassboltError, ResourceQuery};
+use secrecy::SecretString;
 use serde_json::json;
 
 use crate::util::{output, password};
@@ -113,7 +113,7 @@ pub async fn run(args: &PasskeyArgs, client: &Client, json_output: bool) -> Resu
         PasskeyAction::Register { ceremony, name } => {
             let options = serde_json::from_str(&read_options(&ceremony.options)?)
                 .context("the options are not a PublicKeyCredentialCreationOptionsJSON")?;
-            let user_verified = verify_user(client, ceremony.verify_user)?;
+            let user_verified = verify_user(client, ceremony.verify_user).await?;
             let registration = register_passkey(
                 client,
                 &ceremony.origin,
@@ -133,7 +133,7 @@ pub async fn run(args: &PasskeyArgs, client: &Client, json_output: bool) -> Resu
         } => {
             let options = serde_json::from_str(&read_options(&ceremony.options)?)
                 .context("the options are not a PublicKeyCredentialRequestOptionsJSON")?;
-            let user_verified = verify_user(client, ceremony.verify_user)?;
+            let user_verified = verify_user(client, ceremony.verify_user).await?;
             let authentication = authenticate_with_passkey(
                 client,
                 &ceremony.origin,
@@ -236,13 +236,18 @@ fn read_options(path: &str) -> Result<String> {
 
 /// Whether the user was verified: with `--verify-user`, the passphrase typed again. Without it, a
 /// website requiring it still accepts the session of a user who chose `non-strict`.
-fn verify_user(client: &Client, asked: bool) -> Result<bool> {
+async fn verify_user(client: &Client, asked: bool) -> Result<bool> {
     if !asked {
         return Ok(false);
     }
-    let typed = password::prompt_secret("Passphrase, to verify it is you: ")?;
-    if typed != client.passphrase_arc().expose_secret() {
-        bail!("Wrong passphrase: the user is not verified");
+    let typed = SecretString::from(password::prompt_secret(
+        "Passphrase, to verify it is you: ",
+    )?);
+    match client.verify_passphrase(&typed).await {
+        Ok(()) => Ok(true),
+        Err(PassboltError::Crypto(CryptoError::WrongPassphrase(_))) => {
+            bail!("Wrong passphrase: the user is not verified")
+        }
+        Err(error) => Err(error.into()),
     }
-    Ok(true)
 }

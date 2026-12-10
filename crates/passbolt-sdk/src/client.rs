@@ -15,14 +15,14 @@ use std::sync::Arc;
 
 use secrecy::{ExposeSecret, SecretString};
 use serde::de::DeserializeOwned;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock, RwLock};
 
 use serde_json::Value;
 
 use crate::auth::{self, AuthTokens};
 use crate::config::SdkConfig;
-use crate::crypto::{self, PrivateKey};
+use crate::crypto::{self, PrivateKey, PublicKey};
 use crate::error::{ApiError, AuthError, CryptoError, PassboltError};
 use crate::generator::PasswordPolicies;
 use crate::http::{HttpClient, HttpResponse};
@@ -33,10 +33,34 @@ use crate::transfer::{DeleteBlockers, Transfer};
 #[allow(clippy::wildcard_imports)] // too many types to enumerate explicitly
 use crate::types::*;
 
+mod lock;
+mod metadata_trust;
+mod request;
+mod server;
+pub use lock::{PassphraseFuture, PassphraseProvider};
+pub use metadata_trust::{MetadataKeyTrust, MissingMetadataKeys};
+pub use request::{RequestBody, RequestMethod};
+pub use server::{LoginStep, PassboltServer, PendingLogin};
+
 /// The server disables an account once its failed TOTP verifications since login exceed
 /// `passbolt.security.mfa.maxAttempts` (4 by default): a session never sends more than 3 wrong
 /// codes, whatever the number of attempts asked.
 const MAX_MFA_FAILURES: u32 = 3;
+
+/// The user's key and passphrase, held while it signs.
+pub(crate) struct UserSigner {
+    key: PrivateKey,
+    passphrase: SecretString,
+}
+
+impl UserSigner {
+    pub(crate) fn signer(&self) -> crypto::Signer<'_> {
+        crypto::Signer {
+            key: &self.key,
+            passphrase: self.passphrase.expose_secret(),
+        }
+    }
+}
 
 /// Saves of the session keys bundle that conflict with another session's (409).
 const SESSION_KEYS_SAVE_ATTEMPTS: u32 = 3;
@@ -46,13 +70,24 @@ pub struct PassboltSdk<H: HttpClient> {
     http: H,
     pub base_url: String,
     csrf_token: RwLock<String>,
-    pub(crate) private_key: PrivateKey,
-    pub(crate) passphrase: SecretString,
+    /// The engine of the private key.
+    openpgp: crypto::OpenPgp,
+    /// The private key; read again from `private_key_armored` by [`Self::lock`], so that the
+    /// engine forgets the unlocked one with its last handle.
+    private_key: RwLock<PrivateKey>,
+    private_key_armored: zeroize::Zeroizing<String>,
+    /// The user's public key, as the server holds it, set at login: [`Self::unlock`] checks a
+    /// passphrase with it, without the network.
+    public_key: OnceLock<PublicKey>,
+    /// `None` once locked.
+    passphrase: RwLock<Option<SecretString>>,
+    /// Asked for the passphrase when locked.
+    passphrase_provider: RwLock<Option<Arc<dyn PassphraseProvider>>>,
     pub user_id: String,
-    /// Shared v5 metadata keys, fetched and decrypted at most once per session.
-    metadata_keys: OnceLock<Arc<MetadataKeys>>,
+    /// Shared v5 metadata keys, fetched and decrypted at most once per session (until locked).
+    metadata_keys: RwLock<Option<Arc<MetadataKeys>>>,
     /// Fingerprint of the trusted shared metadata key; `None` trusts the active one.
-    trusted_metadata_key: Option<String>,
+    trusted_metadata_key: RwLock<Option<String>>,
     /// The user's session keys of resource metadata, read once per session, then kept in step
     /// with what this session saves.
     session_keys: Mutex<Option<Arc<SessionKeys>>>,
@@ -65,6 +100,9 @@ pub struct PassboltSdk<H: HttpClient> {
     /// Answers the MFA challenge the server sends on any request after login.
     mfa_provider: Option<Box<dyn MfaProvider>>,
     mfa_attempts: u32,
+    /// Whether an MFA challenge the client does not answer is reported with its providers
+    /// ([`AuthError::MfaChallenge`]) rather than as before.
+    report_mfa_providers: AtomicBool,
     /// TOTP codes refused during this session, against [`MAX_MFA_FAILURES`].
     mfa_failures: AtomicU32,
 }
@@ -230,12 +268,38 @@ impl<H: HttpClient> PassboltSdk<H> {
             ));
         }
         check_server_url(&sdk_config.server_url)?;
+        let base_url = sdk_config.server_url.trim_end_matches('/').to_string();
+        Self::authenticate(http, base_url, sdk_config, mfa_provider, max_attempts).await
+    }
 
+    /// Log in on the server of `base_url` through `http`: [`Self::login`], and
+    /// [`PassboltServer::login`] which keeps the transport it was built with.
+    async fn authenticate(
+        http: H,
+        base_url: String,
+        sdk_config: &SdkConfig,
+        mfa_provider: Option<Box<dyn MfaProvider>>,
+        max_attempts: u32,
+    ) -> Result<Self, PassboltError> {
+        let mut client =
+            Self::gpgauth(http, base_url, sdk_config, mfa_provider, max_attempts).await?;
+        client.complete_login().await?;
+        Ok(client)
+    }
+
+    /// The `GPGAuth` login: a client the server knows, not checked yet
+    /// ([`Self::complete_login`]), which the MFA challenge may still stop.
+    pub(crate) async fn gpgauth(
+        http: H,
+        base_url: String,
+        sdk_config: &SdkConfig,
+        mfa_provider: Option<Box<dyn MfaProvider>>,
+        max_attempts: u32,
+    ) -> Result<Self, PassboltError> {
         let private_key = sdk_config
             .openpgp
             .parse_private_key(&sdk_config.private_key_armored)?;
         let passphrase = sdk_config.passphrase.clone();
-        let base_url = sdk_config.server_url.trim_end_matches('/').to_string();
 
         auth::check_server_identity(
             &http,
@@ -250,16 +314,22 @@ impl<H: HttpClient> PassboltSdk<H> {
         let mut tokens: AuthTokens =
             auth::login(&http, &base_url, &private_key, passphrase.expose_secret()).await?;
 
-        let mut client = Self {
+        Ok(Self {
             http,
             base_url,
             csrf_token: RwLock::new(std::mem::take(&mut tokens.csrf_token)),
-            private_key,
-            passphrase,
+            openpgp: sdk_config.openpgp.clone(),
+            private_key: RwLock::new(private_key),
+            private_key_armored: zeroize::Zeroizing::new(sdk_config.private_key_armored.clone()),
+            public_key: OnceLock::new(),
+            passphrase: RwLock::new(Some(passphrase)),
+            passphrase_provider: RwLock::new(None),
             user_id: std::mem::take(&mut tokens.user_id),
-            metadata_keys: OnceLock::new(),
-            trusted_metadata_key: Some(sdk_config.metadata_key_fingerprint.clone())
-                .filter(|fingerprint| !fingerprint.is_empty()),
+            metadata_keys: RwLock::new(None),
+            trusted_metadata_key: RwLock::new(
+                Some(sdk_config.metadata_key_fingerprint.clone())
+                    .filter(|fingerprint| !fingerprint.is_empty()),
+            ),
             session_keys: Mutex::default(),
             pending_session_keys: Mutex::default(),
             saved_session_keys: std::sync::atomic::AtomicUsize::new(0),
@@ -267,21 +337,58 @@ impl<H: HttpClient> PassboltSdk<H> {
             metadata_settings: OnceLock::new(),
             mfa_provider,
             mfa_attempts: max_attempts.clamp(1, MAX_MFA_FAILURES),
+            report_mfa_providers: AtomicBool::new(false),
             mfa_failures: AtomicU32::new(0),
-        };
+        })
+    }
 
+    /// The end of the login, once past MFA: the user as the server knows them, their key
+    /// checked against the private key, the CSRF token.
+    pub(crate) async fn complete_login(&mut self) -> Result<(), PassboltError> {
         // Login is exempt from CSRF: the token cookie comes with this first GET.
-        client.user_id = client.fetch_current_user().await?;
-        if client.csrf_token().is_empty() {
+        let (user_id, public_key) = self.fetch_current_user().await?;
+        self.user_id = user_id;
+        let _ = self.public_key.set(public_key);
+        if self.csrf_token().is_empty() {
             return Err(
                 AuthError::LoginFailed("the server did not provide a CSRF token".into()).into(),
             );
         }
-        Ok(client)
+        Ok(())
     }
 
-    /// Current user id, from `GET /users/me.json` (post-login verify).
-    async fn fetch_current_user(&self) -> Result<String, PassboltError> {
+    /// Get the CSRF token while the MFA challenge stops every other request: from the page the
+    /// challenge redirects to, which the server lets through, as it does every `/mfa/verify`
+    /// page. A no-op once the token is known.
+    pub(crate) async fn fetch_csrf_token_before_mfa(&self) -> Result<(), PassboltError> {
+        if self.csrf_token().is_empty() {
+            let url = format!("{}/mfa/verify/error.json", self.base_url);
+            self.send_once(Method::Get, &url, None, &[]).await?;
+        }
+        Ok(())
+    }
+
+    /// Report an MFA challenge the client does not answer (no MFA provider, or providers other
+    /// than TOTP) as [`AuthError::MfaChallenge`], with the providers the server offers, so that
+    /// a client that verifies MFA itself knows what to ask the user. Off by default:
+    /// [`AuthError::MfaRequired`] and [`AuthError::MfaUnsupported`] as before.
+    pub fn report_mfa_providers(&self, report: bool) {
+        self.report_mfa_providers.store(report, Ordering::SeqCst);
+    }
+
+    /// The error of an MFA challenge the client does not answer.
+    fn unanswered_mfa(&self, challenge: &HttpResponse) -> PassboltError {
+        if self.report_mfa_providers.load(Ordering::SeqCst) {
+            return AuthError::MfaChallenge {
+                providers: mfa_providers(challenge),
+            }
+            .into();
+        }
+        AuthError::MfaRequired.into()
+    }
+
+    /// Current user id and public key, from `GET /users/me.json` (post-login verify).
+    async fn fetch_current_user(&self) -> Result<(String, PublicKey), PassboltError> {
         let url = format!("{}/users/me.json?contain[gpgkey]=1", self.base_url);
         let response = self.http_get(&url).await?;
         let current_user: User = self.parse_response(&response).map_err(|error| {
@@ -297,25 +404,37 @@ impl<H: HttpClient> PassboltSdk<H> {
             .as_ref()
             .and_then(|gpg_key| gpg_key.armored_key.as_deref())
             .ok_or(AuthError::KeyCrossCheckFailed)?;
-        let probe = b"passbolt-key-check";
-        let round_trip = async {
-            let public_key = self.openpgp().parse_public_key(armored_key)?;
-            let encrypted_probe = crypto::encrypt_message(probe, &[&public_key]).await?;
-            crypto::decrypt_message(
-                &encrypted_probe,
-                &self.private_key,
-                self.passphrase.expose_secret(),
-            )
-            .await
-        };
-        let decrypted_probe = round_trip
+        let public_key = self
+            .openpgp()
+            .parse_public_key(armored_key)
+            .map_err(|_| AuthError::KeyCrossCheckFailed)?;
+        let passphrase = self.passphrase().await?;
+        self.check_passphrase(&public_key, &passphrase)
             .await
             .map_err(|_| AuthError::KeyCrossCheckFailed)?;
+
+        Ok((current_user.id, public_key))
+    }
+
+    /// Whether `passphrase` unlocks the private key: a probe encrypted for `public_key`, the
+    /// user's, decrypted with them. Without the network.
+    pub(crate) async fn check_passphrase(
+        &self,
+        public_key: &PublicKey,
+        passphrase: &SecretString,
+    ) -> Result<(), PassboltError> {
+        let probe = b"passbolt-key-check";
+        let encrypted_probe = crypto::encrypt_message(probe, &[public_key]).await?;
+        let decrypted_probe = crypto::decrypt_message(
+            &encrypted_probe,
+            &self.private_key(),
+            passphrase.expose_secret(),
+        )
+        .await?;
         if decrypted_probe != probe {
             return Err(AuthError::KeyCrossCheckFailed.into());
         }
-
-        Ok(current_user.id)
+        Ok(())
     }
 
     /// Terminate the server-side session.
@@ -323,7 +442,7 @@ impl<H: HttpClient> PassboltSdk<H> {
     /// An error means the server may still hold the session: it ends when it expires.
     pub async fn logout(&self) -> Result<(), PassboltError> {
         let url = format!("{}/auth/logout.json", self.base_url);
-        let response = self.send_once(Method::Post, &url, None).await?;
+        let response = self.send_once(Method::Post, &url, None, &[]).await?;
         if response.status >= 400 {
             return Err(ApiError {
                 status: response.status,
@@ -345,9 +464,9 @@ impl<H: HttpClient> PassboltSdk<H> {
     /// and an answer that is not JSON.
     pub async fn check_auth_status(&self) -> Result<bool, PassboltError> {
         let url = format!("{}/auth/is-authenticated.json", self.base_url);
-        let response = self.send_once(Method::Get, &url, None).await?;
+        let response = self.send_once(Method::Get, &url, None, &[]).await?;
         if is_mfa_challenge(&response) {
-            return Err(AuthError::MfaRequired.into());
+            return Err(self.unanswered_mfa(&response));
         }
         if response.status == 404 || serde_json::from_slice::<Value>(&response.body).is_err() {
             return Err(ApiError {
@@ -397,12 +516,24 @@ impl<H: HttpClient> PassboltSdk<H> {
         url: &str,
         body: Option<&[u8]>,
     ) -> Result<HttpResponse, PassboltError> {
-        let response = self.send_once(method, url, body).await?;
+        self.send_with_headers(method, url, body, &[]).await
+    }
+
+    /// [`send`](Self::send), with `headers` besides the CSRF token (a `Content-Type` of
+    /// another body than JSON).
+    async fn send_with_headers(
+        &self,
+        method: Method,
+        url: &str,
+        body: Option<&[u8]>,
+        headers: &[(&str, &str)],
+    ) -> Result<HttpResponse, PassboltError> {
+        let response = self.send_once(method, url, body, headers).await?;
         if !is_mfa_challenge(&response) {
             return Ok(response);
         }
         self.verify_mfa(&response).await?;
-        let response = self.send_once(method, url, body).await?;
+        let response = self.send_once(method, url, body, headers).await?;
         if is_mfa_challenge(&response) {
             return Err(AuthError::MfaFailed {
                 attempts: self.mfa_attempts,
@@ -418,23 +549,26 @@ impl<H: HttpClient> PassboltSdk<H> {
         method: Method,
         url: &str,
         body: Option<&[u8]>,
+        extra_headers: &[(&str, &str)],
     ) -> Result<HttpResponse, PassboltError> {
         let csrf_token = self.csrf_token();
-        let headers = [("X-CSRF-Token", csrf_token.as_str())];
+        let mut headers = vec![("X-CSRF-Token", csrf_token.as_str())];
+        headers.extend_from_slice(extra_headers);
+        let headers = headers.as_slice();
         let response = match (method, body) {
-            (Method::Get, _) => self.http.get(url, &[]).await?,
+            (Method::Get, _) => self.http.get(url, extra_headers).await?,
             (Method::Post, body) => {
                 self.http
-                    .post(url, &headers, body.unwrap_or_default())
+                    .post(url, headers, body.unwrap_or_default())
                     .await?
             }
             (Method::Put, body) => {
                 self.http
-                    .put(url, &headers, body.unwrap_or_default())
+                    .put(url, headers, body.unwrap_or_default())
                     .await?
             }
-            (Method::Delete, None) => self.http.delete(url, &headers).await?,
-            (Method::Delete, Some(body)) => self.http.delete_with_body(url, &headers, body).await?,
+            (Method::Delete, None) => self.http.delete(url, headers).await?,
+            (Method::Delete, Some(body)) => self.http.delete_with_body(url, headers, body).await?,
         };
         self.remember_csrf_cookie(&response);
         Ok(response)
@@ -447,10 +581,17 @@ impl<H: HttpClient> PassboltSdk<H> {
     /// the server logs the user out (and disables them) when it gets too many.
     async fn verify_mfa(&self, challenge: &HttpResponse) -> Result<(), PassboltError> {
         let providers = mfa_providers(challenge);
-        if !providers.is_empty() && !providers.iter().any(|provider| provider == "totp") {
-            return Err(AuthError::MfaUnsupported { providers }.into());
-        }
-        let provider = self.mfa_provider.as_deref().ok_or(AuthError::MfaRequired)?;
+        let totp_offered =
+            providers.is_empty() || providers.iter().any(|provider| provider == "totp");
+        let Some(provider) = self.mfa_provider.as_deref().filter(|_| totp_offered) else {
+            if self.report_mfa_providers.load(Ordering::SeqCst) {
+                return Err(AuthError::MfaChallenge { providers }.into());
+            }
+            if !totp_offered {
+                return Err(AuthError::MfaUnsupported { providers }.into());
+            }
+            return Err(AuthError::MfaRequired.into());
+        };
         let url = format!("{}/mfa/verify/totp.json", self.base_url);
         let mut attempts = 0;
         let mut last_error = String::new();
@@ -461,7 +602,7 @@ impl<H: HttpClient> PassboltSdk<H> {
             let body = serde_json::to_vec(
                 &serde_json::json!({ "totp": provider.get_totp_code()?, "remember": false }),
             )?;
-            let response = self.send_once(Method::Post, &url, Some(&body)).await?;
+            let response = self.send_once(Method::Post, &url, Some(&body), &[]).await?;
             if response.status < 400 {
                 return Ok(());
             }
@@ -714,9 +855,10 @@ impl<H: HttpClient> PassboltSdk<H> {
 
     /// The shared metadata keys the user holds a share of, cached for the session.
     pub async fn metadata_keys(&self) -> Result<Arc<MetadataKeys>, PassboltError> {
-        if let Some(keys) = self.metadata_keys.get() {
-            return Ok(Arc::clone(keys));
+        if let Some(keys) = self.cached_metadata_keys() {
+            return Ok(keys);
         }
+        let passphrase = self.passphrase().await?;
         let keys: Vec<MetadataKey> = self
             .get("/metadata/keys.json?contain[metadata_private_keys]=1&filter[deleted]=0")
             .await?;
@@ -724,15 +866,24 @@ impl<H: HttpClient> PassboltSdk<H> {
             MetadataKeys::decrypt(
                 &keys,
                 &self.user_id,
-                &self.private_key,
-                self.passphrase.expose_secret(),
+                &self.private_key(),
+                passphrase.expose_secret(),
             )
             .await?,
         );
         // A concurrent caller may have set it first: both decrypted the same keys.
-        Ok(Arc::clone(
-            self.metadata_keys.get_or_init(|| decrypted_keys),
-        ))
+        let mut cached = self
+            .metadata_keys
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Ok(Arc::clone(cached.get_or_insert(decrypted_keys)))
+    }
+
+    fn cached_metadata_keys(&self) -> Option<Arc<MetadataKeys>> {
+        self.metadata_keys
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     /// Encrypt `metadata` for the active shared key, if it is the trusted one, as the browser
@@ -743,18 +894,16 @@ impl<H: HttpClient> PassboltSdk<H> {
     ) -> Result<metadata::EncryptedMetadata, PassboltError> {
         let metadata_keys = self.metadata_keys().await?;
         if let (Some(pinned), Some(active)) = (
-            &self.trusted_metadata_key,
+            self.trusted_metadata_key(),
             metadata_keys.active_fingerprint(),
         ) {
             if !pinned.eq_ignore_ascii_case(&active) {
-                return Err(CryptoError::UntrustedMetadataKey {
-                    pinned: pinned.clone(),
-                    active,
-                }
-                .into());
+                return Err(CryptoError::UntrustedMetadataKey { pinned, active }.into());
             }
         }
-        metadata_keys.encrypt(metadata, &self.user_signer()).await
+        metadata_keys
+            .encrypt(metadata, &self.user_signer().await?.signer())
+            .await
     }
 
     /// The user's session keys bundles, still encrypted.
@@ -768,7 +917,11 @@ impl<H: HttpClient> PassboltSdk<H> {
         if let Some(session_keys) = self.cached_session_keys() {
             return session_keys;
         }
-        let session_keys = Arc::new(self.read_session_keys().await);
+        // Locked: none, and none kept, so that they are read once unlocked.
+        let Some(session_keys) = self.read_session_keys().await else {
+            return Arc::new(SessionKeys::default());
+        };
+        let session_keys = Arc::new(session_keys);
         Arc::clone(
             self.session_keys
                 .lock()
@@ -784,9 +937,11 @@ impl<H: HttpClient> PassboltSdk<H> {
             .clone()
     }
 
-    async fn read_session_keys(&self) -> SessionKeys {
+    /// The user's session keys; `None` without the passphrase (locked).
+    async fn read_session_keys(&self) -> Option<SessionKeys> {
+        let passphrase = self.passphrase().await.ok()?;
         let bundles = self.session_keys_bundles().await.unwrap_or_default();
-        SessionKeys::decrypt(&bundles, &self.private_key, self.passphrase.expose_secret()).await
+        Some(SessionKeys::decrypt(&bundles, &self.private_key(), passphrase.expose_secret()).await)
     }
 
     /// Add `new` session keys to the user's latest bundle, created if there is none, then
@@ -804,7 +959,7 @@ impl<H: HttpClient> PassboltSdk<H> {
                     if attempt < SESSION_KEYS_SAVE_ATTEMPTS =>
                 {
                     attempt += 1;
-                    current = Arc::new(self.read_session_keys().await);
+                    current = Arc::new(self.read_session_keys().await.ok_or(AuthError::Locked)?);
                 }
                 result => break result?,
             }
@@ -853,7 +1008,7 @@ impl<H: HttpClient> PassboltSdk<H> {
         let (public_key, _) = crate::resource::document::public_key_of(self.openpgp(), &me)?;
         let data = crypto::sign_and_encrypt(
             &session_keys.bundle_data()?,
-            &[self.user_signer()],
+            &[self.user_signer().await?.signer()],
             &[&public_key],
         )
         .await?;
@@ -898,11 +1053,12 @@ impl<H: HttpClient> PassboltSdk<H> {
             return Ok(None);
         }
         let session_keys = self.session_keys().await;
+        let (private_key, passphrase) = (self.private_key(), self.passphrase().await?);
         let decrypt = async |shared_keys: &MetadataKeys| {
             metadata::decrypt_resource_metadata_with_session_keys(
                 resource,
-                &self.private_key,
-                self.passphrase.expose_secret(),
+                &private_key,
+                passphrase.expose_secret(),
                 shared_keys,
                 &session_keys,
             )
@@ -945,10 +1101,10 @@ impl<H: HttpClient> PassboltSdk<H> {
         }))
     }
 
-    // ── Batch decrypt (native only — requires tokio JoinSet) ────────────────
+    // ── Batch decrypt (parallel with the runtime feature — tokio JoinSet) ───
 
     /// Decrypt secrets for a batch of resources in parallel.
-    #[cfg(feature = "native")]
+    #[cfg(feature = "runtime")]
     pub async fn decrypt_secrets_batch(
         &self,
         resources: &[Resource],
@@ -969,9 +1125,9 @@ impl<H: HttpClient> PassboltSdk<H> {
     /// The decrypted secrets of `resources` by resource id, as written, or why one could not be
     /// decrypted; resources without a secret for the user and passkeys are left out. Decrypted in parallel
     /// on `workers` threads (0: one per CPU).
-    // Without `native`, decryption is sequential: nothing to await, nothing to share.
+    // Without `runtime`, decryption is sequential: nothing to await, nothing to share.
     #[cfg_attr(
-        not(feature = "native"),
+        not(feature = "runtime"),
         allow(
             clippy::unused_async,
             clippy::unused_async_trait_impl,
@@ -992,10 +1148,10 @@ impl<H: HttpClient> PassboltSdk<H> {
                 (!encrypted.is_empty()).then(|| (resource.id.clone(), encrypted))
             })
             .collect();
-        let key = Arc::new(self.private_key.clone());
-        let passphrase = Arc::new(self.passphrase.clone());
+        let key = Arc::new(self.private_key());
+        let passphrase = Arc::new(self.passphrase().await?);
 
-        #[cfg(feature = "native")]
+        #[cfg(feature = "runtime")]
         {
             use tokio::task::JoinSet;
 
@@ -1035,7 +1191,7 @@ impl<H: HttpClient> PassboltSdk<H> {
             }
             Ok(texts)
         }
-        #[cfg(not(feature = "native"))]
+        #[cfg(not(feature = "runtime"))]
         {
             let _ = workers;
             let mut texts = HashMap::new();
@@ -1066,12 +1222,29 @@ impl<H: HttpClient> PassboltSdk<H> {
 
     /// The `OpenPGP` engine of this client: keys are read and messages written with it.
     pub const fn openpgp(&self) -> &crypto::OpenPgp {
-        self.private_key.openpgp()
+        &self.openpgp
     }
 
-    /// Get a reference-counted clone of the passphrase for parallel tasks.
+    /// Get a reference-counted clone of the passphrase for parallel tasks; empty once the
+    /// client is locked.
+    #[deprecated(
+        since = "0.2.0",
+        note = "its copies outlive `lock()`, which cannot wipe them; the SDK decrypts in \
+                parallel itself (`decrypt_secrets_batch`)"
+    )]
     pub fn passphrase_arc(&self) -> Arc<SecretString> {
-        Arc::new(self.passphrase.clone())
+        Arc::new(
+            self.held_passphrase()
+                .unwrap_or_else(|| SecretString::from(String::new())),
+        )
+    }
+
+    /// The private key, as a handle.
+    pub(crate) fn private_key(&self) -> PrivateKey {
+        self.private_key
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     // ── Resources ──────────────────────────────────────────────────────────────
@@ -1207,11 +1380,41 @@ impl<H: HttpClient> PassboltSdk<H> {
         Ok(text)
     }
 
+    /// The decrypted bytes of the secret of `resource`, in a zeroized buffer; `None` without a
+    /// secret for the user. Refused for a resource of the passkey type (its secret is checked
+    /// by the caller).
+    pub(crate) async fn decrypt_resource_secret_bytes(
+        &self,
+        resource: &Resource,
+    ) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>, PassboltError> {
+        if resource.secrets.is_empty() {
+            // Refused before any request: the id goes in the path of the secret.
+            uuid_segment(&resource.id)?;
+        }
+        if is_passkey(resource, &self.resource_types().await?) {
+            return Err(passkey::undisclosed());
+        }
+        self.decrypt_any_resource_secret_bytes(resource).await
+    }
+
     /// The decrypted secret as written, the one of a passkey included: to share it, or to sign.
     pub(crate) async fn decrypt_any_resource_secret_text(
         &self,
         resource: &Resource,
     ) -> Result<Option<String>, PassboltError> {
+        let Some(mut plaintext) = self.decrypt_any_resource_secret_bytes(resource).await? else {
+            return Ok(None);
+        };
+        String::from_utf8(std::mem::take(&mut *plaintext))
+            .map(Some)
+            .map_err(|error| PassboltError::Other(format!("Secret is not valid UTF-8: {error}")))
+    }
+
+    /// The decrypted bytes of the secret of `resource`, the one of a passkey included.
+    async fn decrypt_any_resource_secret_bytes(
+        &self,
+        resource: &Resource,
+    ) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>, PassboltError> {
         let secret_data = if let Some(secret) = resource.secrets.first() {
             secret.data.clone().unwrap_or_default()
         } else {
@@ -1231,21 +1434,23 @@ impl<H: HttpClient> PassboltSdk<H> {
             return Ok(None);
         }
 
+        let passphrase = self.passphrase().await?;
         let plaintext = crypto::decrypt_message(
             &secret_data,
-            &self.private_key,
-            self.passphrase.expose_secret(),
+            &self.private_key(),
+            passphrase.expose_secret(),
         )
         .await
         .map_err(|error| CryptoError::Decrypt(format!("resource secret: {error}")))?;
-        String::from_utf8(plaintext)
-            .map(Some)
-            .map_err(|error| PassboltError::Other(format!("Secret is not valid UTF-8: {error}")))
+        Ok(Some(zeroize::Zeroizing::new(plaintext)))
     }
 
     /// Whether the secret of `resource` is the password itself, by its type
     /// (`password-string`); `None` type, or one the server does not list: guessed from the JSON.
-    async fn secret_is_string(&self, resource: &Resource) -> Result<Option<bool>, PassboltError> {
+    pub(crate) async fn secret_is_string(
+        &self,
+        resource: &Resource,
+    ) -> Result<Option<bool>, PassboltError> {
         let Some(type_id) = resource.resource_type_id.as_deref() else {
             return Ok(None);
         };
@@ -1257,12 +1462,12 @@ impl<H: HttpClient> PassboltSdk<H> {
             .map(ResourceType::secret_is_string))
     }
 
-    /// The user's key, to sign what the user encrypts.
-    pub(crate) fn user_signer(&self) -> crypto::Signer<'_> {
-        crypto::Signer {
-            key: &self.private_key,
-            passphrase: self.passphrase.expose_secret(),
-        }
+    /// The user's key and passphrase, to sign what the user encrypts.
+    pub(crate) async fn user_signer(&self) -> Result<UserSigner, PassboltError> {
+        Ok(UserSigner {
+            key: self.private_key(),
+            passphrase: self.passphrase().await?,
+        })
     }
 
     /// Encrypt a secret for the given user IDs, signed by the user.
@@ -1287,9 +1492,12 @@ impl<H: HttpClient> PassboltSdk<H> {
                 .ok_or_else(|| PassboltError::NotFound(format!("User {user_id} has no GPG key")))?;
 
             let public_key = self.openpgp().parse_public_key(armored_key)?;
-            let encrypted =
-                crypto::sign_and_encrypt(secret_json, &[self.user_signer()], &[&public_key])
-                    .await?;
+            let encrypted = crypto::sign_and_encrypt(
+                secret_json,
+                &[self.user_signer().await?.signer()],
+                &[&public_key],
+            )
+            .await?;
 
             payloads.push(SecretPayload {
                 user_id: user_id.clone(),
@@ -1502,8 +1710,9 @@ impl<H: HttpClient> PassboltSdk<H> {
 
     /// Decrypt a message encrypted for the user.
     pub(crate) async fn decrypt_text(&self, armored: &str) -> Result<String, PassboltError> {
+        let passphrase = self.passphrase().await?;
         let plaintext =
-            crypto::decrypt_message(armored, &self.private_key, self.passphrase.expose_secret())
+            crypto::decrypt_message(armored, &self.private_key(), passphrase.expose_secret())
                 .await?;
         String::from_utf8(plaintext)
             .map_err(|error| PassboltError::Other(format!("Secret is not valid UTF-8: {error}")))

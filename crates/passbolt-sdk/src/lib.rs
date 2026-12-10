@@ -19,6 +19,8 @@
 //! # Example
 //!
 //! ```rust,no_run
+//! # #[cfg(feature = "native")]
+//! # mod example {
 //! use passbolt_sdk::{PassboltSdk, SdkConfig, NativeHttpClient, NativeHttpConfig};
 //!
 //! # async fn example() -> Result<(), Box<dyn std::error::Error>> {
@@ -33,6 +35,7 @@
 //! let http = NativeHttpClient::new(&http_config)?;
 //! // let client = PassboltSdk::login(http, &sdk_config, None, 3).await?;
 //! # Ok(())
+//! # }
 //! # }
 //! ```
 
@@ -55,6 +58,7 @@ pub mod passkey;
 pub mod permission;
 pub mod platform;
 pub mod pwned;
+pub mod rbac;
 pub mod resource;
 pub mod storage;
 pub mod tag;
@@ -64,7 +68,11 @@ pub mod user;
 
 // ── Public re-exports ──────────────────────────────────────────────────────────
 
-pub use client::{FolderQuery, GroupQuery, PassboltSdk, ResourceQuery, UserQuery};
+pub use client::{
+    FolderQuery, GroupQuery, LoginStep, MetadataKeyTrust, MissingMetadataKeys, PassboltSdk,
+    PassboltServer, PassphraseFuture, PassphraseProvider, PendingLogin, RequestBody, RequestMethod,
+    ResourceQuery, UserQuery,
+};
 pub use config::{MfaMode, SdkConfig};
 pub use crypto::OpenPgp;
 pub use duration::{format_go_duration, parse_go_duration};

@@ -17,9 +17,19 @@ way round.
   cargo test -p passbolt-sdk --features interop --test it interop
   ```
 
-- **Engine tests**: the same cases (expired and revoked keys, SEIPD v2, session keys…) run on
-  every engine built in. CI builds GopenPGP and Sequoia in the `OpenPGP engines` job of
+- **Engine tests**: the same cases (expired and revoked keys, keys without an encryption
+  subkey, altered messages, SEIPD v2, compressed messages, session keys…) run on every engine
+  built in. CI builds GopenPGP and Sequoia in the `OpenPGP engines` job of
   `.github/workflows/ci.yml`.
+- **Interoperability corpus** (`tests/fixtures/corpus`): keys of every algorithm (RSA 3072 and
+  4096, Curve25519, NIST P-256, P-384, P-521) and the messages OpenPGP.js and GnuPG write for
+  them, read by every engine.
+- **rPGP alone**: the `rPGP only` job of CI lints and tests the SDK without its default
+  features, on rPGP without QuickJS nor reqwest, as the desktop app builds it:
+
+  ```bash
+  cargo test -p passbolt-sdk --no-default-features
+  ```
 - **Signatures and post-quantum keys**: every engine checks what every engine signs; the
   post-quantum test keys (`frank`, `grace`) run on rPGP in both modes, and every engine writes
   for the classical subkey of a key with both. The `pqc` job of CI runs the workspace with the

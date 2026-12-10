@@ -42,6 +42,11 @@ pub enum AuthError {
     #[error("MFA required")]
     MfaRequired,
 
+    /// The server asks for MFA with one of `providers` (`totp`, `yubikey`, `duo`), and the
+    /// client does not answer it: [`PassboltSdk::report_mfa_providers`](crate::PassboltSdk::report_mfa_providers).
+    #[error("MFA required, with one of: {}", providers.join(", "))]
+    MfaChallenge { providers: Vec<String> },
+
     #[error("MFA verification failed after {attempts} attempt(s): {message}")]
     MfaFailed { attempts: u32, message: String },
 
@@ -56,6 +61,10 @@ pub enum AuthError {
 
     #[error("Session expired")]
     SessionExpired,
+
+    /// The client is locked: unlock it with the passphrase to decrypt or sign.
+    #[error("The client is locked: unlock it with the passphrase")]
+    Locked,
 
     #[error("Server identity mismatch: {0}")]
     ServerIdentityMismatch(String),
@@ -84,6 +93,10 @@ pub enum CryptoError {
     /// A message without a valid signature of the keys it must be signed by.
     #[error("PGP signature verification failed: {0}")]
     Verify(String),
+
+    /// An operation the `OpenPGP` engine in use does not have.
+    #[error("Not supported by this OpenPGP engine: {0}")]
+    Unsupported(String),
 
     #[error(
         "The shared metadata key changed: {pinned} was trusted, the server now uses {active}. \
@@ -251,6 +264,11 @@ mod tests {
     #[case::config(PassboltError::Config("no url".into()), "Configuration error: no url")]
     #[case::invalid_argument(PassboltError::InvalidArgument("--name".into()), "Invalid argument: --name")]
     #[case::other(PassboltError::Other("as is".into()), "as is")]
+    #[case::locked(AuthError::Locked.into(), "The client is locked: unlock it with the passphrase")]
+    #[case::mfa_challenge(
+        AuthError::MfaChallenge { providers: vec!["totp".into(), "yubikey".into()] }.into(),
+        "MFA required, with one of: totp, yubikey"
+    )]
     fn test_error_message(#[case] error: PassboltError, #[case] expected: &str) {
         assert_eq!(error.to_string(), expected);
     }

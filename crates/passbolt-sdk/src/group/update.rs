@@ -144,7 +144,7 @@ async fn secrets_needed<H: HttpClient>(
         secrets.push(GroupSecretPayload {
             data: crypto::sign_and_encrypt(
                 &plaintexts[&resource_id],
-                &[client.user_signer()],
+                &[client.user_signer().await?.signer()],
                 &[&public_keys[&user_id]],
             )
             .await?,

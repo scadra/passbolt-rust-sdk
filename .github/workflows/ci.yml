@@ -55,6 +55,23 @@ jobs:
         env:
           PASSBOLT_PHP_LIBRARY: target/debug/libpassbolt_php.so
 
+  # rPGP alone, without QuickJS nor reqwest, as the desktop app builds the SDK: every engine test
+  # and the interoperability corpus run on rPGP only. The integration tests (`tests/it`) need
+  # `native`, for wiremock and the reqwest client, and run in the test job.
+  rpgp-only:
+    name: rPGP only (no default features)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy -p passbolt-sdk --all-targets --no-default-features -- -D warnings
+      - run: cargo clippy -p passbolt-sdk --all-targets --no-default-features --features runtime -- -D warnings
+      - run: cargo test -p passbolt-sdk --no-default-features
+      - run: cargo test -p passbolt-sdk --no-default-features --features runtime --lib
+
   # The engines the default build leaves out: gopenpgp, the default engine of the released
   # binaries, and Sequoia, on Nettle.
   engines:

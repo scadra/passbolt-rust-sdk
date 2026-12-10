@@ -113,7 +113,41 @@ Without a JIT, OpenPGP.js in QuickJS keeps the same code as the browser extensio
 JavaScript promises constant time.
 :::
 
-### Keys in memory
+### The Marvin attack on rPGP
+
+rPGP decrypts RSA session keys with the `rsa` crate (0.9), whose arithmetic is not constant
+time: [RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071), the Marvin attack.
+Whoever can have a victim decrypt many chosen RSA messages, and time each decryption precisely
+enough, can learn to decrypt one message of the victim's, or to sign as the victim. The fix is
+`rsa` 0.10.0 (November 2026), on `crypto-bigint`, which the advisory marks as patched; rPGP does
+not use it yet: `pgp` 0.21, and 0.22 (December 2026), still depend on `rsa` 0.9.
+
+What it takes against a desktop client of Passbolt, which runs rPGP alone:
+
+- **Only RSA keys.** Curve25519 and NIST curve keys use no RSA decryption: nothing to attack.
+- **Chosen messages, decrypted by the client.** Only the server, or whoever controls it, hands
+  messages to the client: secrets, metadata, metadata keys. A malicious server is the threat end
+  to end encryption is meant to stand against, so this one counts: it can serve crafted messages,
+  and the client decrypts some of them without asking the user (metadata, at each sync).
+- **Precise timing, many times.** The attack measures differences of microseconds, over a great
+  many decryptions (hundreds of thousands in the published attacks). The client sends no timing
+  back; the server can only time the requests that follow a decryption, through the jitter of
+  the network and of the client's own work. Locally, a process that can time the client's threads
+  can usually read its memory as well.
+
+The exposure is the same as today's: the desktop app and the browser extension decrypt with
+OpenPGP.js, whose RSA runs on JavaScript `BigInt`, not constant time either. GopenPGP alone has
+constant-time RSA.
+
+**Decision (December 2026):** accepted for the desktop app, for these reasons, with three
+commitments:
+
+- move to the first rPGP built on `rsa` 0.10 as soon as it is released;
+- keep the decryption of RSA messages from the server off any path that answers the server
+  before it ends, so that no reply times it;
+- recommend Curve25519 keys to users who generate a new key.
+
+
 
 Every engine unlocks a private key once per passphrase, and forgets it once its last handle is
 dropped. Unlocking runs the S2K of the key: about 50 ms with the iterated S2K of the test keys,
@@ -123,6 +157,23 @@ paid at the first operation of a session instead of at each one.
   matches, and zeroize the unlocked secrets when they are dropped.
 - **GopenPGP and OpenPGP.js** keep the unlocked key in Go or JavaScript memory, which their
   garbage collectors may copy before it is freed.
+
+### Compressed messages
+
+Passbolt clients write uncompressed messages. Every engine reads the ZIP, ZLIB and BZIP2 messages
+GnuPG writes, as the Passbolt server may for a key that asks for compression: rPGP decompresses
+BZIP2 with `libbz2-rs-sys`, a port of libbzip2 to Rust.
+
+### Off the executor
+
+rPGP runs the operations of a private key that take milliseconds, its S2K until it is unlocked
+and RSA, on a pool of threads of the SDK, one per CPU, not on the thread that polls the future:
+an executor does not lose a thread for the milliseconds of an RSA decryption. The pool needs no
+runtime, tokio or other. Each of these operations gets a copy of its input; the passphrase and
+the plaintext are copied into buffers zeroized when the operation ends. The others, a fraction of
+a millisecond (an unlocked elliptic curve key, encryption for public keys), run on the calling
+thread: going to the pool and back costs tens of microseconds, as much as they do. In
+WebAssembly, where there are no threads, rPGP runs everything on the calling thread.
 
 ## Choose the engine
 

@@ -14,24 +14,34 @@
 //!
 //! A private key is unlocked once per passphrase, until its last handle is dropped: the S2K of
 //! a key costs tens of milliseconds.
+//!
+//! The operations of a private key that take milliseconds, its S2K (until it is unlocked) and
+//! RSA, run on the threads of the [`pool`](super::pool), not on the thread that polls their
+//! future, which an executor would otherwise lose for milliseconds; in WebAssembly, on the
+//! calling thread. They are given copies of their input, the passphrase and plaintext in
+//! [`Zeroizing`] buffers. The others, a fraction of a millisecond (an unlocked elliptic curve
+//! key, encryption for public keys), run at once: going to the pool and back costs tens of
+//! microseconds, as much as the operation.
 
 use std::sync::{Arc, Mutex};
 
 use pgp::composed::{
-    ArmorOptions, DecryptionOptions, Deserializable, DummyReader, Edata, Encryption, Message,
-    MessageBuilder, PlainSessionKey, RawSessionKey, SignedPublicKey, SignedSecretKey, TheRing,
-    VerificationResult,
+    ArmorOptions, CleartextSignedMessage, DecryptionOptions, Deserializable, DetachedSignature,
+    DummyReader, Edata, Encryption, Message, MessageBuilder, PlainSessionKey, RawSessionKey,
+    SignedPublicKey, SignedSecretKey, TheRing, VerificationResult,
 };
 use pgp::crypto::aead::{AeadAlgorithm, ChunkSize};
 use pgp::crypto::hash::HashAlgorithm;
+use pgp::crypto::public_key::PublicKeyAlgorithm;
 use pgp::crypto::sym::SymmetricKeyAlgorithm;
 use pgp::packet::{DataMode, Features, ProtectedDataConfig, SymEncryptedProtectedDataConfig};
 use pgp::types::{
     DecryptionKey, EskType, KeyDetails, KeyVersion, Password, PkeskVersion, VerifyingKey,
 };
 use sha2::{Digest, Sha256};
+use zeroize::Zeroizing;
 
-use super::{key_of, ready, CryptoFuture, Engine, KeyHandle, SessionKey};
+use super::{key_of, ready, CryptoFuture, Engine, KeyHandle, KeyInfo, SessionKey};
 use crate::error::CryptoError;
 
 /// The rpgp engine.
@@ -70,6 +80,34 @@ struct Unlocked {
 }
 
 impl PrivateKey {
+    /// Whether an operation with this key and `passphrase` takes milliseconds: an S2K to run
+    /// first, or RSA.
+    fn is_slow(&self, passphrase: &str) -> bool {
+        let digest: [u8; 32] = Sha256::digest(passphrase.as_bytes()).into();
+        let unlocked = self
+            .unlocked
+            .lock()
+            .is_ok_and(|held| held.as_ref().is_some_and(|held| held.passphrase == digest));
+        !unlocked || self.is_rsa()
+    }
+
+    fn is_rsa(&self) -> bool {
+        let is_rsa = |algorithm| {
+            matches!(
+                algorithm,
+                PublicKeyAlgorithm::RSA
+                    | PublicKeyAlgorithm::RSAEncrypt
+                    | PublicKeyAlgorithm::RSASign
+            )
+        };
+        is_rsa(self.key.primary_key.algorithm())
+            || self
+                .key
+                .secret_subkeys
+                .iter()
+                .any(|subkey| is_rsa(subkey.key.algorithm()))
+    }
+
     /// The key, unlocked with `passphrase`; refused when it does not unlock it.
     fn unlock(&self, passphrase: &str) -> Result<Arc<SignedSecretKey>, CryptoError> {
         let digest: [u8; 32] = Sha256::digest(passphrase.as_bytes()).into();
@@ -107,6 +145,48 @@ impl PrivateKey {
     }
 }
 
+/// `job` off the thread that polls its future, where there are threads.
+#[cfg(not(target_arch = "wasm32"))]
+fn offload<T: Send + 'static>(
+    lost: fn(String) -> CryptoError,
+    job: impl FnOnce() -> Result<T, CryptoError> + Send + 'static,
+) -> CryptoFuture<'static, T> {
+    super::pool::run(lost, job)
+}
+
+/// `job`, at once: WebAssembly has no threads to give it.
+#[cfg(target_arch = "wasm32")]
+fn offload<T: Send + 'static>(
+    _lost: fn(String) -> CryptoError,
+    job: impl FnOnce() -> Result<T, CryptoError> + Send + 'static,
+) -> CryptoFuture<'static, T> {
+    ready(job())
+}
+
+/// `job` on the pool when it is `slow`, else at once.
+fn run<T: Send + 'static>(
+    slow: bool,
+    lost: fn(String) -> CryptoError,
+    job: impl FnOnce() -> Result<T, CryptoError> + Send + 'static,
+) -> CryptoFuture<'static, T> {
+    if slow {
+        offload(lost, job)
+    } else {
+        ready(job())
+    }
+}
+
+/// Whether an operation with the private key of `handle` and `passphrase` takes milliseconds;
+/// a key of another engine fails at once anyway.
+fn is_slow(handle: &KeyHandle, passphrase: &str) -> bool {
+    key_of::<PrivateKey>(handle).is_ok_and(|key| key.is_slow(passphrase))
+}
+
+/// Owned copies of `handles`, for a job of the pool.
+fn owned(handles: &[&KeyHandle]) -> Vec<KeyHandle> {
+    handles.iter().map(|handle| Arc::clone(handle)).collect()
+}
+
 impl Engine for Rpgp {
     fn name(&self) -> &'static str {
         if self.post_quantum {
@@ -138,11 +218,13 @@ impl Engine for Rpgp {
         private_key: &'a KeyHandle,
         passphrase: &'a str,
     ) -> CryptoFuture<'a, Vec<u8>> {
-        let decrypted = || {
-            let key = unlock_for_decryption(private_key, passphrase)?;
-            decrypt_message(armored_message, &key, UNLOCKED)
-        };
-        ready(decrypted())
+        let slow = is_slow(private_key, passphrase);
+        let (message, private_key) = (armored_message.to_owned(), Arc::clone(private_key));
+        let passphrase = Zeroizing::new(passphrase.to_owned());
+        run(slow, CryptoError::Decrypt, move || {
+            let key = unlock_for_decryption(&private_key, &passphrase)?;
+            decrypt_message(&message, &key, UNLOCKED)
+        })
     }
 
     fn decrypt_keeping_session_key<'a>(
@@ -151,11 +233,13 @@ impl Engine for Rpgp {
         private_key: &'a KeyHandle,
         passphrase: &'a str,
     ) -> CryptoFuture<'a, (Vec<u8>, SessionKey)> {
-        let decrypted = || {
-            let key = unlock_for_decryption(private_key, passphrase)?;
-            decrypt_message_keeping_session_key(armored_message, &key, UNLOCKED)
-        };
-        ready(decrypted())
+        let slow = is_slow(private_key, passphrase);
+        let (message, private_key) = (armored_message.to_owned(), Arc::clone(private_key));
+        let passphrase = Zeroizing::new(passphrase.to_owned());
+        run(slow, CryptoError::Decrypt, move || {
+            let key = unlock_for_decryption(&private_key, &passphrase)?;
+            decrypt_message_keeping_session_key(&message, &key, UNLOCKED)
+        })
     }
 
     fn decrypt_with_session_key<'a>(
@@ -173,16 +257,15 @@ impl Engine for Rpgp {
         passphrase: &'a str,
         verification_keys: &'a [&'a KeyHandle],
     ) -> CryptoFuture<'a, Vec<u8>> {
-        let verified = || {
-            let key = unlock_for_decryption(private_key, passphrase)?;
-            decrypt_and_verify(
-                armored_message,
-                &key,
-                UNLOCKED,
-                &public_keys(verification_keys)?,
-            )
-        };
-        ready(verified())
+        let slow = is_slow(private_key, passphrase);
+        let (message, private_key) = (armored_message.to_owned(), Arc::clone(private_key));
+        let passphrase = Zeroizing::new(passphrase.to_owned());
+        let verification_keys = owned(verification_keys);
+        run(slow, CryptoError::Decrypt, move || {
+            let key = unlock_for_decryption(&private_key, &passphrase)?;
+            let verification_keys: Vec<&KeyHandle> = verification_keys.iter().collect();
+            decrypt_and_verify(&message, &key, UNLOCKED, &public_keys(&verification_keys)?)
+        })
     }
 
     fn encrypt<'a>(
@@ -190,6 +273,7 @@ impl Engine for Rpgp {
         plaintext: &'a [u8],
         recipients: &'a [&'a KeyHandle],
     ) -> CryptoFuture<'a, String> {
+        // Public key operations only: a fraction of a millisecond, RSA included.
         ready(
             public_keys(recipients)
                 .and_then(|keys| encrypt_message(plaintext, &keys, self.post_quantum)),
@@ -202,7 +286,17 @@ impl Engine for Rpgp {
         signers: &'a [(&'a KeyHandle, &'a str)],
         recipients: &'a [&'a KeyHandle],
     ) -> CryptoFuture<'a, String> {
-        let signed = || {
+        let slow = signers
+            .iter()
+            .any(|(key, passphrase)| is_slow(key, passphrase));
+        let plaintext = Zeroizing::new(plaintext.to_owned());
+        let signers: Vec<(KeyHandle, Zeroizing<String>)> = signers
+            .iter()
+            .map(|(key, passphrase)| (Arc::clone(key), Zeroizing::new((*passphrase).to_owned())))
+            .collect();
+        let recipients = owned(recipients);
+        let post_quantum = self.post_quantum;
+        run(slow, CryptoError::Encrypt, move || {
             let unlocked = signers
                 .iter()
                 .map(|(key, passphrase)| key_of::<PrivateKey>(key)?.unlock(passphrase))
@@ -214,15 +308,252 @@ impl Engine for Rpgp {
                     passphrase: UNLOCKED,
                 })
                 .collect();
+            let recipients: Vec<&KeyHandle> = recipients.iter().collect();
             sign_and_encrypt(
-                plaintext,
+                &plaintext,
                 &signers,
-                &public_keys(recipients)?,
-                self.post_quantum,
+                &public_keys(&recipients)?,
+                post_quantum,
             )
-        };
-        ready(signed())
+        })
     }
+
+    fn key_info(&self, armored: &str) -> Result<KeyInfo, CryptoError> {
+        key_info(armored)
+    }
+
+    fn check_passphrase<'a>(
+        &'a self,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+    ) -> CryptoFuture<'a, ()> {
+        let slow = is_slow(private_key, passphrase);
+        let private_key = Arc::clone(private_key);
+        let passphrase = Zeroizing::new(passphrase.to_owned());
+        run(slow, CryptoError::WrongPassphrase, move || {
+            key_of::<PrivateKey>(&private_key)?.unlock(&passphrase)?;
+            Ok(())
+        })
+    }
+
+    fn change_passphrase<'a>(
+        &'a self,
+        armored_private_key: &'a str,
+        passphrase: &'a str,
+        new_passphrase: &'a str,
+    ) -> CryptoFuture<'a, String> {
+        let armored = armored_private_key.to_owned();
+        let passphrase = Zeroizing::new(passphrase.to_owned());
+        let new_passphrase = Zeroizing::new(new_passphrase.to_owned());
+        // Two S2K: always slow.
+        run(true, CryptoError::Encrypt, move || {
+            change_passphrase(&armored, &passphrase, &new_passphrase)
+        })
+    }
+
+    fn sign_cleartext<'a>(
+        &'a self,
+        text: &'a str,
+        signer: (&'a KeyHandle, &'a str),
+    ) -> CryptoFuture<'a, String> {
+        let slow = is_slow(signer.0, signer.1);
+        let (text, key) = (text.to_owned(), Arc::clone(signer.0));
+        let passphrase = Zeroizing::new(signer.1.to_owned());
+        run(slow, CryptoError::Encrypt, move || {
+            let key = key_of::<PrivateKey>(&key)?.unlock(&passphrase)?;
+            CleartextSignedMessage::sign(
+                rand::thread_rng(),
+                &text,
+                &key.primary_key,
+                &Password::from(UNLOCKED),
+            )
+            .and_then(|message| message.to_armored_string(ArmorOptions::default()))
+            .map_err(|error| CryptoError::Encrypt(format!("cleartext signature: {error}")))
+        })
+    }
+
+    fn verify_cleartext<'a>(
+        &'a self,
+        armored_message: &'a str,
+        keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, String> {
+        let verified = || {
+            let (message, _) = CleartextSignedMessage::from_string(armored_message)
+                .map_err(|error| CryptoError::Verify(format!("cleartext message: {error}")))?;
+            let keys = public_keys(keys)?;
+            if signed_by(
+                &keys,
+                |key| message.verify(key).is_ok(),
+                |key| message.verify(key).is_ok(),
+            ) {
+                return Ok(message.text().to_owned());
+            }
+            Err(CryptoError::Verify(
+                "no valid signature of the expected keys".into(),
+            ))
+        };
+        ready(verified())
+    }
+
+    fn sign_detached<'a>(
+        &'a self,
+        data: &'a [u8],
+        signer: (&'a KeyHandle, &'a str),
+    ) -> CryptoFuture<'a, String> {
+        let slow = is_slow(signer.0, signer.1);
+        let (data, key) = (Zeroizing::new(data.to_vec()), Arc::clone(signer.0));
+        let passphrase = Zeroizing::new(signer.1.to_owned());
+        run(slow, CryptoError::Encrypt, move || {
+            let key = key_of::<PrivateKey>(&key)?.unlock(&passphrase)?;
+            DetachedSignature::sign_binary_data(
+                rand::thread_rng(),
+                &key.primary_key,
+                &Password::from(UNLOCKED),
+                HashAlgorithm::Sha256,
+                data.as_slice(),
+            )
+            .and_then(|signature| signature.to_armored_string(ArmorOptions::default()))
+            .map_err(|error| CryptoError::Encrypt(format!("detached signature: {error}")))
+        })
+    }
+
+    fn verify_detached<'a>(
+        &'a self,
+        data: &'a [u8],
+        signature: &'a str,
+        keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, ()> {
+        let verified = || {
+            let (signature, _) = DetachedSignature::from_armor_single(signature.as_bytes())
+                .map_err(|error| CryptoError::Verify(format!("signature: {error}")))?;
+            let keys = public_keys(keys)?;
+            if signed_by(
+                &keys,
+                |key| signature.verify(key, data).is_ok(),
+                |key| signature.verify(key, data).is_ok(),
+            ) {
+                return Ok(());
+            }
+            Err(CryptoError::Verify(
+                "no valid signature of the expected keys".into(),
+            ))
+        };
+        ready(verified())
+    }
+}
+
+/// Whether one of `keys` verifies: its primary key (`primary`), or one of its signing subkeys
+/// (`subkey`): `OpenPGP.js` and GnuPG sign with the subkey when there is one.
+fn signed_by(
+    keys: &[&SignedPublicKey],
+    primary: impl Fn(&pgp::packet::PublicKey) -> bool,
+    subkey: impl Fn(&pgp::composed::SignedPublicSubKey) -> bool,
+) -> bool {
+    keys.iter().any(|key| {
+        primary(&key.primary_key)
+            || key
+                .public_subkeys
+                .iter()
+                .filter(|candidate| candidate.key.algorithm().can_sign())
+                .any(&subkey)
+    })
+}
+
+/// What the armored key, private or public, is.
+fn key_info(armored: &str) -> Result<KeyInfo, CryptoError> {
+    let (public, private, locked) = match SignedSecretKey::from_armor_single(armored.as_bytes()) {
+        Ok((secret, _)) => {
+            let locked = matches!(
+                secret.primary_key.secret_params(),
+                pgp::types::SecretParams::Encrypted(_)
+            );
+            (secret.to_public_key(), true, locked)
+        }
+        Err(_) => (parse_public_key(armored)?, false, false),
+    };
+    let primary = &public.primary_key;
+    let created_secs = primary.created_at().as_secs();
+    let created = chrono::DateTime::from_timestamp(i64::from(created_secs), 0).unwrap_or_default();
+    // The longest validity its self-signatures give, from its creation; 0 never expires.
+    let expires = public
+        .details
+        .users
+        .iter()
+        .flat_map(|user| &user.signatures)
+        .chain(&public.details.direct_signatures)
+        .filter_map(pgp::packet::Signature::key_expiration_time)
+        .map(pgp::types::Duration::as_secs)
+        .filter(|&validity| validity > 0)
+        .max()
+        .map(|validity| created + chrono::Duration::seconds(i64::from(validity)));
+    let (bits, curve) = match primary.public_params() {
+        pgp::types::PublicParams::RSA(params) => (rsa_bits(params), None),
+        pgp::types::PublicParams::ECDSA(params) => (None, Some(params.curve().to_string())),
+        pgp::types::PublicParams::ECDH(params) => (None, Some(params.curve().to_string())),
+        pgp::types::PublicParams::EdDSALegacy(params) => (None, Some(params.curve().to_string())),
+        pgp::types::PublicParams::Ed25519(_) | pgp::types::PublicParams::X25519(_) => {
+            (None, Some("Curve25519".into()))
+        }
+        _ => (None, None),
+    };
+    Ok(KeyInfo {
+        fingerprint: hex::encode_upper(primary.fingerprint().as_bytes()),
+        key_id: hex::encode_upper(primary.legacy_key_id().as_ref()),
+        algorithm: format!("{:?}", primary.algorithm()),
+        bits,
+        curve,
+        created,
+        expires,
+        user_ids: public
+            .details
+            .users
+            .iter()
+            .map(|user| String::from_utf8_lossy(user.id.id()).into_owned())
+            .collect(),
+        revoked: !public.details.revocation_signatures.is_empty(),
+        can_encrypt: encryption_key(&public, &chrono::Utc::now(), false).is_ok(),
+        private,
+        locked,
+    })
+}
+
+/// The size of the modulus of an RSA key: the bit count its MPI starts with.
+fn rsa_bits(params: &pgp::types::RsaPublicParams) -> Option<u32> {
+    use pgp::ser::Serialize as _;
+    let bytes = params.to_bytes().ok()?;
+    Some(u32::from(u16::from_be_bytes([
+        *bytes.first()?,
+        *bytes.get(1)?,
+    ])))
+}
+
+/// The armored private key, locked with `new_passphrase` instead of `passphrase`.
+fn change_passphrase(
+    armored: &str,
+    passphrase: &str,
+    new_passphrase: &str,
+) -> Result<String, CryptoError> {
+    let mut key = parse_private_key(armored)?;
+    let (password, new_password) = (Password::from(passphrase), Password::from(new_passphrase));
+    let mut rng = rand::thread_rng();
+    key.primary_key
+        .remove_password(&password)
+        .map_err(|error| CryptoError::WrongPassphrase(format!("unlock key: {error}")))?;
+    key.primary_key
+        .set_password(&mut rng, &new_password)
+        .map_err(|error| CryptoError::Encrypt(format!("lock key: {error}")))?;
+    for subkey in &mut key.secret_subkeys {
+        subkey
+            .key
+            .remove_password(&password)
+            .map_err(|error| CryptoError::WrongPassphrase(format!("unlock subkey: {error}")))?;
+        subkey
+            .key
+            .set_password(&mut rng, &new_password)
+            .map_err(|error| CryptoError::Encrypt(format!("lock subkey: {error}")))?;
+    }
+    key.to_armored_string(ArmorOptions::default())
+        .map_err(|error| CryptoError::Encrypt(format!("armor: {error}")))
 }
 
 /// The private key of `handle`, unlocked with `passphrase` to decrypt.
@@ -1152,5 +1483,26 @@ mod tests {
             decrypt_message(&armored, &unlocked, UNLOCKED).unwrap(),
             b"secret"
         );
+    }
+
+    fn private_key(armored: &str) -> PrivateKey {
+        PrivateKey {
+            key: parse_private_key(armored).unwrap(),
+            unlocked: Mutex::new(None),
+        }
+    }
+
+    /// Going to the pool costs tens of microseconds: only for the S2K and RSA.
+    #[test]
+    fn test_only_the_s2k_and_rsa_go_to_the_pool() {
+        let erin = private_key(ERIN_PRIVATE);
+        assert!(erin.is_slow("erin-passphrase"), "its S2K is still to run");
+        erin.unlock("erin-passphrase").unwrap();
+        assert!(!erin.is_slow("erin-passphrase"), "unlocked Ed25519/X25519");
+        assert!(erin.is_slow("another passphrase"), "another S2K to run");
+
+        let metadata = private_key(METADATA_PRIVATE);
+        metadata.unlock("").unwrap();
+        assert!(metadata.is_slow(""), "RSA, even unlocked");
     }
 }

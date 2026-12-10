@@ -17,13 +17,16 @@ mod common;
 
 mod auth;
 mod create_v5;
+mod endpoints;
 mod exchange;
 #[cfg(feature = "interop")]
 mod interop;
 mod listing;
+mod lock;
 mod login_errors;
 mod metadata;
 mod metadata_keys;
+mod metadata_trust;
 mod mfa;
 mod not_found;
 mod pagination;
@@ -31,6 +34,8 @@ mod passkey;
 mod password_policies;
 mod payloads;
 mod properties;
+mod protected;
+mod rbac;
 mod requests;
 mod resources;
 mod security;
