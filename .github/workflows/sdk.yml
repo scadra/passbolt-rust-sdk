@@ -811,15 +811,20 @@ jobs:
           export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
           test -d "$ANDROID_NDK_HOME"
           # The NDK refuses a target without an API level (NDK 30: "Unversioned target triples are
-          # not supported"), and bindgen gives clang the Rust one: each target gets its clang
-          # triple at the minSdk of packaging/android, the platform cargo ndk builds for.
-          sysroot="--sysroot=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+          # not supported"), and bindgen gives clang the Rust one. cargo ndk sets
+          # BINDGEN_EXTRA_CLANG_ARGS_<target with underscores> to the sysroot alone, but bindgen
+          # reads BINDGEN_EXTRA_CLANG_ARGS_<target> first: there, each target gets its clang triple
+          # at the minSdk of packaging/android, the platform cargo ndk builds for. `env`, as these
+          # names have dashes the shell does not export.
+          sysroot="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
           api=24
-          export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="$sysroot --target=aarch64-linux-android$api"
-          export BINDGEN_EXTRA_CLANG_ARGS_armv7_linux_androideabi="$sysroot --target=armv7a-linux-androideabi$api"
-          export BINDGEN_EXTRA_CLANG_ARGS_x86_64_linux_android="$sysroot --target=x86_64-linux-android$api"
-          export BINDGEN_EXTRA_CLANG_ARGS_i686_linux_android="$sysroot --target=i686-linux-android$api"
-          if ! cargo ndk --platform "$api" -t arm64-v8a -t armeabi-v7a -t x86_64 -t x86 -o build/android/jniLibs \
+          bindgen() { echo "--sysroot=$sysroot -I$sysroot/usr/include/$2 --target=$1$api"; }
+          if ! env \
+            "BINDGEN_EXTRA_CLANG_ARGS_aarch64-linux-android=$(bindgen aarch64-linux-android aarch64-linux-android)" \
+            "BINDGEN_EXTRA_CLANG_ARGS_armv7-linux-androideabi=$(bindgen armv7a-linux-androideabi arm-linux-androideabi)" \
+            "BINDGEN_EXTRA_CLANG_ARGS_x86_64-linux-android=$(bindgen x86_64-linux-android x86_64-linux-android)" \
+            "BINDGEN_EXTRA_CLANG_ARGS_i686-linux-android=$(bindgen i686-linux-android i686-linux-android)" \
+            cargo ndk --platform "$api" -t arm64-v8a -t armeabi-v7a -t x86_64 -t x86 -o build/android/jniLibs \
             build --release --locked -p passbolt-ffi --lib 2>&1 | tee build.log; then
             grep -iE 'error|panicked|fatal|undefined' build.log | tail -n 40 \
               | sed 's/%/%25/g' | awk 'BEGIN { printf "::error title=cargo ndk::" } { printf "%s%%0A", $0 } END { print "" }'
@@ -1004,7 +1009,7 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
 
   # Trusted Publishing: nuget.org trusts this workflow and its `nuget` environment, and gives a
-  # short-lived key to the profile of NUGET_USER.
+  # short-lived key to the profile of the secret NUGET_USER.
   publish-nuget:
     name: Publish NuGet
     needs: release-check
@@ -1025,7 +1030,7 @@ jobs:
       - id: login
         uses: NuGet/login@v1
         with:
-          user: ${{ vars.NUGET_USER }}
+          user: ${{ secrets.NUGET_USER }}
       - run: dotnet nuget push dist/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}

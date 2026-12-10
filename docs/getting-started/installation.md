@@ -195,6 +195,7 @@ concept; each [language page](../sdk/README.md) tells how to use them.
 | .NET | NuGet `SwitchCase.Passbolt.Sdk` |
 | Ruby | RubyGems `switch-case-passbolt-sdk` |
 | Go | `github.com/scadra/passbolt-sdk-go` |
+| PHP | Packagist `switch-case/passbolt-sdk` (namespace `Passbolt`; PHP 8.1+ with `ext-ffi`) |
 | Swift (iOS, macOS) | Swift package `https://github.com/scadra/passbolt-sdk-swift` |
 
 ## Next steps

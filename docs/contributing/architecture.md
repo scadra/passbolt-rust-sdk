@@ -16,9 +16,11 @@ flowchart TD
     cli["<b>passbolt-cli</b><br/>the passbolt binary<br/>clap, tokio, ratatui<br/>native + totp"]
     ffi["<b>passbolt-ffi</b><br/>UniFFI: Python, Java, Kotlin,<br/>Swift, C#, Go, Ruby<br/>native + totp"]
     wasm["<b>passbolt-wasm</b><br/>wasm-bindgen: JavaScript, TypeScript<br/>fetch, OpenPGP.js<br/>no default features; openpgpjs on wasm32"]
+    php["<b>passbolt-php</b><br/>C ABI in JSON, for PHP FFI<br/>native + totp"]
     sdk --> cli
     sdk --> ffi
     sdk --> wasm
+    sdk --> php
 ```
 
 | Crate | Depends on | HTTP | Async runtime |
@@ -27,6 +29,7 @@ flowchart TD
 | `passbolt-cli` | `passbolt-sdk` (`native`, `totp`) | `NativeHttpClient` | tokio |
 | `passbolt-ffi` | `passbolt-sdk` (`native`, `totp`) | `NativeHttpClient` | a tokio runtime of 2 worker threads, in a `static` |
 | `passbolt-wasm` | `passbolt-sdk` (no default features, `openpgpjs` on `wasm32`) | `WasmHttpClient` (`fetch`) | the JavaScript event loop |
+| `passbolt-php` | `passbolt-sdk` (`native`, `totp`) | `NativeHttpClient` | a tokio runtime of 2 worker threads, in a `static`, each call blocking on it |
 
 The bindings hold no logic of their own: they convert arguments and results, and map errors.
 
