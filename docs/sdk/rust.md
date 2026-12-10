@@ -293,6 +293,15 @@ which also refuse DSA and ElGamal), neither created in the future, expired, revo
 a private key locked; a key that can be encrypted for. A refused verification is
 `CryptoError::Verify`, a wrong passphrase `CryptoError::WrongPassphrase`.
 
+## Roles and RBAC
+
+`get_roles` reads the roles; `get_my_rbacs` the rules of the role of the current user,
+`get_rbacs` those of every role (an administrator's view), each with its action: an action of
+the interface (`UiAction`, such as `Users.viewWorkspace`) or of the API (`Action`), and its
+`ControlFunction` (`Allow`, `Deny`, `AllowIfGroupManagerInOneGroup`).
+`rbac::ui_action_control(&rules, "Folders.use")` finds the control of an interface action;
+`None` when no rule names it. What a client makes of the rules is its own.
+
 ## Generate a password
 
 The `generator` module generates passwords, passphrases and PIN codes as the extension does. It

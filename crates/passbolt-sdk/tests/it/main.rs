@@ -35,6 +35,7 @@ mod password_policies;
 mod payloads;
 mod properties;
 mod protected;
+mod rbac;
 mod requests;
 mod resources;
 mod security;

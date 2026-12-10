@@ -58,6 +58,7 @@ pub mod passkey;
 pub mod permission;
 pub mod platform;
 pub mod pwned;
+pub mod rbac;
 pub mod resource;
 pub mod storage;
 pub mod tag;

@@ -4,6 +4,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Rust: roles and RBAC, read: `get_roles`, `get_my_rbacs`, `get_rbacs` (`rbac::Rbac` with its
+  `UiAction` or `Action` and its `ControlFunction`), `rbac::ui_action_control`
 - Rust: shared metadata keys. `metadata_key_trust` (`MetadataKeyTrust`: the active key, the
   fingerprint trusted, whether the user's share is signed by them) and `trust_metadata_key`,
   to trust a new active key mid-session as the browser extension does (the share signed by the
