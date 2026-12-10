@@ -166,11 +166,14 @@ BZIP2 with `libbz2-rs-sys`, a port of libbzip2 to Rust.
 
 ### Off the executor
 
-rPGP runs the operations of a key (S2K, RSA, ECDH) on a pool of threads of the SDK, one per CPU,
-not on the thread that polls the future: an executor does not lose a thread for the
-milliseconds of an RSA decryption. The pool needs no runtime, tokio or other. Each operation gets
-a copy of its input; the passphrase and the plaintext are copied into buffers zeroized when the
-operation ends. In WebAssembly, where there are no threads, rPGP runs on the calling thread.
+rPGP runs the operations of a private key that take milliseconds, its S2K until it is unlocked
+and RSA, on a pool of threads of the SDK, one per CPU, not on the thread that polls the future:
+an executor does not lose a thread for the milliseconds of an RSA decryption. The pool needs no
+runtime, tokio or other. Each of these operations gets a copy of its input; the passphrase and
+the plaintext are copied into buffers zeroized when the operation ends. The others, a fraction of
+a millisecond (an unlocked elliptic curve key, encryption for public keys), run on the calling
+thread: going to the pool and back costs tens of microseconds, as much as they do. In
+WebAssembly, where there are no threads, rPGP runs everything on the calling thread.
 
 ## Choose the engine
 
