@@ -12,6 +12,27 @@ print the JSON answer to give back.
 The secret of a passkey never leaves the SDK: no command prints it, and `get resource` shows a
 passkey without its secret. See [passkeys](../../guides/passkeys.md) for how they work.
 
+## The CLI and the browser extension
+
+The CLI does what the browser extension does with passkeys, and its passkeys are the extension's:
+one registered with the CLI signs in from the extension, and the other way round.
+
+| Browser extension | CLI |
+|---|---|
+| Creates a passkey when a website asks | `passbolt passkey register` |
+| Signs in with a passkey | `passbolt passkey sign-in` |
+| Lets you choose among the passkeys of a website | `passbolt passkey list --rp-id`, then `--resource` |
+| Verifies you when a website requires it | `--verify-user`, or the `non-strict` preference |
+| Follows the settings of the organization | `passbolt passkey settings`, `passbolt passkey preference` |
+
+The extension answers `navigator.credentials` in the browser by itself; the CLI is not in the
+browser, so you give it the options of the website and give the website its answer. That is for
+scripts and automation: test a WebAuthn sign in, or sign in to a service protected by passkeys from
+CI or a server.
+
+Passkeys stay in Passbolt, encrypted for you: the CLI decrypts one in memory to sign, and keeps no
+copy in the keyring of the device. Sharing a passkey is sharing its resource, as with the extension.
+
 ## passkey list
 
 List the passkeys, without their secrets.
@@ -84,6 +105,16 @@ passbolt passkey sign-in --origin <origin> --options <file> [--resource <id>] [-
 ```bash
 passbolt passkey register --origin https://login.example.com --options create.json --verify-user
 passbolt passkey sign-in --origin https://login.example.com --options get.json | jq .response
+```
+
+### Sign in from a script
+
+The website gives its request options and takes the answer back; here an API with two endpoints:
+
+```bash
+curl -s https://login.example.com/webauthn/options > get.json
+passbolt passkey sign-in --origin https://login.example.com --options get.json \
+  | curl -s -H 'Content-Type: application/json' -d @- https://login.example.com/webauthn/verify
 ```
 
 ### Choose among several passkeys
