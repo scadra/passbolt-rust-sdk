@@ -26,6 +26,7 @@ mod lock;
 mod login_errors;
 mod metadata;
 mod metadata_keys;
+mod metadata_trust;
 mod mfa;
 mod not_found;
 mod pagination;

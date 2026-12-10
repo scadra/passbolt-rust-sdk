@@ -4,6 +4,12 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Rust: shared metadata keys. `metadata_key_trust` (`MetadataKeyTrust`: the active key, the
+  fingerprint trusted, whether the user's share is signed by them) and `trust_metadata_key`,
+  to trust a new active key mid-session as the browser extension does (the share signed by the
+  user, the metadata keys read again, no new login); `trusted_metadata_key`.
+  `users_missing_metadata_keys` and `share_missing_metadata_keys` share the keys a user misses,
+  signed when the administrator trusts them
 - Rust: `decrypt_resource_secret_protected` and `decrypt_resource_secret_text_protected`: the
   secret wiped from memory when it is dropped (`resource::protected::ProtectedSecret`, its
   fields `SecretString`s). The decrypted bytes stay in a zeroized buffer, the text is moved out

@@ -34,9 +34,11 @@ use crate::transfer::{DeleteBlockers, Transfer};
 use crate::types::*;
 
 mod lock;
+mod metadata_trust;
 mod request;
 mod server;
 pub use lock::{PassphraseFuture, PassphraseProvider};
+pub use metadata_trust::{MetadataKeyTrust, MissingMetadataKeys};
 pub use request::{RequestBody, RequestMethod};
 pub use server::{LoginStep, PassboltServer, PendingLogin};
 
@@ -85,7 +87,7 @@ pub struct PassboltSdk<H: HttpClient> {
     /// Shared v5 metadata keys, fetched and decrypted at most once per session (until locked).
     metadata_keys: RwLock<Option<Arc<MetadataKeys>>>,
     /// Fingerprint of the trusted shared metadata key; `None` trusts the active one.
-    trusted_metadata_key: Option<String>,
+    trusted_metadata_key: RwLock<Option<String>>,
     /// The user's session keys of resource metadata, read once per session, then kept in step
     /// with what this session saves.
     session_keys: Mutex<Option<Arc<SessionKeys>>>,
@@ -324,8 +326,10 @@ impl<H: HttpClient> PassboltSdk<H> {
             passphrase_provider: RwLock::new(None),
             user_id: std::mem::take(&mut tokens.user_id),
             metadata_keys: RwLock::new(None),
-            trusted_metadata_key: Some(sdk_config.metadata_key_fingerprint.clone())
-                .filter(|fingerprint| !fingerprint.is_empty()),
+            trusted_metadata_key: RwLock::new(
+                Some(sdk_config.metadata_key_fingerprint.clone())
+                    .filter(|fingerprint| !fingerprint.is_empty()),
+            ),
             session_keys: Mutex::default(),
             pending_session_keys: Mutex::default(),
             saved_session_keys: std::sync::atomic::AtomicUsize::new(0),
@@ -890,15 +894,11 @@ impl<H: HttpClient> PassboltSdk<H> {
     ) -> Result<metadata::EncryptedMetadata, PassboltError> {
         let metadata_keys = self.metadata_keys().await?;
         if let (Some(pinned), Some(active)) = (
-            &self.trusted_metadata_key,
+            self.trusted_metadata_key(),
             metadata_keys.active_fingerprint(),
         ) {
             if !pinned.eq_ignore_ascii_case(&active) {
-                return Err(CryptoError::UntrustedMetadataKey {
-                    pinned: pinned.clone(),
-                    active,
-                }
-                .into());
+                return Err(CryptoError::UntrustedMetadataKey { pinned, active }.into());
             }
         }
         metadata_keys

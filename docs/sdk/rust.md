@@ -231,6 +231,32 @@ let authentication =
 send_to_website(&serde_json::to_string(&authentication.response)?);
 ```
 
+## Shared metadata keys
+
+v5 shared metadata is encrypted for the active shared metadata key. A client trusts one key,
+by its fingerprint (`SdkConfig.metadata_key_fingerprint` at login): when the server changes the
+active key, writing shared metadata fails with `CryptoError::UntrustedMetadataKey` until the user
+confirms the new key, as the browser extension asks them.
+
+```rust
+if let Some(trust) = client.metadata_key_trust().await? {
+    if !trust.trusted {
+        // Show trust.fingerprint (and trust.trusted_fingerprint, the one trusted so far);
+        // once the user confirms it:
+        client.trust_metadata_key(&trust.fingerprint).await?;
+    }
+}
+```
+
+`trust_metadata_key` signs the user's share of the key with their key, as the browser extension
+does (`signed_by_you`: the user trusted it, in any client), writes shared metadata for it from now
+on, and reads the metadata keys again; no new login. It refuses a fingerprint that is not the
+active key's. `trusted_metadata_key` gives the fingerprint trusted now.
+
+An administrator shares the keys a user misses: `users_missing_metadata_keys` lists them, and
+`share_missing_metadata_keys(user_id)` decrypts each from the administrator's share, checks it,
+encrypts it for the user, signed when the administrator trusts it.
+
 ## Keys and signatures
 
 The `crypto` module holds the key and signature operations a client needs, so that it does not
