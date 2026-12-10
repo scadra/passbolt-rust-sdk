@@ -182,6 +182,11 @@ passphrase once the client is locked.
 `resource::list::list_resources` returns the resource views, with the names of v5 resources
 decrypted. Pass `Some(workers)` as the last argument to decrypt the secrets too.
 
+`decrypt_resource_secret_protected` and `decrypt_resource_secret_text_protected` read a secret
+as `decrypt_resource_secret` and `decrypt_resource_secret_text` do, its fields wiped from memory
+when it is dropped (`ProtectedSecret`, fields of `secrecy::SecretString`): see
+[Secrets in memory](../security/secrets.md#protected-secrets).
+
 ### Search your resources
 
 ```rust

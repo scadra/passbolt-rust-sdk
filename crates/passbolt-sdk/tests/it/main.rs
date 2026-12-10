@@ -33,6 +33,7 @@ mod passkey;
 mod password_policies;
 mod payloads;
 mod properties;
+mod protected;
 mod requests;
 mod resources;
 mod security;

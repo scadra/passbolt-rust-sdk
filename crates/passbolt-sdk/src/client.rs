@@ -1380,11 +1380,41 @@ impl<H: HttpClient> PassboltSdk<H> {
         Ok(text)
     }
 
+    /// The decrypted bytes of the secret of `resource`, in a zeroized buffer; `None` without a
+    /// secret for the user. Refused for a resource of the passkey type (its secret is checked
+    /// by the caller).
+    pub(crate) async fn decrypt_resource_secret_bytes(
+        &self,
+        resource: &Resource,
+    ) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>, PassboltError> {
+        if resource.secrets.is_empty() {
+            // Refused before any request: the id goes in the path of the secret.
+            uuid_segment(&resource.id)?;
+        }
+        if is_passkey(resource, &self.resource_types().await?) {
+            return Err(passkey::undisclosed());
+        }
+        self.decrypt_any_resource_secret_bytes(resource).await
+    }
+
     /// The decrypted secret as written, the one of a passkey included: to share it, or to sign.
     pub(crate) async fn decrypt_any_resource_secret_text(
         &self,
         resource: &Resource,
     ) -> Result<Option<String>, PassboltError> {
+        let Some(mut plaintext) = self.decrypt_any_resource_secret_bytes(resource).await? else {
+            return Ok(None);
+        };
+        String::from_utf8(std::mem::take(&mut *plaintext))
+            .map(Some)
+            .map_err(|error| PassboltError::Other(format!("Secret is not valid UTF-8: {error}")))
+    }
+
+    /// The decrypted bytes of the secret of `resource`, the one of a passkey included.
+    async fn decrypt_any_resource_secret_bytes(
+        &self,
+        resource: &Resource,
+    ) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>, PassboltError> {
         let secret_data = if let Some(secret) = resource.secrets.first() {
             secret.data.clone().unwrap_or_default()
         } else {
@@ -1412,14 +1442,15 @@ impl<H: HttpClient> PassboltSdk<H> {
         )
         .await
         .map_err(|error| CryptoError::Decrypt(format!("resource secret: {error}")))?;
-        String::from_utf8(plaintext)
-            .map(Some)
-            .map_err(|error| PassboltError::Other(format!("Secret is not valid UTF-8: {error}")))
+        Ok(Some(zeroize::Zeroizing::new(plaintext)))
     }
 
     /// Whether the secret of `resource` is the password itself, by its type
     /// (`password-string`); `None` type, or one the server does not list: guessed from the JSON.
-    async fn secret_is_string(&self, resource: &Resource) -> Result<Option<bool>, PassboltError> {
+    pub(crate) async fn secret_is_string(
+        &self,
+        resource: &Resource,
+    ) -> Result<Option<bool>, PassboltError> {
         let Some(type_id) = resource.resource_type_id.as_deref() else {
             return Ok(None);
         };

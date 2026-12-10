@@ -4,6 +4,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Rust: `decrypt_resource_secret_protected` and `decrypt_resource_secret_text_protected`: the
+  secret wiped from memory when it is dropped (`resource::protected::ProtectedSecret`, its
+  fields `SecretString`s). The decrypted bytes stay in a zeroized buffer, the text is moved out
+  of it without a copy, the JSON is read without the whole-secret `serde_json::Value` the plain
+  read makes. `SecretData` and the plain reads are unchanged
 - Rust: key and signature primitives on rPGP: `crypto::sign_cleartext` and `verify_cleartext`,
   `sign_detached` and `verify_detached`, `crypto::check_passphrase`,
   `OpenPgp::change_passphrase` (same key, same fingerprint), `OpenPgp::key_info` (`KeyInfo`:

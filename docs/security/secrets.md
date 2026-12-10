@@ -70,6 +70,30 @@ Plain strings remain. A decrypted secret goes through ordinary `String`s and JSO
 not zeroized. Once printed, or given to a child process by [`exec`](../cli/commands/exec.md), it
 is out of the client's hands.
 
+### Protected secrets
+
+`decrypt_resource_secret_protected` and `decrypt_resource_secret_text_protected` return a secret
+whose fields are wiped from memory when it is dropped: `ProtectedSecret` holds the secret as
+written, the password, description, PIN code, TOTP key and custom field values as
+`secrecy::SecretString`s.
+
+What is wiped:
+
+- the decrypted bytes, kept in a zeroized buffer from the engine on;
+- the secret as written, moved out of that buffer into a `SecretString` without a copy;
+- each field read from its JSON: read into a string, then moved into a `SecretString`; the
+  fields the SDK does not show, and the marks of a passkey, are skipped without being allocated.
+
+What is not:
+
+- the scratch buffer `serde_json` uses for a string with escapes (`\n`, `\u00e9`);
+- the copies the OpenPGP engine makes while it decrypts, which depend on the engine (see
+  [OpenPGP engines](openpgp-engines.md#keys-in-memory));
+- what the caller makes of an exposed field: `expose_secret()` gives a `&str`, and a copy of it
+  is the caller's to wipe.
+
+The plain reads (`decrypt_resource_secret`, `SecretData`, `ResourceView`) are unchanged.
+
 ### The terminal UI
 
 The [terminal UI](../cli/tui.md) holds the decrypted names, usernames and URIs of the list. A
