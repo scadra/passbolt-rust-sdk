@@ -299,3 +299,26 @@ async fn a_server_logs_in_through_its_transport() {
 fn a_server_without_https_is_refused() {
     assert!(PassboltServer::new(FakePassbolt::new(), "http://passbolt.example.com").is_err());
 }
+
+#[tokio::test]
+async fn a_passphrase_is_verified_against_the_key_without_unlocking() {
+    let fake = FakePassbolt::new();
+    let client = login_ada(&fake).await;
+    client.lock();
+    let requests = fake.request_count();
+
+    client.verify_passphrase(&ada_passphrase()).await.unwrap();
+    let wrong = client
+        .verify_passphrase(&SecretString::from("wrong".to_string()))
+        .await;
+
+    assert!(
+        matches!(
+            wrong,
+            Err(PassboltError::Crypto(CryptoError::WrongPassphrase(_)))
+        ),
+        "{wrong:?}"
+    );
+    assert!(client.is_locked());
+    assert_eq!(fake.request_count(), requests);
+}

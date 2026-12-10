@@ -86,6 +86,18 @@ impl<H: HttpClient> PassboltSdk<H> {
         Ok(())
     }
 
+    /// Whether `passphrase` is the user's, checked against the private key without the network,
+    /// whether the client is locked or not, and without unlocking it: to verify the user again,
+    /// as a passkey ceremony may ask. [`CryptoError::WrongPassphrase`](crate::CryptoError::WrongPassphrase)
+    /// otherwise.
+    pub async fn verify_passphrase(&self, passphrase: &SecretString) -> Result<(), PassboltError> {
+        let public_key = self
+            .public_key
+            .get()
+            .ok_or(AuthError::KeyCrossCheckFailed)?;
+        self.check_passphrase(public_key, passphrase).await
+    }
+
     /// Whether the client is locked: [`lock`](Self::lock) was called, and neither
     /// [`unlock`](Self::unlock) nor the [`PassphraseProvider`] gave the passphrase since.
     pub fn is_locked(&self) -> bool {
