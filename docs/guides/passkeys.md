@@ -27,6 +27,23 @@ up), a counter always at zero, "none" attestation, the Passbolt AAGUID
 `cfaab5f6-fc83-4d1c-a1da-007c1c9f2c27`. One created by the SDK signs in from the extension, and
 the other way round.
 
+### Passbolt is the keyring
+
+Passbolt keeps passkeys as iCloud Keychain or Google Password Manager keep synced ones, for a team:
+
+- The server holds the private key encrypted with OpenPGP for each user it is shared with, and
+  never sees it in clear. Only this encrypted secret travels, which is what lets a passkey be
+  shared and used from several devices.
+- To sign, the client (the browser extension, the SDK, the CLI) decrypts it in memory with the key
+  of the user, signs, and drops it. It is never shown, exported, or written to disk.
+- Sharing, unsharing and deleting are those of any resource. Removing a share does not revoke a key
+  someone could use: to revoke a passkey, delete it on the website and register a new one.
+
+The SDK keeps no copy of a passkey in the keyring of the device (macOS Keychain, Windows Credential
+Manager, Secret Service): it would be one more copy of a secret already kept, to clean up when a
+share is removed. A passkey bound to one device (Secure Enclave, TPM) could not be kept in Passbolt,
+nor shared.
+
 ## Answer a website
 
 A website calls `navigator.credentials.create()` to register a passkey and
