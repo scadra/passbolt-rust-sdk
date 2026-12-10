@@ -22,6 +22,7 @@ mod exchange;
 #[cfg(feature = "interop")]
 mod interop;
 mod listing;
+mod lock;
 mod login_errors;
 mod metadata;
 mod metadata_keys;

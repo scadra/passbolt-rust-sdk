@@ -420,8 +420,12 @@ async fn encrypt_for_users_with_access<H: HttpClient>(
         let (public_key, _) = document::public_key_of(client.openpgp(), user)?;
         secrets.push(SecretPayload {
             user_id: user.id.clone(),
-            data: crypto::sign_and_encrypt(&plaintext, &[client.user_signer()], &[&public_key])
-                .await?,
+            data: crypto::sign_and_encrypt(
+                &plaintext,
+                &[client.user_signer().await?.signer()],
+                &[&public_key],
+            )
+            .await?,
         });
     }
     Ok(secrets)

@@ -106,6 +106,44 @@ The fields of `SdkConfig` beyond the credentials:
 for mTLS, `proxy_url`, `resolve` (host names pinned to an address, like `curl --resolve`), and
 `timeout` for the whole request (`None` waits forever).
 
+## Before login
+
+`PassboltServer` reads what a client needs before the user gives a passphrase, then logs in
+through the same transport, its cookies included.
+
+```rust
+use passbolt_sdk::{OpenPgp, PassboltServer};
+
+let server = PassboltServer::new(http, "https://passbolt.example.com")?;
+let settings = server.public_settings().await?;
+let (fingerprint, server_key) = server.server_key(&OpenPgp::default()).await?;
+// Once pinned: the server proves it holds the private key of `server_key`.
+let user_key = OpenPgp::default().parse_private_key(&armored_private_key)?;
+server.verify(&user_key, &server_key).await?;
+
+let client = server.login(&config, None, 3).await?;
+```
+
+## Lock and unlock
+
+`lock` forgets the passphrase, the unlocked private key and what was decrypted with them (the
+shared metadata keys, the session keys); the session on the server stays. Until `unlock`, an
+operation that decrypts or signs fails with `AuthError::Locked`; reading what needs no decryption
+goes on working. `unlock` checks the passphrase against the private key, without the network:
+`CryptoError::WrongPassphrase` leaves the client locked.
+
+```rust
+client.lock();
+assert!(client.is_locked());
+client.unlock(SecretString::from(passphrase)).await?;
+```
+
+A `PassphraseProvider`, set with `set_passphrase_provider`, is asked for the passphrase when a
+locked client needs it, as an interactive client asks the user; the passphrase it gives unlocks
+the client. Operations already running when `lock` is called keep the copies they took until
+they end. `passphrase_arc` is deprecated: its copies outlive `lock`, and it returns an empty
+passphrase once the client is locked.
+
 ## Read resources
 
 `resource::list::list_resources` returns the resource views, with the names of v5 resources

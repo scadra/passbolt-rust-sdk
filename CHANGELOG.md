@@ -4,6 +4,13 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Rust: `PassboltSdk::lock`, `unlock` and `is_locked`: forget the passphrase, the unlocked
+  private key and what was decrypted with them without logging out, then unlock with the
+  passphrase, checked without the network. A locked client fails what decrypts or signs with
+  `AuthError::Locked` (new), or asks the `PassphraseProvider` set with
+  `set_passphrase_provider`
+- Rust: `PassboltServer`, a server before login: its public settings, its key, the proof that it
+  holds it, then `login` through the same transport
 - Rust: `PassboltSdk::request`, `request_raw` and `request_paginated`, to call an endpoint the SDK
   does not model with the session of the client: its CSRF token, its MFA handling, its errors.
   JSON or bytes of their own type (a file, a multipart form); the answer unwrapped or as sent.
@@ -117,6 +124,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   language's own way: coroutines in Python (`passbolt.AsyncClient`, `async with`), `suspend` in
   Kotlin, `async` in Swift, `Task` in C#, `CompletableFuture` in Java; Go and Ruby keep the
   blocking client. The Android AAR now depends on kotlinx-coroutines
+
+### Deprecated
+- Rust: `PassboltSdk::passphrase_arc`: its copies outlive `lock`; empty once locked
 
 ### Changed
 - A read by id of a resource, folder, user or group that does not exist, or that the user

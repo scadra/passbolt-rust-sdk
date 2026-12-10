@@ -57,6 +57,10 @@ pub enum AuthError {
     #[error("Session expired")]
     SessionExpired,
 
+    /// The client is locked: unlock it with the passphrase to decrypt or sign.
+    #[error("The client is locked: unlock it with the passphrase")]
+    Locked,
+
     #[error("Server identity mismatch: {0}")]
     ServerIdentityMismatch(String),
 
@@ -251,6 +255,7 @@ mod tests {
     #[case::config(PassboltError::Config("no url".into()), "Configuration error: no url")]
     #[case::invalid_argument(PassboltError::InvalidArgument("--name".into()), "Invalid argument: --name")]
     #[case::other(PassboltError::Other("as is".into()), "as is")]
+    #[case::locked(AuthError::Locked.into(), "The client is locked: unlock it with the passphrase")]
     fn test_error_message(#[case] error: PassboltError, #[case] expected: &str) {
         assert_eq!(error.to_string(), expected);
     }

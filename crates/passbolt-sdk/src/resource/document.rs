@@ -119,10 +119,10 @@ pub async fn encrypt_metadata<H: HttpClient>(
     personal: bool,
     me: &User,
 ) -> Result<EncryptedMetadata, PassboltError> {
-    let user = client.user_signer();
     if personal {
+        let user = client.user_signer().await?;
         let (public_key, gpgkey_id) = public_key_of(client.openpgp(), me)?;
-        metadata::encrypt_for_user(metadata, &user, &public_key, gpgkey_id).await
+        metadata::encrypt_for_user(metadata, &user.signer(), &public_key, gpgkey_id).await
     } else {
         client.encrypt_shared_metadata(metadata).await
     }
