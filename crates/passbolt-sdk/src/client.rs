@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use secrecy::{ExposeSecret, SecretString};
 use serde::de::DeserializeOwned;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock, RwLock};
 
 use serde_json::Value;
@@ -38,7 +38,7 @@ mod request;
 mod server;
 pub use lock::{PassphraseFuture, PassphraseProvider};
 pub use request::{RequestBody, RequestMethod};
-pub use server::PassboltServer;
+pub use server::{LoginStep, PassboltServer, PendingLogin};
 
 /// The server disables an account once its failed TOTP verifications since login exceed
 /// `passbolt.security.mfa.maxAttempts` (4 by default): a session never sends more than 3 wrong
@@ -98,6 +98,9 @@ pub struct PassboltSdk<H: HttpClient> {
     /// Answers the MFA challenge the server sends on any request after login.
     mfa_provider: Option<Box<dyn MfaProvider>>,
     mfa_attempts: u32,
+    /// Whether an MFA challenge the client does not answer is reported with its providers
+    /// ([`AuthError::MfaChallenge`]) rather than as before.
+    report_mfa_providers: AtomicBool,
     /// TOTP codes refused during this session, against [`MAX_MFA_FAILURES`].
     mfa_failures: AtomicU32,
 }
@@ -276,6 +279,21 @@ impl<H: HttpClient> PassboltSdk<H> {
         mfa_provider: Option<Box<dyn MfaProvider>>,
         max_attempts: u32,
     ) -> Result<Self, PassboltError> {
+        let mut client =
+            Self::gpgauth(http, base_url, sdk_config, mfa_provider, max_attempts).await?;
+        client.complete_login().await?;
+        Ok(client)
+    }
+
+    /// The `GPGAuth` login: a client the server knows, not checked yet
+    /// ([`Self::complete_login`]), which the MFA challenge may still stop.
+    pub(crate) async fn gpgauth(
+        http: H,
+        base_url: String,
+        sdk_config: &SdkConfig,
+        mfa_provider: Option<Box<dyn MfaProvider>>,
+        max_attempts: u32,
+    ) -> Result<Self, PassboltError> {
         let private_key = sdk_config
             .openpgp
             .parse_private_key(&sdk_config.private_key_armored)?;
@@ -294,7 +312,7 @@ impl<H: HttpClient> PassboltSdk<H> {
         let mut tokens: AuthTokens =
             auth::login(&http, &base_url, &private_key, passphrase.expose_secret()).await?;
 
-        let mut client = Self {
+        Ok(Self {
             http,
             base_url,
             csrf_token: RwLock::new(std::mem::take(&mut tokens.csrf_token)),
@@ -315,19 +333,54 @@ impl<H: HttpClient> PassboltSdk<H> {
             metadata_settings: OnceLock::new(),
             mfa_provider,
             mfa_attempts: max_attempts.clamp(1, MAX_MFA_FAILURES),
+            report_mfa_providers: AtomicBool::new(false),
             mfa_failures: AtomicU32::new(0),
-        };
+        })
+    }
 
+    /// The end of the login, once past MFA: the user as the server knows them, their key
+    /// checked against the private key, the CSRF token.
+    pub(crate) async fn complete_login(&mut self) -> Result<(), PassboltError> {
         // Login is exempt from CSRF: the token cookie comes with this first GET.
-        let (user_id, public_key) = client.fetch_current_user().await?;
-        client.user_id = user_id;
-        let _ = client.public_key.set(public_key);
-        if client.csrf_token().is_empty() {
+        let (user_id, public_key) = self.fetch_current_user().await?;
+        self.user_id = user_id;
+        let _ = self.public_key.set(public_key);
+        if self.csrf_token().is_empty() {
             return Err(
                 AuthError::LoginFailed("the server did not provide a CSRF token".into()).into(),
             );
         }
-        Ok(client)
+        Ok(())
+    }
+
+    /// Get the CSRF token while the MFA challenge stops every other request: from the page the
+    /// challenge redirects to, which the server lets through, as it does every `/mfa/verify`
+    /// page. A no-op once the token is known.
+    pub(crate) async fn fetch_csrf_token_before_mfa(&self) -> Result<(), PassboltError> {
+        if self.csrf_token().is_empty() {
+            let url = format!("{}/mfa/verify/error.json", self.base_url);
+            self.send_once(Method::Get, &url, None, &[]).await?;
+        }
+        Ok(())
+    }
+
+    /// Report an MFA challenge the client does not answer (no MFA provider, or providers other
+    /// than TOTP) as [`AuthError::MfaChallenge`], with the providers the server offers, so that
+    /// a client that verifies MFA itself knows what to ask the user. Off by default:
+    /// [`AuthError::MfaRequired`] and [`AuthError::MfaUnsupported`] as before.
+    pub fn report_mfa_providers(&self, report: bool) {
+        self.report_mfa_providers.store(report, Ordering::SeqCst);
+    }
+
+    /// The error of an MFA challenge the client does not answer.
+    fn unanswered_mfa(&self, challenge: &HttpResponse) -> PassboltError {
+        if self.report_mfa_providers.load(Ordering::SeqCst) {
+            return AuthError::MfaChallenge {
+                providers: mfa_providers(challenge),
+            }
+            .into();
+        }
+        AuthError::MfaRequired.into()
     }
 
     /// Current user id and public key, from `GET /users/me.json` (post-login verify).
@@ -409,7 +462,7 @@ impl<H: HttpClient> PassboltSdk<H> {
         let url = format!("{}/auth/is-authenticated.json", self.base_url);
         let response = self.send_once(Method::Get, &url, None, &[]).await?;
         if is_mfa_challenge(&response) {
-            return Err(AuthError::MfaRequired.into());
+            return Err(self.unanswered_mfa(&response));
         }
         if response.status == 404 || serde_json::from_slice::<Value>(&response.body).is_err() {
             return Err(ApiError {
@@ -524,10 +577,17 @@ impl<H: HttpClient> PassboltSdk<H> {
     /// the server logs the user out (and disables them) when it gets too many.
     async fn verify_mfa(&self, challenge: &HttpResponse) -> Result<(), PassboltError> {
         let providers = mfa_providers(challenge);
-        if !providers.is_empty() && !providers.iter().any(|provider| provider == "totp") {
-            return Err(AuthError::MfaUnsupported { providers }.into());
-        }
-        let provider = self.mfa_provider.as_deref().ok_or(AuthError::MfaRequired)?;
+        let totp_offered =
+            providers.is_empty() || providers.iter().any(|provider| provider == "totp");
+        let Some(provider) = self.mfa_provider.as_deref().filter(|_| totp_offered) else {
+            if self.report_mfa_providers.load(Ordering::SeqCst) {
+                return Err(AuthError::MfaChallenge { providers }.into());
+            }
+            if !totp_offered {
+                return Err(AuthError::MfaUnsupported { providers }.into());
+            }
+            return Err(AuthError::MfaRequired.into());
+        };
         let url = format!("{}/mfa/verify/totp.json", self.base_url);
         let mut attempts = 0;
         let mut last_error = String::new();

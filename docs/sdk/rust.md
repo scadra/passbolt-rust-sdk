@@ -124,6 +124,39 @@ server.verify(&user_key, &server_key).await?;
 let client = server.login(&config, None, 3).await?;
 ```
 
+## MFA the client verifies itself
+
+The SDK answers TOTP with an `MfaProvider`, and nothing else: Yubikey, Duo and WebAuthn need the
+user, which is the client's part. The SDK detects the challenge and tells which providers the
+server offers; the client verifies one with the session of the SDK, then goes on.
+
+At login, `PassboltServer::start_login` stops at the challenge instead of failing:
+
+```rust
+use passbolt_sdk::{LoginStep, RequestMethod};
+use serde_json::{json, Value};
+
+let client = match server.start_login(&config, None, 3).await? {
+    LoginStep::LoggedIn(client) => client,
+    LoginStep::MfaRequired(pending) => {
+        // pending.providers(): ["totp", "yubikey", ...]: ask the user for one.
+        let _: Value = pending
+            .request(RequestMethod::Post, "/mfa/verify/yubikey.json", Some(&json!({"hotp": otp})))
+            .await?;
+        pending.finish().await?
+    }
+    _ => unreachable!(),
+};
+```
+
+After login, once the MFA cookie expires, a client that does not answer the challenge fails with
+`AuthError::MfaRequired`, or `AuthError::MfaUnsupported` when TOTP is not offered. With
+`client.report_mfa_providers(true)` (on after `start_login`), both are
+`AuthError::MfaChallenge { providers }` instead. Once the client verified MFA through the same
+session (`client.request(RequestMethod::Post, "/mfa/verify/...", ...)`), the call that failed
+succeeds when made again, without a new login. A TOTP `MfaProvider` still answers the challenges
+it can.
+
 ## Lock and unlock
 
 `lock` forgets the passphrase, the unlocked private key and what was decrypted with them (the

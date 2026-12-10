@@ -68,8 +68,8 @@ pub mod user;
 // ── Public re-exports ──────────────────────────────────────────────────────────
 
 pub use client::{
-    FolderQuery, GroupQuery, PassboltSdk, PassboltServer, PassphraseFuture, PassphraseProvider,
-    RequestBody, RequestMethod, ResourceQuery, UserQuery,
+    FolderQuery, GroupQuery, LoginStep, PassboltSdk, PassboltServer, PassphraseFuture,
+    PassphraseProvider, PendingLogin, RequestBody, RequestMethod, ResourceQuery, UserQuery,
 };
 pub use config::{MfaMode, SdkConfig};
 pub use crypto::OpenPgp;

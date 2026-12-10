@@ -262,6 +262,12 @@ impl FakePassbolt {
         self.state.lock().unwrap().mfa_verified = false;
     }
 
+    /// MFA verified outside the SDK, through the same cookie jar: the `passbolt_mfa` cookie
+    /// is set, the next requests are not challenged.
+    pub fn pass_mfa(&self) {
+        self.state.lock().unwrap().mfa_verified = true;
+    }
+
     /// Accept TOTP codes but keep challenging, as a misbehaving server would.
     pub fn ignore_mfa_verification(&self) {
         self.state.lock().unwrap().mfa_verification_ignored = true;

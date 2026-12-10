@@ -13,14 +13,15 @@
 //! A Passbolt server before login: what a client reads and checks before the user gives a
 //! passphrase.
 
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use super::{check_server_url, PassboltSdk};
+use super::{check_server_url, PassboltSdk, RequestBody, RequestMethod};
 use crate::auth;
 use crate::config::SdkConfig;
 use crate::crypto::{OpenPgp, PrivateKey};
-use crate::error::{ApiError, PassboltError};
-use crate::http::HttpClient;
+use crate::error::{ApiError, AuthError, PassboltError};
+use crate::http::{HttpClient, HttpResponse};
 use crate::mfa::MfaProvider;
 
 /// A Passbolt server, before login: read its key and public settings, prove its identity, then
@@ -122,5 +123,89 @@ impl<H: HttpClient> PassboltServer<H> {
             max_attempts,
         )
         .await
+    }
+
+    /// Log in, stopping at an MFA challenge the client verifies itself (Yubikey, Duo, or TOTP
+    /// without `mfa_provider`): [`LoginStep::MfaRequired`] gives the providers the server offers
+    /// and the session to verify one of them with, then to finish the login.
+    ///
+    /// The client reports the MFA challenges it does not answer with their providers
+    /// ([`PassboltSdk::report_mfa_providers`]), during the login and after it.
+    pub async fn start_login(
+        self,
+        sdk_config: &SdkConfig,
+        mfa_provider: Option<Box<dyn MfaProvider>>,
+        max_attempts: u32,
+    ) -> Result<LoginStep<H>, PassboltError> {
+        let mut client = PassboltSdk::gpgauth(
+            self.http,
+            self.base_url,
+            sdk_config,
+            mfa_provider,
+            max_attempts,
+        )
+        .await?;
+        client.report_mfa_providers(true);
+        match client.complete_login().await {
+            Ok(()) => Ok(LoginStep::LoggedIn(client)),
+            Err(PassboltError::Auth(AuthError::MfaChallenge { providers })) => {
+                // The MFA verification is a POST: it needs the CSRF token.
+                client.fetch_csrf_token_before_mfa().await?;
+                Ok(LoginStep::MfaRequired(PendingLogin { client, providers }))
+            }
+            Err(error) => Err(error),
+        }
+    }
+}
+
+/// Where [`PassboltServer::start_login`] stopped.
+#[non_exhaustive]
+pub enum LoginStep<H: HttpClient> {
+    /// Logged in.
+    LoggedIn(PassboltSdk<H>),
+    /// Authenticated, but the server asks for MFA first.
+    MfaRequired(PendingLogin<H>),
+}
+
+/// A login the server stops at its MFA challenge: verify MFA through
+/// [`request`](Self::request) (`POST /mfa/verify/yubikey.json`, `/mfa/verify/totp.json`, as the
+/// browser extension sends them), then [`finish`](Self::finish) it.
+pub struct PendingLogin<H: HttpClient> {
+    client: PassboltSdk<H>,
+    providers: Vec<String>,
+}
+
+impl<H: HttpClient> PendingLogin<H> {
+    /// The MFA providers the server offers: `totp`, `yubikey`, `duo`.
+    #[must_use]
+    pub fn providers(&self) -> &[String] {
+        &self.providers
+    }
+
+    /// [`PassboltSdk::request`], with the session of this login.
+    pub async fn request<T: DeserializeOwned>(
+        &self,
+        method: RequestMethod,
+        path: &str,
+        body: Option<&Value>,
+    ) -> Result<T, PassboltError> {
+        self.client.request(method, path, body).await
+    }
+
+    /// [`PassboltSdk::request_raw`], with the session of this login.
+    pub async fn request_raw(
+        &self,
+        method: RequestMethod,
+        path: &str,
+        body: Option<RequestBody<'_>>,
+    ) -> Result<HttpResponse, PassboltError> {
+        self.client.request_raw(method, path, body).await
+    }
+
+    /// Finish the login once MFA is verified: the client, as [`PassboltServer::login`] gives
+    /// it. Still challenged, [`AuthError::MfaChallenge`], and the login is to start again.
+    pub async fn finish(mut self) -> Result<PassboltSdk<H>, PassboltError> {
+        self.client.complete_login().await?;
+        Ok(self.client)
     }
 }

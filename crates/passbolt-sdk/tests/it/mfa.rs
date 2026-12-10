@@ -253,3 +253,158 @@ async fn the_provider_is_told_of_each_refused_code() {
 
     assert_eq!(refused.load(std::sync::atomic::Ordering::SeqCst), 2);
 }
+
+// ── MFA the client verifies itself ──────────────────────────────────────────
+
+mod reported {
+    use passbolt_sdk::{AuthError, LoginStep, PassboltError, PassboltServer, RequestMethod};
+    use serde_json::{json, Value};
+
+    use super::{login_with_codes, CODE};
+    use crate::common::*;
+
+    fn challenge_providers(error: &PassboltError) -> Option<&[String]> {
+        match error {
+            PassboltError::Auth(AuthError::MfaChallenge { providers }) => Some(providers),
+            _ => None,
+        }
+    }
+
+    #[tokio::test]
+    async fn a_challenge_lists_the_providers_and_the_call_succeeds_once_mfa_is_verified() {
+        let fake = FakePassbolt::new();
+        let client = login_ada(&fake).await;
+        let logins = fake.requests_to("POST", "/auth/login.json").len();
+        client.report_mfa_providers(true);
+        fake.offer_mfa_providers(&["totp", "yubikey"]);
+        fake.require_mfa(CODE);
+
+        let error = client.keep_alive().await.unwrap_err();
+
+        assert_eq!(
+            challenge_providers(&error),
+            Some(["totp".to_string(), "yubikey".to_string()].as_slice()),
+            "{error:?}"
+        );
+        fake.pass_mfa();
+        client.keep_alive().await.unwrap();
+        assert_eq!(fake.requests_to("POST", "/auth/login.json").len(), logins);
+    }
+
+    #[tokio::test]
+    async fn the_session_check_lists_the_providers_too() {
+        let fake = FakePassbolt::new();
+        let client = login_ada(&fake).await;
+        client.report_mfa_providers(true);
+        fake.offer_mfa_providers(&["duo"]);
+        fake.require_mfa(CODE);
+
+        let error = client.check_auth_status().await.unwrap_err();
+
+        assert_eq!(
+            challenge_providers(&error),
+            Some(["duo".to_string()].as_slice())
+        );
+    }
+
+    #[tokio::test]
+    async fn without_asking_for_them_the_errors_stay_as_they_were() {
+        let fake = FakePassbolt::new();
+        let client = login_ada(&fake).await;
+        fake.offer_mfa_providers(&["totp", "yubikey"]);
+        fake.require_mfa(CODE);
+
+        let error = client.keep_alive().await.unwrap_err();
+
+        assert!(
+            matches!(error, PassboltError::Auth(AuthError::MfaRequired)),
+            "{error:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_totp_provider_still_answers_when_providers_are_reported() {
+        let fake = FakePassbolt::new();
+        fake.require_mfa(CODE);
+        let client = login_with_codes(&fake, &[CODE, CODE]).await.unwrap();
+        client.report_mfa_providers(true);
+        fake.expire_mfa();
+
+        client.keep_alive().await.unwrap();
+
+        assert_eq!(fake.requests_to("POST", "/mfa/verify/totp.json").len(), 2);
+    }
+
+    async fn start_login(fake: &FakePassbolt) -> LoginStep<FakePassbolt> {
+        PassboltServer::new(fake.clone(), BASE_URL)
+            .unwrap()
+            .start_login(&ada_config(), None, 3)
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_login_without_mfa_is_done_at_once() {
+        let fake = FakePassbolt::new();
+
+        let LoginStep::LoggedIn(client) = start_login(&fake).await else {
+            panic!("stopped at MFA");
+        };
+
+        assert_eq!(client.user_id, ADA_ID);
+    }
+
+    #[tokio::test]
+    async fn a_login_stops_at_mfa_and_finishes_once_it_is_verified_elsewhere() {
+        let fake = FakePassbolt::new();
+        fake.require_mfa(CODE);
+        fake.offer_mfa_providers(&["yubikey", "duo"]);
+
+        let LoginStep::MfaRequired(pending) = start_login(&fake).await else {
+            panic!("logged in without MFA");
+        };
+        assert_eq!(pending.providers(), ["yubikey", "duo"]);
+        fake.pass_mfa();
+        let client = pending.finish().await.unwrap();
+
+        assert_eq!(client.user_id, ADA_ID);
+        client.keep_alive().await.unwrap();
+        assert_eq!(fake.requests_to("POST", "/auth/login.json").len(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_login_stopped_at_mfa_verifies_it_through_its_session() {
+        let fake = FakePassbolt::new();
+        fake.require_mfa(CODE);
+
+        let LoginStep::MfaRequired(pending) = start_login(&fake).await else {
+            panic!("logged in without MFA");
+        };
+        let _: Value = pending
+            .request(
+                RequestMethod::Post,
+                "/mfa/verify/totp.json",
+                Some(&json!({"totp": CODE, "remember": false})),
+            )
+            .await
+            .unwrap();
+        let client = pending.finish().await.unwrap();
+
+        assert_eq!(client.user_id, ADA_ID);
+        let verification = &fake.requests_to("POST", "/mfa/verify/totp.json")[0];
+        assert_eq!(verification.header("X-CSRF-Token"), Some(CSRF_TOKEN));
+    }
+
+    #[tokio::test]
+    async fn a_login_finished_before_mfa_is_refused() {
+        let fake = FakePassbolt::new();
+        fake.require_mfa(CODE);
+
+        let LoginStep::MfaRequired(pending) = start_login(&fake).await else {
+            panic!("logged in without MFA");
+        };
+        let error = pending.finish().await.err().unwrap();
+
+        assert!(challenge_providers(&error).is_some(), "{error:?}");
+    }
+}

@@ -4,6 +4,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Rust: MFA the client verifies itself (Yubikey, Duo, WebAuthn). `PassboltServer::start_login`
+  stops at the MFA challenge (`LoginStep::MfaRequired`) with the providers the server offers, a
+  session to verify one of them through, and `finish`. `PassboltSdk::report_mfa_providers`
+  reports the challenges the client does not answer as `AuthError::MfaChallenge { providers }`
+  (new); off by default, `MfaRequired` and `MfaUnsupported` as before
 - Rust: `PassboltSdk::lock`, `unlock` and `is_locked`: forget the passphrase, the unlocked
   private key and what was decrypted with them without logging out, then unlock with the
   passphrase, checked without the network. A locked client fails what decrypts or signs with

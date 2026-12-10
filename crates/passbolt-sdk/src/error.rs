@@ -42,6 +42,11 @@ pub enum AuthError {
     #[error("MFA required")]
     MfaRequired,
 
+    /// The server asks for MFA with one of `providers` (`totp`, `yubikey`, `duo`), and the
+    /// client does not answer it: [`PassboltSdk::report_mfa_providers`](crate::PassboltSdk::report_mfa_providers).
+    #[error("MFA required, with one of: {}", providers.join(", "))]
+    MfaChallenge { providers: Vec<String> },
+
     #[error("MFA verification failed after {attempts} attempt(s): {message}")]
     MfaFailed { attempts: u32, message: String },
 
@@ -256,6 +261,10 @@ mod tests {
     #[case::invalid_argument(PassboltError::InvalidArgument("--name".into()), "Invalid argument: --name")]
     #[case::other(PassboltError::Other("as is".into()), "as is")]
     #[case::locked(AuthError::Locked.into(), "The client is locked: unlock it with the passphrase")]
+    #[case::mfa_challenge(
+        AuthError::MfaChallenge { providers: vec!["totp".into(), "yubikey".into()] }.into(),
+        "MFA required, with one of: totp, yubikey"
+    )]
     fn test_error_message(#[case] error: PassboltError, #[case] expected: &str) {
         assert_eq!(error.to_string(), expected);
     }
