@@ -16,6 +16,10 @@ use hmac::{Hmac, Mac};
 use p256::ecdsa::signature::Verifier;
 use p256::ecdsa::{Signature, VerifyingKey};
 use p256::pkcs8::{DecodePrivateKey, DecodePublicKey};
+use passbolt_sdk::passkey::settings::{
+    passkey_settings, passkey_verification_preference, set_passkey_verification_preference,
+    UserVerificationPolicy, VerificationPreference,
+};
 use passbolt_sdk::passkey::webauthn::{CreationOptions, RequestOptions};
 use passbolt_sdk::passkey::{
     authenticate_with_passkey, find_passkeys, find_passkeys_for_request, passkeys_available,
@@ -594,4 +598,123 @@ async fn several_passkeys_answering_need_a_choice() {
         matches!(error, PasskeyError::Ambiguous { count: 2, .. })
     });
     assert_eq!(chosen.resource_id, SECOND_PASSKEY_ID);
+}
+
+const PREFERENCE_PATH: &str = "/account/settings/passkey-verification.json";
+
+/// The verification `policy` of the organization, and the `preference` of the user (`null` before
+/// they choose).
+fn with_verification(fake: &FakePassbolt, policy: &str, preference: &Value) {
+    let mut site_settings = data::site_settings();
+    site_settings["passbolt"]["plugins"]["passkeyResourceTypes"]["userVerificationPolicy"] =
+        policy.into();
+    fake.on("GET", "/settings.json", site_settings);
+    let setting = if preference.is_null() {
+        Value::Null
+    } else {
+        json!({"id": "4f3e2d1c-0000-4000-8000-000000000001", "user_id": ADA_ID,
+               "property": "passkey_verification", "value": preference})
+    };
+    fake.on("GET", PREFERENCE_PATH, setting);
+}
+
+#[tokio::test]
+async fn passkeys_are_unavailable_when_the_plugin_is_disabled() {
+    let fake = FakePassbolt::new();
+    let mut site_settings = data::site_settings();
+    site_settings["passbolt"]["plugins"]["passkeyResourceTypes"]["enabled"] = false.into();
+    fake.on("GET", "/settings.json", site_settings);
+    let client = login_ada(&fake).await;
+
+    assert!(!passkeys_available(&client).await.unwrap());
+}
+
+#[tokio::test]
+async fn the_passkey_settings_are_those_of_the_organization() {
+    let fake = FakePassbolt::new();
+    let client = login_ada(&fake).await;
+
+    let settings = passkey_settings(&client).await.unwrap();
+
+    assert!(settings.enabled);
+    assert!(settings.interception_enabled);
+    assert_eq!(
+        settings.user_verification_policy,
+        UserVerificationPolicy::Strict
+    );
+}
+
+#[rstest]
+#[case::not_chosen(Value::Null, None)]
+#[case::non_strict(json!("non_strict"), Some(VerificationPreference::NonStrict))]
+#[tokio::test]
+async fn the_verification_preference_is_read(
+    #[case] stored: Value,
+    #[case] expected: Option<VerificationPreference>,
+) {
+    let fake = FakePassbolt::new();
+    with_verification(&fake, "user_choice", &stored);
+    let client = login_ada(&fake).await;
+
+    let preference = passkey_verification_preference(&client).await.unwrap();
+
+    assert_eq!(preference, expected);
+}
+
+#[tokio::test]
+async fn choosing_a_verification_preference_posts_its_value() {
+    let fake = FakePassbolt::new();
+    fake.on("POST", PREFERENCE_PATH, json!({"value": "non_strict"}));
+    let client = login_ada(&fake).await;
+
+    set_passkey_verification_preference(&client, VerificationPreference::NonStrict)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        fake.body_of("POST", PREFERENCE_PATH),
+        json!({"value": "non_strict"})
+    );
+}
+
+fn requiring_verification() -> RequestOptions {
+    request_options(&json!({"userVerification": "required"}))
+}
+
+#[tokio::test]
+async fn the_session_verifies_a_user_who_chose_non_strict() {
+    let fake = fake_serving_passkey();
+    with_verification(&fake, "user_choice", &json!("non_strict"));
+    let client = login_ada(&fake).await;
+
+    let authentication =
+        authenticate_with_passkey(&client, ORIGIN, &requiring_verification(), None, false)
+            .await
+            .unwrap();
+
+    let response = serde_json::to_value(&authentication.response).unwrap();
+    let flags = decoded(&response["response"]["authenticatorData"])[32];
+    assert_eq!(flags & 0x04, 0x04, "the UV flag is set");
+}
+
+#[rstest]
+#[case::strict_policy("strict", json!("non_strict"))]
+#[case::strict_preference("user_choice", json!("strict"))]
+#[case::no_preference("user_choice", Value::Null)]
+#[tokio::test]
+async fn otherwise_a_website_requiring_verification_needs_a_verified_user(
+    #[case] policy: &str,
+    #[case] preference: Value,
+) {
+    let fake = fake_serving_passkey();
+    with_verification(&fake, policy, &preference);
+    let client = login_ada(&fake).await;
+
+    let error = authenticate_with_passkey(&client, ORIGIN, &requiring_verification(), None, false)
+        .await
+        .unwrap_err();
+
+    assert_passkey_error(&error, |error| {
+        matches!(error, PasskeyError::UserVerificationRequired)
+    });
 }

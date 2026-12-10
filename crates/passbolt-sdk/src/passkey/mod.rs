@@ -20,6 +20,7 @@
 pub mod authenticator;
 mod cbor;
 pub mod rp_id;
+pub mod settings;
 pub mod webauthn;
 
 use base64::Engine;
@@ -44,16 +45,31 @@ use crate::types::{PasskeyMetadata, Resource};
 /// The slug of the resource type of passkeys.
 pub const RESOURCE_TYPE_SLUG: &str = "v5-passkey";
 
-/// Whether the server has passkeys: it lists their resource type only while its
-/// `passkeyResourceTypes` plugin is enabled and an administrator allows the type.
+/// Whether the server has passkeys, as the browser extension decides it: its
+/// `passkeyResourceTypes` plugin is enabled, and it lists their resource type (an administrator
+/// allows it).
 pub async fn passkeys_available<H: HttpClient>(
     client: &PassboltSdk<H>,
 ) -> Result<bool, PassboltError> {
-    Ok(client
+    let listed = client
         .resource_types()
         .await?
         .iter()
-        .any(crate::types::ResourceType::is_passkey))
+        .any(crate::types::ResourceType::is_passkey);
+    Ok(listed && settings::passkey_settings(client).await?.enabled)
+}
+
+/// The UV flag of a ceremony: `user_verified`, else, for a website requiring a verified user,
+/// the session when the user chose to let it verify them.
+async fn user_verification_flag<H: HttpClient>(
+    client: &PassboltSdk<H>,
+    requirement: webauthn::UserVerification,
+    user_verified: bool,
+) -> Result<bool, PassboltError> {
+    let session_verifies = requirement == webauthn::UserVerification::Required
+        && !user_verified
+        && settings::session_verifies_user(client).await?;
+    Ok(requirement.flag(user_verified || session_verifies)?)
 }
 
 /// The passkeys of the user for the relying party `rp_id`, without their secrets.
@@ -97,7 +113,8 @@ pub struct Authentication {
 ///
 /// `name` is the name of the resource, by default the site name, else the relying party id.
 /// `user_verified`: whether the user was verified for this registration (the passphrase asked
-/// again, biometrics); a website requiring it is refused otherwise. The passkey is saved before
+/// again, biometrics). A website requiring it is refused otherwise, unless the organization lets
+/// users choose and the user chose `non_strict`: the logged-in session then verifies them. The passkey is saved before
 /// the website gets the answer, as the browser extension does.
 ///
 /// # Errors
@@ -116,7 +133,8 @@ pub async fn register_passkey<H: HttpClient>(
     user_verified: bool,
 ) -> Result<Registration, PassboltError> {
     let prepared = prepare_registration(origin, options)?;
-    let user_verified = prepared.user_verification.flag(user_verified)?;
+    let user_verified =
+        user_verification_flag(client, prepared.user_verification, user_verified).await?;
     if !passkeys_available(client).await? {
         return Err(PasskeyError::Unsupported("the server has no passkeys".into()).into());
     }
@@ -196,7 +214,8 @@ pub async fn find_passkeys_for_request<H: HttpClient>(
 /// `navigator.credentials.get()`.
 ///
 /// `resource_id` is the passkey the user chose, among [`find_passkeys_for_request`]; `None` for
-/// the only one. `user_verified`: whether the user was verified for this sign in.
+/// the only one. `user_verified`: whether the user was verified for this sign in, as for
+/// [`register_passkey`].
 ///
 /// # Errors
 ///
@@ -213,7 +232,8 @@ pub async fn authenticate_with_passkey<H: HttpClient>(
     user_verified: bool,
 ) -> Result<Authentication, PassboltError> {
     let prepared = prepare_authentication(origin, options)?;
-    let user_verified = prepared.user_verification.flag(user_verified)?;
+    let user_verified =
+        user_verification_flag(client, prepared.user_verification, user_verified).await?;
     let mut candidates =
         find_passkeys(client, &prepared.rp_id, &prepared.allow_credential_ids).await?;
     let view = match resource_id {

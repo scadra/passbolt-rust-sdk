@@ -1,0 +1,22 @@
+{
+  "app": {
+    "url": "https://passbolt.test/",
+    "locale": "en-UK"
+  },
+  "passbolt": {
+    "edition": "pro",
+    "plugins": {
+      "jwtAuthentication": {
+        "enabled": true
+      },
+      "metadata": {
+        "version": "1.0.0"
+      },
+      "passkeyResourceTypes": {
+        "version": "1.0.0",
+        "userVerificationPolicy": "strict",
+        "interceptionEnabled": true
+      }
+    }
+  }
+}

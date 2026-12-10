@@ -117,6 +117,11 @@ pub fn secret_v5_default() -> Value {
     fixture!("secret_v5_default.json")
 }
 
+/// `/settings.json` of a logged-in user: passkeys enabled, the strict verification policy.
+pub fn site_settings() -> Value {
+    fixture!("settings.json")
+}
+
 /// Decrypted metadata of the passkey of the styleguide fixtures, from
 /// `resource_metadata_passkey.json`.
 pub fn metadata_passkey() -> Value {
