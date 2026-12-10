@@ -4,6 +4,42 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Passkeys, the `v5-passkey` resources of Passbolt 5.19: `passkey::passkeys_available` (the
+  server lists the type), `passkey::find_passkeys` (by relying party id and allowed credential
+  ids), `ResourceView::passkey()` (relying party, credential id, user handle, PRF support). As in
+  the browser extension, the secret of a passkey is never disclosed: reading it is refused, lists
+  and views leave it out, exports skip passkeys (`exchange::export::skipped_passkeys_count`). A
+  passkey keeps what its website registered: updates change its name, URIs, description and icon
+  only, and it cannot be created by hand
+- The passkey authenticator, without network, byte for byte as the browser extension builds
+  it: `passkey::authenticator` (ES256 credentials, "none" attestation, backed up, counter at
+  zero, the PRF extension), `passkey::rp_id` (the relying party id an origin may use, with the
+  Public Suffix List), `passkey::webauthn` (the WebAuthn JSON options of a website checked, the
+  client data, the JSON answer with its extension outputs); `PasskeyError`
+- `passkey::register_passkey`: a new passkey for the `navigator.credentials.create()` options of
+  a website, kept as a personal passkey resource before the website gets its answer, refused for
+  an account the website excludes or a website requiring a verified user the caller did not
+  verify; `passkey::find_passkeys_for_request` and `passkey::authenticate_with_passkey`: the
+  answer to `navigator.credentials.get()`, signed with the passkey the user chose, once its secret
+  matches its resource
+- Passkeys in every binding: `passkeys_available`, `find_passkeys_for_request`, `register_passkey`
+  and `authenticate_with_passkey` on both FFI clients (options and answers as WebAuthn JSON
+  strings, `PasskeyRegistration`, `PasskeyAuthentication`), `ResourceView.passkey`
+  (`PasskeyMetadata`), `PassboltError.Passkey` with its `PasskeyErrorKind` (`PasskeyError` in
+  Python and Ruby); `passkeysAvailable`, `findPasskeysForRequest`, `registerPasskey`,
+  `authenticateWithPasskey` in JavaScript and PHP, with the `PASSKEY_*` error codes
+- CLI: `passbolt passkey list`, `passkey register` and `passkey sign-in`, from the WebAuthn JSON
+  options of a website; `--verify-user` asks the passphrase again
+- Docs: the passkeys guide, `passbolt passkey`, the passkey methods and records of the API
+  reference, a passkeys section with an example on the page of each language
+- The passkey settings of the organization and the verification preference of the user, as the
+  browser extension reads them: `passkey::settings` (`passkey_settings`,
+  `passkey_verification_preference`, `set_passkey_verification_preference`), in every binding
+  (`PasskeySettings`, `UserVerificationPolicy`, `VerificationPreference`), in JavaScript and PHP
+  (`passkeySettings`, `passkeyVerificationPreference`, `setPasskeyVerificationPreference`), and
+  `passbolt passkey settings` and `passkey preference`. Passkeys are available only while the
+  `passkeyResourceTypes` plugin is enabled; a website requiring user verification accepts the
+  session of a user who chose `non_strict` when the organization lets users choose
 - `skills/passbolt-sdk/SKILL.md`: an agent skill for every language, with the principles to
   follow (look names up, read the error, verify the work) and how Passbolt data works
 - Python docs: "Mistakes to avoid", the wrong then the right form of the calls agents got

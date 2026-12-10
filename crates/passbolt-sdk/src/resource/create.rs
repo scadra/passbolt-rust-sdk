@@ -58,12 +58,14 @@ pub struct NewResource {
 }
 
 /// The types the server lets a resource be created with, as a sentence: those of a version the
-/// settings allow, `v5-password-string` (read-only) left out.
+/// settings allow, `v5-password-string` (read-only) and passkeys (registered, not written) left
+/// out.
 fn creatable_slugs(types: &[ResourceType], settings: &MetadataTypesSettings) -> String {
     let slugs: Vec<&str> = types
         .iter()
         .filter(|resource_type| {
             resource_type.slug != "v5-password-string"
+                && !resource_type.is_passkey()
                 && settings.allows_resource_creation(resource_type.is_v5())
         })
         .map(|resource_type| resource_type.slug.as_str())
@@ -79,6 +81,19 @@ fn creatable_slugs(types: &[ResourceType], settings: &MetadataTypesSettings) -> 
 /// require. Created in a folder, it then gets the folder's permissions, as the browser extension
 /// gives them.
 pub async fn create_resource<H: HttpClient>(
+    client: &PassboltSdk<H>,
+    new_resource: &NewResource,
+) -> Result<Resource, PassboltError> {
+    if new_resource.resource_type.as_deref() == Some(crate::passkey::RESOURCE_TYPE_SLUG) {
+        return Err(PassboltError::InvalidArgument(
+            "A passkey is not written by hand: registering it with its website creates it".into(),
+        ));
+    }
+    create_resource_of_any_type(client, new_resource).await
+}
+
+/// [`create_resource`], passkeys included: their registration creates them.
+pub(crate) async fn create_resource_of_any_type<H: HttpClient>(
     client: &PassboltSdk<H>,
     new_resource: &NewResource,
 ) -> Result<Resource, PassboltError> {

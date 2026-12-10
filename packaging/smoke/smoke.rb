@@ -17,6 +17,10 @@ abort "not under Passbolt: #{missing}" unless missing.empty?
 abort "Passbolt::Client" unless Passbolt::Client < PassboltFfi::PassboltClient
 abort "PassboltFfi::AsyncPassboltClient is broken in Ruby" if defined?(PassboltFfi::AsyncPassboltClient)
 puts "ok: Passbolt names"
+abort "Passbolt::PasskeyError" unless Passbolt::PasskeyError == PassboltFfi::PassboltError::Passkey
+abort "Passbolt::PasskeyErrorKind" unless Passbolt::PasskeyErrorKind::AMBIGUOUS
+abort "register_passkey" unless Passbolt::Client.method_defined?(:register_passkey)
+puts "ok: passkey names"
 
 # The generator of the extension, without a session.
 abort "password" unless Passbolt.generate_password(length: 24).length == 24

@@ -132,6 +132,27 @@ Use the functions of the `resource` modules:
 - `resource::update::update_resource(&client, id, &ResourceChanges)`
 - `resource::share` to share a resource.
 
+## Passkeys
+
+Register a passkey with a website and sign in with it, from the WebAuthn options the website gives in their JSON form; the answer is the JSON `navigator.credentials` resolves to. The secret of a passkey never leaves the SDK. See [passkeys](../guides/passkeys.md).
+
+### Register a passkey, then sign in
+
+```rust
+use passbolt_sdk::passkey::{authenticate_with_passkey, find_passkeys_for_request, register_passkey};
+use passbolt_sdk::passkey::webauthn::{CreationOptions, RequestOptions};
+
+let options: CreationOptions = serde_json::from_str(creation_options_json)?;
+let registration = register_passkey(&client, origin, &options, None, true).await?;
+send_to_website(&serde_json::to_string(&registration.response)?);
+
+let options: RequestOptions = serde_json::from_str(request_options_json)?;
+let choices = find_passkeys_for_request(&client, origin, &options).await?;
+let authentication =
+    authenticate_with_passkey(&client, origin, &options, Some(&choices[0].id), false).await?;
+send_to_website(&serde_json::to_string(&authentication.response)?);
+```
+
 ## Generate a password
 
 The `generator` module generates passwords, passphrases and PIN codes as the extension does. It

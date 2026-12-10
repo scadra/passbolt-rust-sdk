@@ -19,6 +19,12 @@ import type {
   LoginOptions,
   NewResource,
   PassboltErrorCode,
+  PasskeyAuthentication,
+  PasskeyCreationOptions,
+  PasskeyRegistration,
+  PasskeyRequestOptions,
+  PasskeySettings,
+  PasskeyVerificationPreference,
   PasswordPolicies,
   Resource,
   ResourceChanges,
@@ -61,6 +67,29 @@ export async function typedSession(serverUrl: string, privateKey: string, passph
   const blockers: DeleteBlockers = await session.userDeleteBlockers(me.id);
   const breaches: number = await session.checkPasswordPwned("hunter2");
 
+  const origin = "https://login.example.com";
+  const creationOptions: PasskeyCreationOptions = {
+    rp: { id: "example.com", name: "Example" },
+    user: { id: "AQID", name: "ada@example.com", displayName: "Ada" },
+    challenge: "AQID",
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+    extensions: { credProps: true, prf: { eval: { first: "AQ" } } },
+  };
+  const requestOptions: PasskeyRequestOptions = { challenge: "AQID", rpId: "example.com" };
+  const passkeysAvailable: boolean = await session.passkeysAvailable();
+  const passkeySettings: PasskeySettings = await session.passkeySettings();
+  const preference: PasskeyVerificationPreference | null = await session.passkeyVerificationPreference();
+  await session.setPasskeyVerificationPreference("non_strict");
+  const registration: PasskeyRegistration = await session.registerPasskey(origin, creationOptions, true, "Example");
+  const passkeys: ResourceView[] = await session.findPasskeysForRequest(origin, requestOptions);
+  const authentication: PasskeyAuthentication = await session.authenticateWithPasskey(
+    origin,
+    requestOptions,
+    false,
+    passkeys[0]?.id,
+  );
+  const signature: string = authentication.response.response.signature;
+
   const policies: PasswordPolicies = await session.getPasswordPolicies();
   const secret: string = generateSecret(policies);
   generatePassword({ length: 24, mask_emoji: true });
@@ -77,5 +106,16 @@ export async function typedSession(serverUrl: string, privateKey: string, passph
     if (isPassboltError(error)) code = error.code;
   }
   session.free();
-  return { names, password, tree, breaches, code, blockers: blockers.groups_to_delete, pin, bits, strong };
+  return {
+    names,
+    password,
+    tree,
+    breaches,
+    code,
+    blockers: blockers.groups_to_delete,
+    pin,
+    bits,
+    strong,
+    passkeys: [passkeysAvailable, passkeySettings, preference, registration.resourceId, signature],
+  };
 }

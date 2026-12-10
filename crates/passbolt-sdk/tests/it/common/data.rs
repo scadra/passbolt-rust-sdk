@@ -117,6 +117,22 @@ pub fn secret_v5_default() -> Value {
     fixture!("secret_v5_default.json")
 }
 
+/// `/settings.json` of a logged-in user: passkeys enabled, the strict verification policy.
+pub fn site_settings() -> Value {
+    fixture!("settings.json")
+}
+
+/// Decrypted metadata of the passkey of the styleguide fixtures, from
+/// `resource_metadata_passkey.json`.
+pub fn metadata_passkey() -> Value {
+    fixture!("resource_metadata_passkey.json")
+}
+
+/// Its decrypted secret, from `secret_v5_passkey.json`.
+pub fn secret_v5_passkey() -> Value {
+    fixture!("secret_v5_passkey.json")
+}
+
 /// v5 resource whose `metadata` is encrypted for `key`.
 pub fn resource_v5(metadata: &Value, key: &TestKey, key_type: &str, key_id: &str) -> Resource {
     serde_json::from_value(resource_v5_value(metadata, key, key_type, key_id)).unwrap()

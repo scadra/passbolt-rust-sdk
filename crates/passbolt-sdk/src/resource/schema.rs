@@ -22,7 +22,7 @@ use serde_json::{Map, Value};
 ///
 /// Bundled like the browser extension does: servers keep the definitions of the
 /// release that created each type, some incomplete (`password-string` without `uri`).
-const DEFINITIONS: [(&str, &str); 11] = [
+const DEFINITIONS: [(&str, &str); 12] = [
     (
         "password-string",
         include_str!("schemas/password-string.json"),
@@ -55,6 +55,7 @@ const DEFINITIONS: [(&str, &str); 11] = [
     ),
     ("v5-note", include_str!("schemas/v5-note.json")),
     ("v5-pin-code", include_str!("schemas/v5-pin-code.json")),
+    ("v5-passkey", include_str!("schemas/v5-passkey.json")),
 ];
 
 /// The `{resource, secret}` schemas of `slug`; `None` for a type this SDK does not know.

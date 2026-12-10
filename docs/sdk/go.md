@@ -202,6 +202,30 @@ if err := client.ShareResource(created.ID, passbolt.Share{
 }
 ```
 
+## Passkeys
+
+Register a passkey with a website and sign in with it, from the WebAuthn options the website gives in their JSON form; the answer is the JSON `navigator.credentials` resolves to. The secret of a passkey never leaves the SDK. See [passkeys](../guides/passkeys.md).
+
+### Register a passkey, then sign in
+
+```go
+registration, err := client.RegisterPasskey(origin, creationOptionsJSON, true, nil)
+if err != nil {
+	return err
+}
+sendToWebsite(registration.ResponseJSON)
+
+choices, err := client.FindPasskeysForRequest(origin, requestOptionsJSON)
+if err != nil || len(choices) == 0 {
+	return err
+}
+authentication, err := client.AuthenticateWithPasskey(origin, requestOptionsJSON, false, &choices[0].ID)
+if err != nil {
+	return err
+}
+sendToWebsite(authentication.ResponseJSON)
+```
+
 ## Generate a password
 
 Generate passwords from character sets, passphrases of words of the EFF list, and PIN codes, as

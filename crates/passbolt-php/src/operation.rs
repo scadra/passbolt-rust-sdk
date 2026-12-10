@@ -17,6 +17,7 @@ mod crypto;
 mod folder;
 mod generator;
 mod group;
+mod passkey;
 mod resource;
 mod settings;
 mod user;
@@ -59,6 +60,7 @@ pub fn run(op: &str, session: Option<u64>, args: Value) -> Result<Value, Failure
 fn on_session(op: &str, client: &Client, args: &Value) -> Option<Result<Value, Failure>> {
     session::run(op, client)
         .or_else(|| resource::run(op, client, args))
+        .or_else(|| passkey::run(op, client, args))
         .or_else(|| annotation::run(op, client, args))
         .or_else(|| folder::run(op, client, args))
         .or_else(|| user::run(op, client, args))

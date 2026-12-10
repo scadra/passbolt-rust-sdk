@@ -47,12 +47,15 @@ module Passbolt
   ConfigError = PassboltFfi::PassboltError::Config
   InvalidArgumentError = PassboltFfi::PassboltError::InvalidArgument
   WrongPassphraseError = PassboltFfi::PassboltError::WrongPassphrase
+  # Its `kind`, a Passbolt::PasskeyErrorKind, says why the ceremony did not take place.
+  PasskeyError = PassboltFfi::PassboltError::Passkey
 
   # The records, under Passbolt: Passbolt::ResourceView, Passbolt::NewResource, Passbolt::Folder…
   RECORDS = %i[
     Aro Comment DeleteBlockers Favorite Folder FolderTreeNode GpgKey Group
     GroupDeleteDryRun GroupUser LoginOptions ManagedGroup MetadataKeysSettings
-    MetadataTypesSettings NewResource OwnedItem PassphraseGeneratorSettings
+    MetadataTypesSettings NewResource OwnedItem PasskeyAuthentication PasskeyMetadata
+    PasskeyRegistration PasskeySettings PassphraseGeneratorSettings
     PasswordExpirySettings PasswordGeneratorSettings PasswordPolicies Permission Resource
     ResourceChanges ResourceType ResourceView Role Secret SecretData ServerKey Tag
     TotpData User UserDeleteDryRun UserProfile
@@ -60,7 +63,9 @@ module Passbolt
   RECORDS.each { |name| const_set(name, PassboltFfi.const_get(name)) }
 
   # The enums: Passbolt::WordCase::CAMELCASE, Passbolt::Strength::VERY_STRONG…
-  ENUMS = %i[GeneratorType Strength WordCase].freeze
+  ENUMS = %i[
+    GeneratorType PasskeyErrorKind Strength UserVerificationPolicy VerificationPreference WordCase
+  ].freeze
   ENUMS.each { |name| const_set(name, PassboltFfi.const_get(name)) }
 
   # Passbolt's permission types, for share_resource and share_folder.

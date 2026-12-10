@@ -42,6 +42,11 @@ from ._ffi.passbolt_ffi import (
     OwnedItem,
     PassboltClient,
     PassboltError,
+    PasskeyAuthentication,
+    PasskeyErrorKind,
+    PasskeyMetadata,
+    PasskeyRegistration,
+    PasskeySettings,
     PassphraseGeneratorSettings,
     PasswordExpirySettings,
     PasswordGeneratorSettings,
@@ -61,6 +66,8 @@ from ._ffi.passbolt_ffi import (
     User,
     UserDeleteDryRun,
     UserProfile,
+    UserVerificationPolicy,
+    VerificationPreference,
     WordCase,
     decrypt_message,
     default_password_policies,
@@ -103,6 +110,12 @@ __all__ = [
     "NotFoundError",
     "OwnedItem",
     "PassboltError",
+    "PasskeyAuthentication",
+    "PasskeyError",
+    "PasskeyErrorKind",
+    "PasskeyMetadata",
+    "PasskeyRegistration",
+    "PasskeySettings",
     "PassphraseGeneratorSettings",
     "PasswordExpirySettings",
     "PasswordGeneratorSettings",
@@ -124,6 +137,8 @@ __all__ = [
     "User",
     "UserDeleteDryRun",
     "UserProfile",
+    "UserVerificationPolicy",
+    "VerificationPreference",
     "WordCase",
     "WrongPassphraseError",
     "decrypt_message",
@@ -150,6 +165,8 @@ NotFoundError = PassboltError.NotFound
 ConfigError = PassboltError.Config
 InvalidArgumentError = PassboltError.InvalidArgument
 WrongPassphraseError = PassboltError.WrongPassphrase
+# Its `kind`, a PasskeyErrorKind, says why the ceremony did not take place.
+PasskeyError = PassboltError.Passkey
 
 
 def _error_message(error: PassboltError) -> str:

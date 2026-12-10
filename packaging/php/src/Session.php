@@ -215,6 +215,100 @@ final class Session
     }
 
     /**
+     * The passkey settings of the organization.
+     *
+     * @return array{enabled: bool, userVerificationPolicy: string, interceptionEnabled: bool}
+     *     `userVerificationPolicy` is `user_choice` when each user chooses, else `strict`.
+     */
+    public function passkeySettings(): array
+    {
+        return $this->call('passkeySettings');
+    }
+
+    /**
+     * How the user chose to be verified when a website requires it: `strict`, `non_strict`, or
+     * null until they choose.
+     */
+    public function passkeyVerificationPreference(): ?string
+    {
+        return $this->call('passkeyVerificationPreference');
+    }
+
+    /**
+     * Choose how the user is verified when a website requires it, `strict` or `non_strict`,
+     * when the organization lets users choose; an `API` error 403 otherwise.
+     */
+    public function setPasskeyVerificationPreference(string $preference): void
+    {
+        $this->call('setPasskeyVerificationPreference', ['preference' => $preference]);
+    }
+
+    /** Whether the server keeps passkeys: it lists their resource type. */
+    public function passkeysAvailable(): bool
+    {
+        return $this->call('passkeysAvailable');
+    }
+
+    /**
+     * The passkeys of the user answering the request options of the website at `$origin`
+     * (`https://example.com`), as `PublicKeyCredentialRequestOptionsJSON`, for the user to choose
+     * one. Without their secrets: the secret of a passkey is never disclosed.
+     *
+     * @param array<string, mixed> $options
+     * @return list<array<string, mixed>>
+     */
+    public function findPasskeysForRequest(string $origin, array $options): array
+    {
+        return $this->call('findPasskeysForRequest', ['origin' => $origin, 'options' => $options]);
+    }
+
+    /**
+     * Register a new passkey with the website at `$origin`, from the
+     * `PublicKeyCredentialCreationOptionsJSON` it gave `navigator.credentials.create()`, and keep
+     * it as a personal passkey resource. `$userVerified`: the user was verified for it.
+     *
+     * @param array<string, mixed> $options
+     * @return array{resourceId: string, response: array<string, mixed>} `response` is what
+     *     `create()` resolves to.
+     */
+    public function registerPasskey(
+        string $origin,
+        array $options,
+        bool $userVerified,
+        ?string $name = null,
+    ): array {
+        return $this->call('registerPasskey', [
+            'origin' => $origin,
+            'options' => $options,
+            'userVerified' => $userVerified,
+            'name' => $name,
+        ]);
+    }
+
+    /**
+     * Sign in to the website at `$origin` with a passkey, from the
+     * `PublicKeyCredentialRequestOptionsJSON` it gave `navigator.credentials.get()`.
+     * `$resourceId`: the passkey the user chose, null for the only one.
+     *
+     * @param array<string, mixed> $options
+     * @return array{resourceId: string, response: array<string, mixed>} `response` is what
+     *     `get()` resolves to.
+     */
+    public function authenticateWithPasskey(
+        string $origin,
+        array $options,
+        bool $userVerified,
+        ?string $resourceId = null,
+    ): array {
+        return $this->call('authenticateWithPasskey', [
+            'origin' => $origin,
+            'options' => $options,
+            'userVerified' => $userVerified,
+            'resourceId' => $resourceId,
+        ]);
+    }
+
+    /**
      * Update a resource from the fields to change: `name`, `password`, `totp`, `remove_totp`,
      * `expired`…; `expired: null` clears the expiry.
      *

@@ -51,6 +51,7 @@ pub mod group;
 pub mod http;
 pub mod metadata;
 pub mod mfa;
+pub mod passkey;
 pub mod permission;
 pub mod platform;
 pub mod pwned;
@@ -67,7 +68,7 @@ pub use client::{FolderQuery, GroupQuery, PassboltSdk, ResourceQuery, UserQuery}
 pub use config::{MfaMode, SdkConfig};
 pub use crypto::OpenPgp;
 pub use duration::{format_go_duration, parse_go_duration};
-pub use error::{ApiError, AuthError, CryptoError, PassboltError, TransportError};
+pub use error::{ApiError, AuthError, CryptoError, PassboltError, PasskeyError, TransportError};
 pub use folder::tree::{build_folder_tree, collect_subtree_ids, flatten_tree};
 pub use http::{HttpClient, HttpResponse};
 pub use mfa::MfaProvider;

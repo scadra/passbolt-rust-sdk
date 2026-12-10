@@ -10,7 +10,7 @@
 // @link          https://www.passbolt.com Passbolt(tm)
 // @since         0.1.0
 
-use crate::client::PassboltSdk;
+use crate::client::{is_passkey, PassboltSdk};
 use crate::error::PassboltError;
 use crate::http::HttpClient;
 use crate::resource::view::ResourceView;
@@ -39,8 +39,13 @@ pub async fn get_resource_view<H: HttpClient>(
 ) -> Result<ResourceView, PassboltError> {
     let resource = client.get_resource(id).await?;
     let metadata = client.decrypt_resource_metadata(&resource).await?;
-    let secret = client.decrypt_resource_secret_text(&resource).await?;
     let resource_types = client.resource_types().await?;
+    // A passkey is viewed without its secret.
+    let secret = if is_passkey(&resource, &resource_types) {
+        None
+    } else {
+        client.decrypt_resource_secret_text(&resource).await?
+    };
     let view = ResourceView::new(resource, metadata, &resource_types)?;
     Ok(match secret {
         Some(secret) => view.with_secret(&secret)?,

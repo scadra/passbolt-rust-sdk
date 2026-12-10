@@ -51,7 +51,18 @@ pub fn folder_paths(folders: &[Folder]) -> HashMap<String, String> {
         .collect()
 }
 
-/// `views`, their secrets decrypted, as the browser extension exports them.
+/// How many of `views` are passkeys, which no export format holds: an export leaves them out.
+#[must_use]
+pub fn skipped_passkeys_count(views: &[ResourceView]) -> usize {
+    views.iter().filter(|view| is_passkey(view)).count()
+}
+
+fn is_passkey(view: &ResourceView) -> bool {
+    view.resource_type.as_deref() == Some(crate::passkey::RESOURCE_TYPE_SLUG)
+}
+
+/// `views`, their secrets decrypted, as the browser extension exports them; passkeys are left
+/// out.
 ///
 /// The password, else the PIN code; the secret description (the note of v5 types), else the
 /// metadata one; the folder path among `folders`, empty outside them.
@@ -60,6 +71,7 @@ pub fn external_resources(views: &[ResourceView], folders: &[Folder]) -> Vec<Ext
     let paths = folder_paths(folders);
     views
         .iter()
+        .filter(|view| !is_passkey(view))
         .map(|view| {
             let secret = view.secret.clone().unwrap_or_default();
             let text = |key: &str| {

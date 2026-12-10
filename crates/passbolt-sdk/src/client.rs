@@ -28,6 +28,7 @@ use crate::generator::PasswordPolicies;
 use crate::http::{HttpClient, HttpResponse};
 use crate::metadata::{self, MetadataKeys, ResourceSessionKey, SessionKeys, SessionKeysBundle};
 use crate::mfa::MfaProvider;
+use crate::passkey;
 use crate::transfer::{DeleteBlockers, Transfer};
 #[allow(clippy::wildcard_imports)] // too many types to enumerate explicitly
 use crate::types::*;
@@ -86,6 +87,14 @@ fn is_mfa_challenge(response: &HttpResponse) -> bool {
         })
 }
 
+/// Whether `resource` is of the passkey type, among `resource_types`.
+pub(crate) fn is_passkey(resource: &Resource, resource_types: &[ResourceType]) -> bool {
+    resource_types.iter().any(|resource_type| {
+        resource_type.is_passkey()
+            && resource.resource_type_id.as_deref() == Some(&resource_type.id)
+    })
+}
+
 /// The secret as its type has it: the password itself for `password-string` types, JSON
 /// otherwise; guessed from the JSON when the type is unknown.
 fn parse_typed_secret(
@@ -117,11 +126,15 @@ async fn decrypt_secret_text(
     let plaintext = crypto::decrypt_message(encrypted, key, passphrase)
         .await
         .map_err(|error| CryptoError::Decrypt(format!("resource {id} secret: {error}")))?;
-    String::from_utf8(plaintext).map_err(|error| {
+    let text = String::from_utf8(plaintext).map_err(|error| {
         PassboltError::Other(format!(
             "Secret of resource {id} is not valid UTF-8: {error}"
         ))
-    })
+    })?;
+    if passkey::is_passkey_secret(&text) {
+        return Err(passkey::undisclosed());
+    }
+    Ok(text)
 }
 
 /// A JSON object secret, or the plain password of a `password-string` type.
@@ -954,7 +967,7 @@ impl<H: HttpClient> PassboltSdk<H> {
     }
 
     /// The decrypted secrets of `resources` by resource id, as written, or why one could not be
-    /// decrypted; resources without a secret for the user are left out. Decrypted in parallel
+    /// decrypted; resources without a secret for the user and passkeys are left out. Decrypted in parallel
     /// on `workers` threads (0: one per CPU).
     // Without `native`, decryption is sequential: nothing to await, nothing to share.
     #[cfg_attr(
@@ -970,8 +983,10 @@ impl<H: HttpClient> PassboltSdk<H> {
         resources: &[Resource],
         workers: usize,
     ) -> Result<HashMap<String, Result<String, PassboltError>>, PassboltError> {
+        let resource_types = self.resource_types().await?;
         let encrypted_secrets: Vec<(String, String)> = resources
             .iter()
+            .filter(|resource| !is_passkey(resource, &resource_types))
             .filter_map(|resource| {
                 let encrypted = resource.secrets.first()?.data.clone()?;
                 (!encrypted.is_empty()).then(|| (resource.id.clone(), encrypted))
@@ -1173,8 +1188,27 @@ impl<H: HttpClient> PassboltSdk<H> {
 
     /// The decrypted secret as written: the password of `password-string` types, JSON otherwise.
     ///
-    /// `None` when the resource has no secret for the user.
+    /// `None` when the resource has no secret for the user. The secret of a passkey is refused.
     pub async fn decrypt_resource_secret_text(
+        &self,
+        resource: &Resource,
+    ) -> Result<Option<String>, PassboltError> {
+        if resource.secrets.is_empty() {
+            // Refused before any request: the id goes in the path of the secret.
+            uuid_segment(&resource.id)?;
+        }
+        if is_passkey(resource, &self.resource_types().await?) {
+            return Err(passkey::undisclosed());
+        }
+        let text = self.decrypt_any_resource_secret_text(resource).await?;
+        if text.as_deref().is_some_and(passkey::is_passkey_secret) {
+            return Err(passkey::undisclosed());
+        }
+        Ok(text)
+    }
+
+    /// The decrypted secret as written, the one of a passkey included: to share it, or to sign.
+    pub(crate) async fn decrypt_any_resource_secret_text(
         &self,
         resource: &Resource,
     ) -> Result<Option<String>, PassboltError> {

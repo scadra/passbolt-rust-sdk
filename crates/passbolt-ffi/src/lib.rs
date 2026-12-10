@@ -30,14 +30,19 @@
 mod error;
 mod generator;
 mod mfa;
+mod passkey;
 mod resource;
 mod types;
 
-pub use error::PassboltError;
+pub use error::{PassboltError, PasskeyErrorKind};
 pub use generator::{
     default_password_policies, generate_passphrase, generate_password, generate_pin_code,
     generate_secret, secret_entropy, secret_strength, GeneratorType, PassphraseGeneratorSettings,
     PasswordGeneratorSettings, PasswordPolicies, Strength, WordCase,
+};
+pub use passkey::{
+    PasskeyAuthentication, PasskeyMetadata, PasskeyRegistration, PasskeySettings,
+    UserVerificationPolicy, VerificationPreference,
 };
 pub use resource::{NewResource, ResourceChanges, ResourceView};
 pub use types::{MetadataKeysSettings, MetadataTypesSettings, PasswordExpirySettings};
@@ -549,6 +554,118 @@ client_methods! {
             .await
             .map_err(PassboltError::from)?;
         Ok(SecretData::from(secret))
+    }
+
+    // ── Passkeys ────────────────────────────────────────────────────────
+
+    /// Whether the server keeps passkeys: it lists their resource type.
+    fn passkeys_available(client) -> Result<bool, PassboltError> {
+        passbolt_sdk::passkey::passkeys_available(&client)
+            .await
+            .map_err(Into::into)
+    }
+
+    /// The passkey settings of the organization: enabled, the user verification policy.
+    fn passkey_settings(client) -> Result<PasskeySettings, PassboltError> {
+        let passkey_settings = passbolt_sdk::passkey::settings::passkey_settings(&client)
+            .await
+            .map_err(PassboltError::from)?;
+        Ok(PasskeySettings::from(passkey_settings))
+    }
+
+    /// How the user chose to be verified when a website requires it; `None` until they choose.
+    fn passkey_verification_preference(
+        client,
+    ) -> Result<Option<VerificationPreference>, PassboltError> {
+        let preference =
+            passbolt_sdk::passkey::settings::passkey_verification_preference(&client)
+                .await
+                .map_err(PassboltError::from)?;
+        Ok(preference.map(VerificationPreference::from))
+    }
+
+    /// Choose how the user is verified when a website requires it, when the organization lets
+    /// users choose (`UserChoice`); an `Api` error 403 otherwise.
+    fn set_passkey_verification_preference(
+        client,
+        preference: VerificationPreference,
+    ) -> Result<(), PassboltError> {
+        passbolt_sdk::passkey::settings::set_passkey_verification_preference(
+            &client,
+            preference.into(),
+        )
+        .await
+        .map_err(Into::into)
+    }
+
+    /// The passkeys of the user answering the `PublicKeyCredentialRequestOptionsJSON` of the
+    /// website at `origin` (`https://example.com`), for the user to choose one. Without their
+    /// secrets: the secret of a passkey is never disclosed.
+    fn find_passkeys_for_request(
+        client,
+        origin: String,
+        options_json: String,
+    ) -> Result<Vec<ResourceView>, PassboltError> {
+        let options = passkey::request_options(&options_json)?;
+        let views = passbolt_sdk::passkey::find_passkeys_for_request(&client, &origin, &options)
+            .await
+            .map_err(PassboltError::from)?;
+        Ok(views.into_iter().map(ResourceView::from).collect())
+    }
+
+    /// Register a new passkey with the website at `origin`, from the
+    /// `PublicKeyCredentialCreationOptionsJSON` it gave `navigator.credentials.create()`, and
+    /// keep it as a personal passkey resource. `user_verified`: the user was verified for it
+    /// (passphrase, biometrics); `name` of the resource, by default the site name.
+    #[uniffi::method(default(name = None))]
+    fn register_passkey(
+        client,
+        origin: String,
+        options_json: String,
+        user_verified: bool,
+        name: Option<String>,
+    ) -> Result<PasskeyRegistration, PassboltError> {
+        let options = passkey::creation_options(&options_json)?;
+        let registration = passbolt_sdk::passkey::register_passkey(
+            &client,
+            &origin,
+            &options,
+            name.as_deref(),
+            user_verified,
+        )
+        .await
+        .map_err(PassboltError::from)?;
+        Ok(PasskeyRegistration {
+            response_json: passkey::to_json(&registration.response)?,
+            resource_id: registration.resource.id,
+        })
+    }
+
+    /// Sign in to the website at `origin` with a passkey, from the
+    /// `PublicKeyCredentialRequestOptionsJSON` it gave `navigator.credentials.get()`.
+    /// `resource_id`: the passkey the user chose, `None` for the only one.
+    #[uniffi::method(default(resource_id = None))]
+    fn authenticate_with_passkey(
+        client,
+        origin: String,
+        options_json: String,
+        user_verified: bool,
+        resource_id: Option<String>,
+    ) -> Result<PasskeyAuthentication, PassboltError> {
+        let options = passkey::request_options(&options_json)?;
+        let authentication = passbolt_sdk::passkey::authenticate_with_passkey(
+            &client,
+            &origin,
+            &options,
+            resource_id.as_deref(),
+            user_verified,
+        )
+        .await
+        .map_err(PassboltError::from)?;
+        Ok(PasskeyAuthentication {
+            response_json: passkey::to_json(&authentication.response)?,
+            resource_id: authentication.resource_id,
+        })
     }
 
     /// Delete a resource.

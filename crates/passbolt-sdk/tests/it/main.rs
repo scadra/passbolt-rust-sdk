@@ -27,6 +27,7 @@ mod metadata_keys;
 mod mfa;
 mod not_found;
 mod pagination;
+mod passkey;
 mod password_policies;
 mod payloads;
 mod properties;

@@ -12,7 +12,7 @@
 
 //! The errors of the PHP package: the codes of the JavaScript package.
 
-use passbolt_sdk::error::{AuthError, CryptoError, PassboltError, TransportError};
+use passbolt_sdk::error::{AuthError, CryptoError, PassboltError, PasskeyError, TransportError};
 use serde::Serialize;
 
 /// Why an operation failed, as the PHP package throws it.
@@ -82,6 +82,15 @@ const fn code(error: &PassboltError) -> &'static str {
         PassboltError::Json(_) => "INVALID_RESPONSE",
         PassboltError::Config(_) => "CONFIG",
         PassboltError::InvalidArgument(_) => "INVALID_ARGUMENT",
+        PassboltError::Passkey(passkey) => match passkey {
+            PasskeyError::UserVerificationRequired => "PASSKEY_USER_VERIFICATION_REQUIRED",
+            PasskeyError::Excluded(_) => "PASSKEY_EXCLUDED",
+            PasskeyError::NoCredential(_) => "PASSKEY_NO_CREDENTIAL",
+            PasskeyError::Ambiguous { .. } => "PASSKEY_AMBIGUOUS",
+            PasskeyError::Unavailable(_) => "PASSKEY_UNAVAILABLE",
+            PasskeyError::NotRegistered(_) => "PASSKEY_NOT_REGISTERED",
+            _ => "PASSKEY_UNSUPPORTED",
+        },
         _ => "UNKNOWN",
     }
 }

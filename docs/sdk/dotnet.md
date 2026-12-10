@@ -129,6 +129,22 @@ static void WriteResources(PassboltClient client, string userId)
 }
 ```
 
+## Passkeys
+
+Register a passkey with a website and sign in with it, from the WebAuthn options the website gives in their JSON form; the answer is the JSON `navigator.credentials` resolves to. The secret of a passkey never leaves the SDK. See [passkeys](../guides/passkeys.md).
+
+### Register a passkey, then sign in
+
+```csharp
+var registration = client.RegisterPasskey(origin, creationOptionsJson, userVerified: true);
+SendToWebsite(registration.responseJson);
+
+var choices = client.FindPasskeysForRequest(origin, requestOptionsJson);
+var authentication = client.AuthenticateWithPasskey(
+    origin, requestOptionsJson, userVerified: false, resourceId: choices[0].id);
+SendToWebsite(authentication.responseJson);
+```
+
 ## Generate a password
 
 Generate passwords from character sets, passphrases of words of the EFF list, and PIN codes, as

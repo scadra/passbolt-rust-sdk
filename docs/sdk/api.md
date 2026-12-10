@@ -119,6 +119,7 @@ grouped by area:
 
 - [Session](#session)
 - [Resources](#resources)
+- [Passkeys](#passkeys)
 - [Folders](#folders)
 - [Sharing](#sharing)
 - [Users](#users)
@@ -387,6 +388,111 @@ Returns [`[Permission]`](#permission).
 ```python
 for permission in client.get_resource_permissions("<RESOURCE_UUID>"):
     print(permission.aro, permission.aro_foreign_key, permission.permission_type)
+```
+
+## Passkeys
+
+Answer the `navigator.credentials` calls of a website as the browser extension does, from the
+WebAuthn options it gives in their JSON form. The secret of a passkey never leaves the SDK: it
+only signs. See the [passkeys guide](../guides/passkeys.md).
+
+`origin` is the origin of the website, `https://login.example.com`. `user_verified` says whether
+you verified the user for this ceremony (passphrase typed again, biometrics). A website requiring
+it gets a [`Passkey`](#passbolterror) error of kind `UserVerificationRequired` otherwise, unless
+the organization lets users choose and the user chose `NonStrict`: the session then verifies them.
+
+### passkeys_available
+
+Whether the server keeps passkeys: it lists the `v5-passkey` resource type.
+
+Returns `bool`.
+
+### passkey_settings
+
+The passkey settings of the organization, from `/settings.json`.
+
+Returns [`PasskeySettings`](#passkeysettings).
+
+### passkey_verification_preference
+
+How the user chose to be verified when a website requires it; `None` until they choose.
+
+Returns [`VerificationPreference?`](#verificationpreference).
+
+### set_passkey_verification_preference
+
+Choose how the user is verified when a website requires it. The server refuses it (`Api` 403)
+when the organization does not let users choose.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `preference` | [`VerificationPreference`](#verificationpreference) | Yes | `Strict` or `NonStrict`. |
+
+Returns `nothing`.
+
+#### Let the session verify you
+
+```python
+settings = client.passkey_settings()
+if settings.user_verification_policy == passbolt.UserVerificationPolicy.USER_CHOICE:
+    client.set_passkey_verification_preference(passbolt.VerificationPreference.NON_STRICT)
+```
+
+### find_passkeys_for_request
+
+The passkeys of the user that answer the request options of a website, for the user to choose
+one. Without their secrets.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `origin` | `string` | Yes | Origin of the website. |
+| `options_json` | `string` | Yes | The `PublicKeyCredentialRequestOptionsJSON` of the website. |
+
+Returns [`[ResourceView]`](#resourceview), with their [`passkey`](#passkeymetadata).
+
+### register_passkey
+
+Register a new passkey with a website and keep it as a personal passkey resource at the root,
+before the website gets its answer.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `origin` | `string` | Yes | Origin of the website. |
+| `options_json` | `string` | Yes | The `PublicKeyCredentialCreationOptionsJSON` the website gave `navigator.credentials.create()`. |
+| `user_verified` | `bool` | Yes | The user was verified for this registration. |
+| `name` | `string?` | No, `= None` | Name of the resource; by default the site name, else the relying party id. |
+
+Returns [`PasskeyRegistration`](#passkeyregistration).
+
+#### Register a passkey
+
+```python
+registration = client.register_passkey(origin, options_json, user_verified=True)
+answer = registration.response_json  # what navigator.credentials.create() resolves to
+```
+
+### authenticate_with_passkey
+
+Sign in to a website with a passkey of the user.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `origin` | `string` | Yes | Origin of the website. |
+| `options_json` | `string` | Yes | The `PublicKeyCredentialRequestOptionsJSON` the website gave `navigator.credentials.get()`. |
+| `user_verified` | `bool` | Yes | The user was verified for this sign in. |
+| `resource_id` | `string?` | No, `= None` | The passkey the user chose; `None` for the only one. |
+
+Returns [`PasskeyAuthentication`](#passkeyauthentication).
+
+#### Sign in with the passkey the user chose
+
+```python
+choices = client.find_passkeys_for_request(origin, options_json)
+chosen = choices[0]
+authentication = client.authenticate_with_passkey(
+    origin, options_json, user_verified=False, resource_id=chosen.id
+)
+answer = authentication.response_json  # what navigator.credentials.get() resolves to
 ```
 
 ## Folders
@@ -1546,6 +1652,7 @@ A resource with its v5 metadata decrypted, and its secret when it was asked for.
 | `metadata_json` | `string` | The decrypted v5 metadata, or the v4 fields, as a JSON object: the icon and custom fields among them. |
 | `secret_json` | `string?` | The decrypted secret as a JSON object, when it was asked for and decrypted. |
 | `error` | `string?` | Why the metadata or the secret could not be decrypted. |
+| `passkey` | [`PasskeyMetadata?`](#passkeymetadata) | What a passkey resource says of its passkey; `None` for the other types. |
 
 #### NewResource
 
@@ -1676,6 +1783,75 @@ A resource type of the server; `definition` is its JSON Schema, as JSON.
 | `slug` | `string` |
 | `name` | `string?` |
 | `definition` | `string?` |
+
+### Passkey records
+
+#### PasskeyMetadata
+
+What a passkey resource says of its passkey; the key itself never leaves the SDK.
+
+| Field | Type | Description |
+|---|---|---|
+| `rp_id` | `string` | The relying party id: the domain the passkey signs in to. |
+| `credential_id` | `string` | Unpadded base64url. |
+| `user_handle` | `string` | The WebAuthn `user.id`, unpadded base64url. |
+| `prf_support` | `bool` |  |
+
+#### PasskeyRegistration
+
+| Field | Type | Description |
+|---|---|---|
+| `resource_id` | `string` | The passkey resource that keeps it. |
+| `response_json` | `string` | `RegistrationResponseJSON`: what `navigator.credentials.create()` resolves to. |
+
+#### PasskeyAuthentication
+
+| Field | Type | Description |
+|---|---|---|
+| `resource_id` | `string` | The passkey resource that signed. |
+| `response_json` | `string` | `AuthenticationResponseJSON`: what `navigator.credentials.get()` resolves to. |
+
+#### PasskeySettings
+
+The passkey settings of the organization.
+
+| Field | Type | Description |
+|---|---|---|
+| `enabled` | `bool` | The server keeps passkeys. |
+| `user_verification_policy` | [`UserVerificationPolicy`](#userverificationpolicy) |  |
+| `interception_enabled` | `bool` | The browser extension may answer the passkey requests of web pages. |
+
+#### UserVerificationPolicy
+
+How the organization wants the users verified when a website requires it.
+
+| Variant | Description |
+|---|---|
+| `Strict` | The passphrase every time: also for a missing or unknown policy. |
+| `UserChoice` | Each user chooses their [`VerificationPreference`](#verificationpreference). |
+
+#### VerificationPreference
+
+How a user chose to be verified when a website requires it.
+
+| Variant | Description |
+|---|---|
+| `Strict` | The passphrase every time. |
+| `NonStrict` | The logged-in session verifies the user. |
+
+#### PasskeyErrorKind
+
+Why a passkey ceremony did not take place: the `kind` of a [`Passkey`](#passbolterror) error.
+
+| Variant | Description |
+|---|---|
+| `Unsupported` | The request asks for what Passbolt passkeys cannot do (another relying party, no ES256, a roaming authenticator, a large blob), or the server has no passkeys: let another authenticator answer. |
+| `UserVerificationRequired` | The website requires a verified user: verify the user, then try again. |
+| `Excluded` | The account already has a passkey the website excludes (`InvalidStateError` in a browser). |
+| `NoCredential` | No passkey of the user answers the request. |
+| `Ambiguous` | Several passkeys answer: choose one by its resource id. |
+| `Unavailable` | The secret of the passkey does not match its resource (`NotAllowedError`). |
+| `NotRegistered` | The passkey may be saved, its website did not get it: do not register again blindly (`NotAllowedError`). |
 
 ### Folder records
 
@@ -1987,6 +2163,7 @@ FFI-safe error type exposed to all target languages.
 | `Config` | `reason: string` |
 | `InvalidArgument` | `reason: string` |
 | `WrongPassphrase` | `reason: string` |
+| `Passkey` | `kind: PasskeyErrorKind, reason: string` |
 | `Other` | `reason: string` |
 
 ## Names in each language
@@ -2103,8 +2280,8 @@ each with its `reason`; `Api` also has the HTTP `status`.
 
 | Language | Error | Variants |
 |---|---|---|
-| Python | `passbolt.PassboltError` | subclasses `TransportError`, `AuthError`, `CryptoError`, `ApiError`, `NotFoundError`, `ConfigError`, `InvalidArgumentError`, `WrongPassphraseError` |
-| Ruby | `Passbolt::Error`, a module every error includes | `Passbolt::TransportError`, `AuthError`, `CryptoError`, `ApiError`, `NotFoundError`, `ConfigError`, `InvalidArgumentError`, `WrongPassphraseError` |
+| Python | `passbolt.PassboltError` | subclasses `TransportError`, `AuthError`, `CryptoError`, `ApiError`, `NotFoundError`, `ConfigError`, `InvalidArgumentError`, `WrongPassphraseError`, `PasskeyError` |
+| Ruby | `Passbolt::Error`, a module every error includes | `Passbolt::TransportError`, `AuthError`, `CryptoError`, `ApiError`, `NotFoundError`, `ConfigError`, `InvalidArgumentError`, `WrongPassphraseError`, `PasskeyError` |
 | Kotlin | `PassboltException`, a sealed class | `PassboltException.Auth`, `.Api`… |
 | Java | `PassboltException`, checked | nested classes `PassboltException.Auth`, `.Api`… |
 | C# | `PassboltException` | nested classes `PassboltException.Auth`, `.Api`… |

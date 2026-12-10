@@ -61,6 +61,10 @@ saved to the server, encrypted for the user.
 - `--debug` prints the method, the URL without its query, and the status of each request: no
   body, no header.
 
+The secret of a passkey never reaches the output: the SDK refuses to disclose it and only signs
+with it. Its private key and PRF secret are zeroized once decoded; the decrypted JSON they come
+from, and the JSON a new passkey is encrypted from, are plain strings.
+
 Plain strings remain. A decrypted secret goes through ordinary `String`s and JSON values
 (`ResourceView.password`, `secret`, the decrypted metadata) on its way to the output; those are
 not zeroized. Once printed, or given to a child process by [`exec`](../cli/commands/exec.md), it

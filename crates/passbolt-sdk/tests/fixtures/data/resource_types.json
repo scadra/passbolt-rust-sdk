@@ -1383,5 +1383,221 @@
     "created": "2025-06-02T09:00:00+00:00",
     "modified": "2025-06-02T09:00:00+00:00",
     "deleted": null
+  },
+  {
+    "id": "b3c4d5e6-1a2b-5c3d-8e4f-5a6b7c8d9e07",
+    "slug": "v5-passkey",
+    "name": "Passkey",
+    "description": "A resource with a passkey.",
+    "definition": {
+      "resource": {
+        "type": "object",
+        "required": [
+          "name",
+          "username",
+          "passkey"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "passkey": {
+            "type": "object",
+            "required": [
+              "rp_id",
+              "credential_id",
+              "user_handle",
+              "prf_support"
+            ],
+            "properties": {
+              "rp_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 253,
+                "pattern": "^(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\\.)*[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+              },
+              "credential_id": {
+                "type": "string",
+                "minLength": 22,
+                "maxLength": 1364,
+                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$"
+              },
+              "user_handle": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 86,
+                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$"
+              },
+              "prf_support": {
+                "type": "boolean"
+              }
+            }
+          },
+          "uris": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 32
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "icon": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "keepass-icon-set",
+                  "passbolt-icon-set"
+                ]
+              },
+              "value": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "background_color": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "secret": {
+        "type": "object",
+        "required": [
+          "object_type",
+          "resource_type_slug",
+          "username",
+          "passkey"
+        ],
+        "properties": {
+          "object_type": {
+            "type": "string",
+            "enum": [
+              "PASSBOLT_SECRET_DATA"
+            ]
+          },
+          "resource_type_slug": {
+            "type": "string",
+            "enum": [
+              "v5-passkey"
+            ]
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "passkey": {
+            "type": "object",
+            "required": [
+              "rp_id",
+              "credential_id",
+              "algorithm",
+              "private_key"
+            ],
+            "properties": {
+              "rp_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 253,
+                "pattern": "^(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\\.)*[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+              },
+              "credential_id": {
+                "type": "string",
+                "minLength": 22,
+                "maxLength": 1364,
+                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$"
+              },
+              "algorithm": {
+                "type": "integer",
+                "enum": [
+                  -7
+                ]
+              },
+              "private_key": {
+                "type": "string",
+                "minLength": 90,
+                "maxLength": 256,
+                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$"
+              },
+              "user_display_name": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "hmac_credentials": {
+                "type": "object",
+                "required": [
+                  "algorithm",
+                  "cred_with_uv",
+                  "cred_without_uv"
+                ],
+                "properties": {
+                  "algorithm": {
+                    "type": "string",
+                    "enum": [
+                      "hmac-sha256"
+                    ]
+                  },
+                  "cred_with_uv": {
+                    "type": "string",
+                    "minLength": 43,
+                    "maxLength": 43,
+                    "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$"
+                  },
+                  "cred_without_uv": {
+                    "type": "string",
+                    "minLength": 43,
+                    "maxLength": 43,
+                    "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "created": "2026-10-28T12:00:00+00:00",
+    "modified": "2026-10-28T12:00:00+00:00",
+    "deleted": null
   }
 ]

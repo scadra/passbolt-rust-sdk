@@ -160,9 +160,25 @@ pub struct ResourceMetadata {
     pub icon: Option<serde_json::Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub custom_fields: Option<Vec<CustomField>>,
+    /// What a `v5-passkey` resource says of its passkey; the key itself is in the secret.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub passkey: Option<PasskeyMetadata>,
     /// Fields this SDK does not know, kept so that an update writes them back.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// The public side of a passkey, in the metadata of its `v5-passkey` resource.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PasskeyMetadata {
+    /// The relying party id: the lowercase domain the passkey signs in to.
+    pub rp_id: String,
+    /// Unpadded base64url.
+    pub credential_id: String,
+    /// The `WebAuthn` `user.id`, unpadded base64url.
+    pub user_handle: String,
+    /// Whether the secret holds PRF secrets.
+    pub prf_support: bool,
 }
 
 impl ResourceMetadata {
@@ -258,6 +274,12 @@ impl ResourceType {
     #[must_use]
     pub fn is_v5(&self) -> bool {
         self.slug.starts_with("v5-")
+    }
+
+    /// A `v5-passkey`: its secret is never disclosed, only used to sign.
+    #[must_use]
+    pub fn is_passkey(&self) -> bool {
+        self.slug == crate::passkey::RESOURCE_TYPE_SLUG
     }
 
     /// Schema of the v4 resource fields, or of the v5 metadata; `None` for an unknown slug.
