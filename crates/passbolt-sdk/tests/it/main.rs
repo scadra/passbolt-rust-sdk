@@ -17,6 +17,7 @@ mod common;
 
 mod auth;
 mod create_v5;
+mod endpoints;
 mod exchange;
 #[cfg(feature = "interop")]
 mod interop;

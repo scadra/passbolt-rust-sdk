@@ -33,6 +33,9 @@ use crate::transfer::{DeleteBlockers, Transfer};
 #[allow(clippy::wildcard_imports)] // too many types to enumerate explicitly
 use crate::types::*;
 
+mod request;
+pub use request::{RequestBody, RequestMethod};
+
 /// The server disables an account once its failed TOTP verifications since login exceed
 /// `passbolt.security.mfa.maxAttempts` (4 by default): a session never sends more than 3 wrong
 /// codes, whatever the number of attempts asked.
@@ -323,7 +326,7 @@ impl<H: HttpClient> PassboltSdk<H> {
     /// An error means the server may still hold the session: it ends when it expires.
     pub async fn logout(&self) -> Result<(), PassboltError> {
         let url = format!("{}/auth/logout.json", self.base_url);
-        let response = self.send_once(Method::Post, &url, None).await?;
+        let response = self.send_once(Method::Post, &url, None, &[]).await?;
         if response.status >= 400 {
             return Err(ApiError {
                 status: response.status,
@@ -345,7 +348,7 @@ impl<H: HttpClient> PassboltSdk<H> {
     /// and an answer that is not JSON.
     pub async fn check_auth_status(&self) -> Result<bool, PassboltError> {
         let url = format!("{}/auth/is-authenticated.json", self.base_url);
-        let response = self.send_once(Method::Get, &url, None).await?;
+        let response = self.send_once(Method::Get, &url, None, &[]).await?;
         if is_mfa_challenge(&response) {
             return Err(AuthError::MfaRequired.into());
         }
@@ -397,12 +400,24 @@ impl<H: HttpClient> PassboltSdk<H> {
         url: &str,
         body: Option<&[u8]>,
     ) -> Result<HttpResponse, PassboltError> {
-        let response = self.send_once(method, url, body).await?;
+        self.send_with_headers(method, url, body, &[]).await
+    }
+
+    /// [`send`](Self::send), with `headers` besides the CSRF token (a `Content-Type` of
+    /// another body than JSON).
+    async fn send_with_headers(
+        &self,
+        method: Method,
+        url: &str,
+        body: Option<&[u8]>,
+        headers: &[(&str, &str)],
+    ) -> Result<HttpResponse, PassboltError> {
+        let response = self.send_once(method, url, body, headers).await?;
         if !is_mfa_challenge(&response) {
             return Ok(response);
         }
         self.verify_mfa(&response).await?;
-        let response = self.send_once(method, url, body).await?;
+        let response = self.send_once(method, url, body, headers).await?;
         if is_mfa_challenge(&response) {
             return Err(AuthError::MfaFailed {
                 attempts: self.mfa_attempts,
@@ -418,23 +433,26 @@ impl<H: HttpClient> PassboltSdk<H> {
         method: Method,
         url: &str,
         body: Option<&[u8]>,
+        extra_headers: &[(&str, &str)],
     ) -> Result<HttpResponse, PassboltError> {
         let csrf_token = self.csrf_token();
-        let headers = [("X-CSRF-Token", csrf_token.as_str())];
+        let mut headers = vec![("X-CSRF-Token", csrf_token.as_str())];
+        headers.extend_from_slice(extra_headers);
+        let headers = headers.as_slice();
         let response = match (method, body) {
-            (Method::Get, _) => self.http.get(url, &[]).await?,
+            (Method::Get, _) => self.http.get(url, extra_headers).await?,
             (Method::Post, body) => {
                 self.http
-                    .post(url, &headers, body.unwrap_or_default())
+                    .post(url, headers, body.unwrap_or_default())
                     .await?
             }
             (Method::Put, body) => {
                 self.http
-                    .put(url, &headers, body.unwrap_or_default())
+                    .put(url, headers, body.unwrap_or_default())
                     .await?
             }
-            (Method::Delete, None) => self.http.delete(url, &headers).await?,
-            (Method::Delete, Some(body)) => self.http.delete_with_body(url, &headers, body).await?,
+            (Method::Delete, None) => self.http.delete(url, headers).await?,
+            (Method::Delete, Some(body)) => self.http.delete_with_body(url, headers, body).await?,
         };
         self.remember_csrf_cookie(&response);
         Ok(response)
@@ -461,7 +479,7 @@ impl<H: HttpClient> PassboltSdk<H> {
             let body = serde_json::to_vec(
                 &serde_json::json!({ "totp": provider.get_totp_code()?, "remember": false }),
             )?;
-            let response = self.send_once(Method::Post, &url, Some(&body)).await?;
+            let response = self.send_once(Method::Post, &url, Some(&body), &[]).await?;
             if response.status < 400 {
                 return Ok(());
             }

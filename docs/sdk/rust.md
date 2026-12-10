@@ -161,6 +161,46 @@ The `generator` module generates passwords, passphrases and PIN codes as the ext
 also holds `PasswordPolicies` (from `client.get_password_policies()`), `secret_entropy` and
 `Strength`.
 
+## Call an endpoint the SDK does not model
+
+`request`, `request_raw` and `request_paginated` call any endpoint of the server with the session
+of the client: its CSRF token, its MFA provider when the server asks for MFA (else
+`AuthError::MfaRequired`, as for the other calls), and the same errors.
+
+```rust
+use passbolt_sdk::{PaginationParams, RequestBody, RequestMethod};
+use serde_json::{json, Value};
+
+// The `body` of the answer, as any type serde reads (`Value` to take it as it is).
+let rbacs: Value = client.request(RequestMethod::Get, "/rbacs/me.json", None).await?;
+let saved: Value = client
+    .request(RequestMethod::Post, "/account/settings/themes.json", Some(&json!({"value": "midgar"})))
+    .await?;
+
+// Bytes of another type, the answer as the server sent it (status, headers, body).
+let response = client
+    .request_raw(
+        RequestMethod::Post,
+        "/import.json",
+        Some(RequestBody::Bytes { content_type: "text/csv", data: b"name,password\n" }),
+    )
+    .await?;
+
+// Every page of a list, or the one `page` names.
+let all: Vec<Value> = client
+    .request_paginated("/comments/resource/7b2c.json", &[], &PaginationParams { page: None, limit: Some(100) })
+    .await?;
+```
+
+The path is a path of the server, starting with a single `/`, with its query if any. An absolute
+URL, another host, a path that leaves the path of the server (`/../`) or holds a backslash, a
+space or a control character is refused with `InvalidArgument` before anything is sent.
+`request` returns an `Api` error for an answer of 400 or more; `request_raw` returns any answer.
+
+Use a dedicated function when there is one: it checks what it reads and writes, and decrypts and
+encrypts what must be. These requests send and return the data as it is: never send a secret
+through them in clear.
+
 ## Handle errors
 
 Every call returns `PassboltError`. Its variants are `Transport`, `Auth`, `Crypto`, `Api` (an

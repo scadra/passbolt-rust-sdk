@@ -345,7 +345,11 @@ impl FakePassbolt {
             .unwrap_or((path_and_query, ""));
         let body: Option<Value> = body
             .filter(|bytes| !bytes.is_empty())
-            .map(|bytes| serde_json::from_slice(bytes).unwrap());
+            // Bodies of another type than JSON (a file, a form) are kept as text.
+            .map(|bytes| {
+                serde_json::from_slice(bytes)
+                    .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(bytes).into_owned()))
+            });
         self.state.lock().unwrap().requests.push(RecordedRequest {
             method,
             path: path.to_string(),

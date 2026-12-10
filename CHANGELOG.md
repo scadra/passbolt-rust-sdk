@@ -4,6 +4,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Rust: `PassboltSdk::request`, `request_raw` and `request_paginated`, to call an endpoint the SDK
+  does not model with the session of the client: its CSRF token, its MFA handling, its errors.
+  JSON or bytes of their own type (a file, a multipart form); the answer unwrapped or as sent.
+  A path that leaves the server (absolute URL, another host, `/../`) is refused before anything
+  is sent
 - rPGP reads BZIP2-compressed messages, as GnuPG writes them for a key that puts BZIP2 first
   in its preferences, as the other engines already did (`pgp/bzip2`, `libbz2-rs-sys` in Rust)
 - rPGP runs the operations of a private key that take milliseconds, its S2K until it is unlocked
