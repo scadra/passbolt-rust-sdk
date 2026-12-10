@@ -21,7 +21,7 @@ Find the command you need, then its flags and examples on its page.
 | [import](import.md) | Import a CSV file of another password manager, or a KeePass KDBX file. |
 | [migrate-metadata](migrate-metadata.md) | Upgrade v4 resources to v5. |
 | [generate](generate.md) | Generate a password, passphrase or PIN code from the password policies. |
-| [passkey](passkey.md) | List passkeys, register one with a website, sign in to a website with one. |
+| [passkey](passkey.md) | List passkeys, register one with a website, sign in to a website with one, the passkey settings and your verification preference. |
 | [tui](../tui.md) | Browse, copy and edit the resources from the keyboard. |
 
 `configure` and `verify` are described in [configuration](../configuration.md) and

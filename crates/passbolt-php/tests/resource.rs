@@ -183,6 +183,11 @@ fn test_passkeys_are_available_on_a_server_listing_their_type() {
         "/resource-types.json",
         &json!([{"id": "b3c4d5e6-1a2b-5c3d-8e4f-5a6b7c8d9e07", "slug": "v5-passkey", "name": "Passkey"}]),
     );
+    passbolt.on(
+        "GET",
+        "/settings.json",
+        &json!({"passbolt": {"plugins": {"passkeyResourceTypes": {"version": "1.0.0"}}}}),
+    );
     let session = passbolt.session();
 
     assert_eq!(

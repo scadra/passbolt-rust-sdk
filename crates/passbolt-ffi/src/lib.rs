@@ -40,7 +40,10 @@ pub use generator::{
     generate_secret, secret_entropy, secret_strength, GeneratorType, PassphraseGeneratorSettings,
     PasswordGeneratorSettings, PasswordPolicies, Strength, WordCase,
 };
-pub use passkey::{PasskeyAuthentication, PasskeyMetadata, PasskeyRegistration};
+pub use passkey::{
+    PasskeyAuthentication, PasskeyMetadata, PasskeyRegistration, PasskeySettings,
+    UserVerificationPolicy, VerificationPreference,
+};
 pub use resource::{NewResource, ResourceChanges, ResourceView};
 pub use types::{MetadataKeysSettings, MetadataTypesSettings, PasswordExpirySettings};
 
@@ -560,6 +563,39 @@ client_methods! {
         passbolt_sdk::passkey::passkeys_available(&client)
             .await
             .map_err(Into::into)
+    }
+
+    /// The passkey settings of the organization: enabled, the user verification policy.
+    fn passkey_settings(client) -> Result<PasskeySettings, PassboltError> {
+        let passkey_settings = passbolt_sdk::passkey::settings::passkey_settings(&client)
+            .await
+            .map_err(PassboltError::from)?;
+        Ok(PasskeySettings::from(passkey_settings))
+    }
+
+    /// How the user chose to be verified when a website requires it; `None` until they choose.
+    fn passkey_verification_preference(
+        client,
+    ) -> Result<Option<VerificationPreference>, PassboltError> {
+        let preference =
+            passbolt_sdk::passkey::settings::passkey_verification_preference(&client)
+                .await
+                .map_err(PassboltError::from)?;
+        Ok(preference.map(VerificationPreference::from))
+    }
+
+    /// Choose how the user is verified when a website requires it, when the organization lets
+    /// users choose (`UserChoice`); an `Api` error 403 otherwise.
+    fn set_passkey_verification_preference(
+        client,
+        preference: VerificationPreference,
+    ) -> Result<(), PassboltError> {
+        passbolt_sdk::passkey::settings::set_passkey_verification_preference(
+            &client,
+            preference.into(),
+        )
+        .await
+        .map_err(Into::into)
     }
 
     /// The passkeys of the user answering the `PublicKeyCredentialRequestOptionsJSON` of the

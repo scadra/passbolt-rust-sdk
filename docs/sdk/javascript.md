@@ -195,6 +195,32 @@ const group = await session.createGroup({ name: "Ops", managerIds: [session.user
 await session.updateGroup(group.id, { name: "Infra", removeMemberIds: [betty.id] });
 ```
 
+## Passkeys
+
+Register a passkey with a website and sign in with it, from the WebAuthn options the website gives in their JSON form; the answer is the JSON `navigator.credentials` resolves to, as an object. The secret of a passkey never leaves the SDK. See [passkeys](../guides/passkeys.md).
+
+### Register a passkey, then sign in
+
+```ts
+import type { PasskeyCreationOptions, PasskeyRequestOptions } from "@switch-case/passbolt-sdk";
+
+declare const creationOptions: PasskeyCreationOptions;
+declare const requestOptions: PasskeyRequestOptions;
+const origin = "https://login.example.com";
+
+const registration = await session.registerPasskey(origin, creationOptions, true);
+console.log(registration.resourceId, registration.response.id);
+
+const choices = await session.findPasskeysForRequest(origin, requestOptions);
+const authentication = await session.authenticateWithPasskey(
+  origin,
+  requestOptions,
+  false,
+  choices[0]?.id,
+);
+console.log(authentication.response.response.signature);
+```
+
 ## Generate a password
 
 Generate passwords from character sets, passphrases of words of the EFF list, and PIN codes, as
@@ -289,6 +315,7 @@ const plaintext = new TextDecoder().decode(await decryptMessage(armored, private
 | Area | Methods |
 |---|---|
 | Session | `login`, `fetchServerKey` (static), `logout`, `keepAlive`, `checkAuth`, `metadataKeyFingerprint`, `userId`, `baseUrl`, `free` |
+| Passkeys | `passkeysAvailable`, `passkeySettings`, `passkeyVerificationPreference`, `setPasskeyVerificationPreference`, `findPasskeysForRequest(origin, options)`, `registerPasskey(origin, options, userVerified, name?)`, `authenticateWithPasskey(origin, options, userVerified, resourceId?)` |
 | Resources | `listResources({ search?, favoritesOnly?, ownedByMe? })`, `getResource`, `getResourcesByIds`, `getResourceView`, `listResourceViews({ search?, withSecrets?, favoritesOnly?, ownedByMe? })`, `decryptResourceSecret`, `createResource`, `updateResource`, `deleteResource`, `deleteResources`, `shareResource(id, { userIds?, groupIds?, permissionType })`, `moveResource(id, folderId?)`, `getResourcePermissions` |
 | Folders | `listFolders({ search? })`, `getFolder`, `getFolderTree`, `createFolder(name, parentId?)`, `renameFolder`, `deleteFolder`, `deleteFolderWithContent`, `shareFolder(id, { userIds?, groupIds?, permissionType, withContent? })`, `moveFolder(id, folderId?)`, `getFolderPermissions` |
 | Users | `listUsers({ search?, groupId?, adminOnly? })`, `getMe`, `getUser`, `createUser({ username, firstName, lastName, role? })`, `updateUser(id, { firstName?, lastName?, role? })`, `deleteUser`, `deleteUserDryRun`, `userDeleteBlockers`, `deleteUserWithTransfer(id, successorId)` |

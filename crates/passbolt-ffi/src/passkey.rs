@@ -13,6 +13,7 @@
 //! Passkeys: the WebAuthn options of a website and the answers to give it, in their JSON forms,
 //! as `navigator.credentials` and the credential managers of Android and iOS write them.
 
+use passbolt_sdk::passkey::settings;
 use passbolt_sdk::passkey::webauthn::{CreationOptions, RequestOptions};
 use passbolt_sdk::types;
 use serde::de::DeserializeOwned;
@@ -58,6 +59,65 @@ pub struct PasskeyAuthentication {
     pub resource_id: String,
     /// `AuthenticationResponseJSON`: what `navigator.credentials.get()` resolves to.
     pub response_json: String,
+}
+
+/// The passkey settings of the organization.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct PasskeySettings {
+    /// The server keeps passkeys.
+    pub enabled: bool,
+    pub user_verification_policy: UserVerificationPolicy,
+    /// The browser extension may answer the passkey requests of web pages.
+    pub interception_enabled: bool,
+}
+
+/// How the organization wants the users verified when a website requires it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum UserVerificationPolicy {
+    /// The passphrase every time: also for a missing or unknown policy.
+    Strict,
+    /// Each user chooses their `VerificationPreference`.
+    UserChoice,
+}
+
+/// How a user chose to be verified when a website requires it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum VerificationPreference {
+    /// The passphrase every time.
+    Strict,
+    /// The logged-in session verifies the user.
+    NonStrict,
+}
+
+impl From<settings::PasskeySettings> for PasskeySettings {
+    fn from(passkey_settings: settings::PasskeySettings) -> Self {
+        Self {
+            enabled: passkey_settings.enabled,
+            user_verification_policy: match passkey_settings.user_verification_policy {
+                settings::UserVerificationPolicy::UserChoice => UserVerificationPolicy::UserChoice,
+                settings::UserVerificationPolicy::Strict => UserVerificationPolicy::Strict,
+            },
+            interception_enabled: passkey_settings.interception_enabled,
+        }
+    }
+}
+
+impl From<settings::VerificationPreference> for VerificationPreference {
+    fn from(preference: settings::VerificationPreference) -> Self {
+        match preference {
+            settings::VerificationPreference::Strict => Self::Strict,
+            settings::VerificationPreference::NonStrict => Self::NonStrict,
+        }
+    }
+}
+
+impl From<VerificationPreference> for settings::VerificationPreference {
+    fn from(preference: VerificationPreference) -> Self {
+        match preference {
+            VerificationPreference::Strict => Self::Strict,
+            VerificationPreference::NonStrict => Self::NonStrict,
+        }
+    }
 }
 
 pub fn creation_options(options_json: &str) -> Result<CreationOptions, PassboltError> {

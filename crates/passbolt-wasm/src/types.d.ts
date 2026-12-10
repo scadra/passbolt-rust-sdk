@@ -291,6 +291,22 @@ export interface ResourceView {
   error?: string | null;
 }
 
+/** `passkeySettings`: the passkey settings of the organization. */
+export interface PasskeySettings {
+  /** The server keeps passkeys. */
+  enabled: boolean;
+  /** `user_choice` lets each user choose their verification preference; anything else is strict. */
+  userVerificationPolicy: "strict" | "user_choice";
+  /** The browser extension may answer the passkey requests of web pages. */
+  interceptionEnabled: boolean;
+}
+
+/**
+ * How a user chose to be verified when a website requires it: the passphrase every time, or the
+ * logged-in session counts.
+ */
+export type PasskeyVerificationPreference = "strict" | "non_strict";
+
 /** A credential of a website, its `id` in base64url. */
 export interface PasskeyCredentialDescriptor {
   type: string;

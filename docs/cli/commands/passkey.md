@@ -24,6 +24,25 @@ passbolt passkey list [--rp-id <domain>]
 |---|---|---|
 | `--rp-id` | No | Only the passkeys of this relying party: `example.com`. |
 
+## passkey settings
+
+Show the passkey settings of the organization (enabled, the user verification policy, the
+interception of the browser extension) and your verification preference.
+
+```bash
+passbolt passkey settings [--json]
+```
+
+## passkey preference
+
+Choose how you are verified when a website requires it, when the organization lets users choose
+(`user_choice`): `strict` asks your passphrase every time, `non-strict` lets your logged-in session
+verify you, so `--verify-user` is no longer needed.
+
+```bash
+passbolt passkey preference <strict|non-strict>
+```
+
 ## passkey register
 
 Register a new passkey with a website, from the `PublicKeyCredentialCreationOptionsJSON` it gave
@@ -39,7 +58,7 @@ passbolt passkey register --origin <origin> --options <file> [--name <name>] [--
 | `--origin` | Yes | Origin of the website: `https://login.example.com`. |
 | `--options` | Yes | File of the options; `-` for stdin. |
 | `--name` | No | Name of the resource; default: the site name. |
-| `--verify-user` | No | Ask your passphrase again to verify you, as websites requiring user verification need. |
+| `--verify-user` | No | Ask your passphrase again to verify you, as websites requiring user verification need, unless your preference is `non-strict`. |
 
 ## passkey sign-in
 

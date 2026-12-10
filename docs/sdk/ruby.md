@@ -106,6 +106,27 @@ folder = client.create_folder("Ops")
 client.move_resource(created.id, folder.id)
 ```
 
+## Passkeys
+
+Register a passkey with a website and sign in with it, from the WebAuthn options the website gives in their JSON form; the answer is the JSON `navigator.credentials` resolves to. The secret of a passkey never leaves the SDK. See [passkeys](../guides/passkeys.md).
+
+### Register a passkey, then sign in
+
+```ruby
+registration = client.register_passkey(origin, creation_options_json, true)
+send_to_website(registration.response_json)
+
+begin
+  authentication = client.authenticate_with_passkey(origin, request_options_json, false)
+rescue Passbolt::PasskeyError => error
+  raise unless error.kind == Passbolt::PasskeyErrorKind::AMBIGUOUS
+
+  choices = client.find_passkeys_for_request(origin, request_options_json)
+  authentication = client.authenticate_with_passkey(origin, request_options_json, false, choices.first.id)
+end
+send_to_website(authentication.response_json)
+```
+
 ## Generate a password
 
 Generate passwords from character sets, passphrases of words of the EFF list, and PIN codes, as

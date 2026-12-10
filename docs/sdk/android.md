@@ -122,6 +122,26 @@ client.updateResource(created.id, ResourceChanges(password = "new"))
 client.shareResource(created.id, permissionType = 7, userIds = listOf(userId))
 ```
 
+## Passkeys
+
+Register a passkey with a website and sign in with it, from the WebAuthn options the website gives in their JSON form; the answer is the JSON `navigator.credentials` resolves to. The secret of a passkey never leaves the SDK. See [passkeys](../guides/passkeys.md).
+
+An app answering for the user as a credential provider gives the `requestJson` of the Credential Manager and its calling app's origin, and returns `responseJson`.
+
+### Answer the Credential Manager
+
+```kotlin
+// requestJson of a CreatePublicKeyCredentialRequest or GetPublicKeyCredentialOption,
+// in a CredentialProviderService.
+val registration = client.registerPasskey(origin, creationRequestJson, userVerified = true)
+val registrationResponseJson = registration.responseJson
+
+val choices = client.findPasskeysForRequest(origin, getRequestJson)
+val authentication = client.authenticateWithPasskey(
+    origin, getRequestJson, userVerified = false, resourceId = choices.first().id)
+val authenticationResponseJson = authentication.responseJson
+```
+
 ## Generate a password
 
 Generate passwords from character sets, passphrases of words of the EFF list, and PIN codes, as

@@ -191,6 +191,23 @@ public class WriteResources {
 }
 ```
 
+## Passkeys
+
+Register a passkey with a website and sign in with it, from the WebAuthn options the website gives in their JSON form; the answer is the JSON `navigator.credentials` resolves to. The secret of a passkey never leaves the SDK. See [passkeys](../guides/passkeys.md).
+
+### Register a passkey, then sign in
+
+```java
+PasskeyRegistration registration =
+        client.registerPasskey(origin, creationOptionsJson, true, null);
+sendToWebsite(registration.responseJson());
+
+List<ResourceView> choices = client.findPasskeysForRequest(origin, requestOptionsJson);
+PasskeyAuthentication authentication = client.authenticateWithPasskey(
+        origin, requestOptionsJson, false, choices.get(0).id());
+sendToWebsite(authentication.responseJson());
+```
+
 ## Generate a password
 
 Generate passwords from character sets, passphrases of words of the EFF list, and PIN codes, as

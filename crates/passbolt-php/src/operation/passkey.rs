@@ -12,6 +12,7 @@
 
 //! Passkeys: the WebAuthn options of a website and the answers to give it, in their JSON forms.
 
+use passbolt_sdk::passkey::settings::VerificationPreference;
 use passbolt_sdk::passkey::webauthn::{CreationOptions, RequestOptions};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -93,12 +94,55 @@ pub fn authenticate_with_passkey(client: &Client, args: Authenticate) -> Result<
     }))
 }
 
+/// `{enabled, userVerificationPolicy, interceptionEnabled}`.
+pub fn passkey_settings(client: &Client) -> Result<Value, Failure> {
+    use passbolt_sdk::passkey::settings::UserVerificationPolicy;
+
+    let settings = block_on(passbolt_sdk::passkey::settings::passkey_settings(client))?;
+    Ok(json!({
+        "enabled": settings.enabled,
+        "userVerificationPolicy": match settings.user_verification_policy {
+            UserVerificationPolicy::UserChoice => "user_choice",
+            UserVerificationPolicy::Strict => "strict",
+        },
+        "interceptionEnabled": settings.interception_enabled,
+    }))
+}
+
+/// `setPasskeyVerificationPreference(preference)`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Preference {
+    preference: VerificationPreference,
+}
+
+pub fn set_passkey_verification_preference(
+    client: &Client,
+    args: Preference,
+) -> Result<Value, Failure> {
+    block_on(
+        passbolt_sdk::passkey::settings::set_passkey_verification_preference(
+            client,
+            args.preference,
+        ),
+    )?;
+    Ok(Value::Null)
+}
+
 /// The operations of this module, by name; `None` for another one.
 pub fn run(op: &str, client: &Client, args: &Value) -> Option<Result<Value, Failure>> {
     match op {
         "passkeysAvailable" => {
             Some(block_on(passbolt_sdk::passkey::passkeys_available(client)).map(Value::from))
         }
+        "passkeySettings" => Some(passkey_settings(client)),
+        "passkeyVerificationPreference" => Some(
+            block_on(passbolt_sdk::passkey::settings::passkey_verification_preference(client))
+                .and_then(to_value),
+        ),
+        "setPasskeyVerificationPreference" => Some(with(args, |args| {
+            set_passkey_verification_preference(client, args)
+        })),
         "findPasskeysForRequest" => {
             Some(with(args, |args| find_passkeys_for_request(client, args)))
         }

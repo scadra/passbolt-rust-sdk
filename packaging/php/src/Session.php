@@ -214,6 +214,35 @@ final class Session
         return $this->call('createResource', ['newResource' => $newResource]);
     }
 
+    /**
+     * The passkey settings of the organization.
+     *
+     * @return array{enabled: bool, userVerificationPolicy: string, interceptionEnabled: bool}
+     *     `userVerificationPolicy` is `user_choice` when each user chooses, else `strict`.
+     */
+    public function passkeySettings(): array
+    {
+        return $this->call('passkeySettings');
+    }
+
+    /**
+     * How the user chose to be verified when a website requires it: `strict`, `non_strict`, or
+     * null until they choose.
+     */
+    public function passkeyVerificationPreference(): ?string
+    {
+        return $this->call('passkeyVerificationPreference');
+    }
+
+    /**
+     * Choose how the user is verified when a website requires it, `strict` or `non_strict`,
+     * when the organization lets users choose; an `API` error 403 otherwise.
+     */
+    public function setPasskeyVerificationPreference(string $preference): void
+    {
+        $this->call('setPasskeyVerificationPreference', ['preference' => $preference]);
+    }
+
     /** Whether the server keeps passkeys: it lists their resource type. */
     public function passkeysAvailable(): bool
     {

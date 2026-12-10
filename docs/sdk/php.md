@@ -107,6 +107,26 @@ $folder = $session->createFolder('Ops');
 $session->moveResource($created['id'], $folder['id']);
 ```
 
+## Passkeys
+
+Register a passkey with a website and sign in with it, from the WebAuthn options the website gives in their JSON form; the answer is the JSON `navigator.credentials` resolves to. The secret of a passkey never leaves the SDK. See [passkeys](../guides/passkeys.md).
+
+### Register a passkey, then sign in
+
+```php
+$registration = $session->registerPasskey($origin, $creationOptions, userVerified: true);
+sendToWebsite($registration['response']);
+
+$choices = $session->findPasskeysForRequest($origin, $requestOptions);
+$authentication = $session->authenticateWithPasskey(
+    $origin,
+    $requestOptions,
+    userVerified: false,
+    resourceId: $choices[0]['id'],
+);
+sendToWebsite($authentication['response']);
+```
+
 ## Generate a password
 
 Generate passwords, passphrases of the EFF word list and PIN codes as the browser extension does,

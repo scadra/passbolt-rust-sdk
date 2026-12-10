@@ -397,14 +397,46 @@ WebAuthn options it gives in their JSON form. The secret of a passkey never leav
 only signs. See the [passkeys guide](../guides/passkeys.md).
 
 `origin` is the origin of the website, `https://login.example.com`. `user_verified` says whether
-you verified the user for this ceremony (passphrase typed again, biometrics); a website requiring
-it gets a [`Passkey`](#passbolterror) error of kind `UserVerificationRequired` otherwise.
+you verified the user for this ceremony (passphrase typed again, biometrics). A website requiring
+it gets a [`Passkey`](#passbolterror) error of kind `UserVerificationRequired` otherwise, unless
+the organization lets users choose and the user chose `NonStrict`: the session then verifies them.
 
 ### passkeys_available
 
 Whether the server keeps passkeys: it lists the `v5-passkey` resource type.
 
 Returns `bool`.
+
+### passkey_settings
+
+The passkey settings of the organization, from `/settings.json`.
+
+Returns [`PasskeySettings`](#passkeysettings).
+
+### passkey_verification_preference
+
+How the user chose to be verified when a website requires it; `None` until they choose.
+
+Returns [`VerificationPreference?`](#verificationpreference).
+
+### set_passkey_verification_preference
+
+Choose how the user is verified when a website requires it. The server refuses it (`Api` 403)
+when the organization does not let users choose.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `preference` | [`VerificationPreference`](#verificationpreference) | Yes | `Strict` or `NonStrict`. |
+
+Returns `nothing`.
+
+#### Let the session verify you
+
+```python
+settings = client.passkey_settings()
+if settings.user_verification_policy == passbolt.UserVerificationPolicy.USER_CHOICE:
+    client.set_passkey_verification_preference(passbolt.VerificationPreference.NON_STRICT)
+```
 
 ### find_passkeys_for_request
 
@@ -1778,6 +1810,34 @@ What a passkey resource says of its passkey; the key itself never leaves the SDK
 |---|---|---|
 | `resource_id` | `string` | The passkey resource that signed. |
 | `response_json` | `string` | `AuthenticationResponseJSON`: what `navigator.credentials.get()` resolves to. |
+
+#### PasskeySettings
+
+The passkey settings of the organization.
+
+| Field | Type | Description |
+|---|---|---|
+| `enabled` | `bool` | The server keeps passkeys. |
+| `user_verification_policy` | [`UserVerificationPolicy`](#userverificationpolicy) |  |
+| `interception_enabled` | `bool` | The browser extension may answer the passkey requests of web pages. |
+
+#### UserVerificationPolicy
+
+How the organization wants the users verified when a website requires it.
+
+| Variant | Description |
+|---|---|
+| `Strict` | The passphrase every time: also for a missing or unknown policy. |
+| `UserChoice` | Each user chooses their [`VerificationPreference`](#verificationpreference). |
+
+#### VerificationPreference
+
+How a user chose to be verified when a website requires it.
+
+| Variant | Description |
+|---|---|
+| `Strict` | The passphrase every time. |
+| `NonStrict` | The logged-in session verifies the user. |
 
 #### PasskeyErrorKind
 

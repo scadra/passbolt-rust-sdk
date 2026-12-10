@@ -111,6 +111,24 @@ _ = try client.updateResource(id: created.id, changes: ResourceChanges(password:
 try client.shareResource(id: created.id, permissionType: 7, userIds: [userId])
 ```
 
+## Passkeys
+
+Register a passkey with a website and sign in with it, from the WebAuthn options the website gives in their JSON form; the answer is the JSON `navigator.credentials` resolves to. The secret of a passkey never leaves the SDK. See [passkeys](../guides/passkeys.md).
+
+### Register a passkey, then sign in
+
+```swift
+let registration = try client.registerPasskey(
+    origin: origin, optionsJson: creationOptionsJson, userVerified: true)
+sendToWebsite(registration.responseJson)
+
+let choices = try client.findPasskeysForRequest(origin: origin, optionsJson: requestOptionsJson)
+let authentication = try client.authenticateWithPasskey(
+    origin: origin, optionsJson: requestOptionsJson, userVerified: false,
+    resourceId: choices.first?.id)
+sendToWebsite(authentication.responseJson)
+```
+
 ## Generate a password
 
 Generate passwords from character sets, passphrases of words of the EFF list, and PIN codes, as

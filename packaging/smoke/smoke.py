@@ -28,6 +28,12 @@ assert all(hasattr(passbolt, name) for name in passbolt.__all__)
 assert issubclass(passbolt.Client, _ffi.PassboltClient)
 assert hasattr(passbolt.Client, "__enter__") and hasattr(passbolt.Client, "__exit__")
 print("ok: passbolt names")
+assert passbolt.PasskeyError is passbolt.PassboltError.Passkey
+assert passbolt.PasskeyErrorKind.AMBIGUOUS != passbolt.PasskeyErrorKind.UNSUPPORTED
+assert passbolt.VerificationPreference.NON_STRICT != passbolt.VerificationPreference.STRICT
+assert hasattr(passbolt.Client, "register_passkey")
+assert hasattr(passbolt.Client, "authenticate_with_passkey")
+print("ok: passkey names")
 assert issubclass(passbolt.AsyncClient, _ffi.AsyncPassboltClient)
 assert hasattr(passbolt.AsyncClient, "__aenter__") and hasattr(passbolt.AsyncClient, "__aexit__")
 

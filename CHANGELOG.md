@@ -31,7 +31,15 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - CLI: `passbolt passkey list`, `passkey register` and `passkey sign-in`, from the WebAuthn JSON
   options of a website; `--verify-user` asks the passphrase again
 - Docs: the passkeys guide, `passbolt passkey`, the passkey methods and records of the API
-  reference
+  reference, a passkeys section with an example on the page of each language
+- The passkey settings of the organization and the verification preference of the user, as the
+  browser extension reads them: `passkey::settings` (`passkey_settings`,
+  `passkey_verification_preference`, `set_passkey_verification_preference`), in every binding
+  (`PasskeySettings`, `UserVerificationPolicy`, `VerificationPreference`), in JavaScript and PHP
+  (`passkeySettings`, `passkeyVerificationPreference`, `setPasskeyVerificationPreference`), and
+  `passbolt passkey settings` and `passkey preference`. Passkeys are available only while the
+  `passkeyResourceTypes` plugin is enabled; a website requiring user verification accepts the
+  session of a user who chose `non_strict` when the organization lets users choose
 - `skills/passbolt-sdk/SKILL.md`: an agent skill for every language, with the principles to
   follow (look names up, read the error, verify the work) and how Passbolt data works
 - Python docs: "Mistakes to avoid", the wrong then the right form of the calls agents got

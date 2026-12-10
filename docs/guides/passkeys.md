@@ -37,6 +37,9 @@ A website calls `navigator.credentials.create()` to register a passkey and
   `PublicKeyCredentialRequestOptionsJSON`, bytes in base64url;
 - whether you **verified the user** for this ceremony (passphrase typed again, biometrics).
 
+Passkeys are available when the `passkeyResourceTypes` plugin of the server is enabled and an
+administrator allows the `v5-passkey` type.
+
 The SDK checks the options as the browser would: the relying party must be the host of the origin
 or a parent domain of it that is not a public suffix (`co.uk`, `github.io`). It answers with the
 JSON the website expects, `RegistrationResponseJSON` or `AuthenticationResponseJSON`, with the
@@ -45,6 +48,9 @@ outputs of the `credProps`, `prf` and `largeBlob` extensions.
 | | Rust | Bindings | JavaScript |
 |---|---|---|---|
 | Does the server keep passkeys | `passkey::passkeys_available` | `passkeys_available` | `passkeysAvailable` |
+| The passkey settings of the organization | `passkey::settings::passkey_settings` | `passkey_settings` | `passkeySettings` |
+| The verification preference of the user | `passkey::settings::passkey_verification_preference` | `passkey_verification_preference` | `passkeyVerificationPreference` |
+| Choose it | `passkey::settings::set_passkey_verification_preference` | `set_passkey_verification_preference` | `setPasskeyVerificationPreference` |
 | Register | `passkey::register_passkey` | `register_passkey` | `registerPasskey` |
 | The passkeys a sign in accepts | `passkey::find_passkeys_for_request` | `find_passkeys_for_request` | `findPasskeysForRequest` |
 | Sign in | `passkey::authenticate_with_passkey` | `authenticate_with_passkey` | `authenticateWithPasskey` |
@@ -79,6 +85,36 @@ send_to_website(authentication.response_json)
 
 Without `resource_id`, the only passkey that answers signs; several give a `PasskeyError` of kind
 `Ambiguous`.
+
+## Verify the user
+
+A website asks for user verification with `userVerification`: `required`, `preferred` (the
+default) or `discouraged`. The SDK sets the UV flag of the answer from `user_verified`, as the
+extension does from the passphrase prompt:
+
+| The website asks | `user_verified` | The answer |
+|---|---|---|
+| `required` | true | verified |
+| `required` | false | refused with `UserVerificationRequired`, unless the session verifies the user (below) |
+| `preferred` | true or false | as given |
+| `discouraged` | true or false | not verified |
+
+The organization chooses how users are verified when a website requires it, with its
+`userVerificationPolicy`:
+
+- `strict`, the default: the passphrase every time. Verify the user yourself (type the passphrase
+  again, biometrics) and give `user_verified`.
+- `user_choice`: each user chooses their **verification preference**. `strict` is the passphrase
+  every time; `non_strict` lets the logged-in session verify them, as an unlocked extension does,
+  and the SDK then answers a website requiring verification without `user_verified`.
+
+```python
+settings = client.passkey_settings()
+if settings.user_verification_policy == passbolt.UserVerificationPolicy.USER_CHOICE:
+    client.set_passkey_verification_preference(passbolt.VerificationPreference.NON_STRICT)
+```
+
+The server refuses the preference (HTTP 403) when the organization does not let users choose.
 
 ## When the SDK does not answer
 

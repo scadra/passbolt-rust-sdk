@@ -17,7 +17,11 @@
 use std::io::Read;
 
 use anyhow::{bail, Context, Result};
-use clap::{Args, Subcommand};
+use clap::{Args, Subcommand, ValueEnum};
+use passbolt_sdk::passkey::settings::{
+    passkey_settings, passkey_verification_preference, set_passkey_verification_preference,
+    UserVerificationPolicy, VerificationPreference,
+};
 use passbolt_sdk::passkey::{
     authenticate_with_passkey, find_passkeys, register_passkey, RESOURCE_TYPE_SLUG,
 };
@@ -44,6 +48,13 @@ pub enum PasskeyAction {
         #[arg(long)]
         rp_id: Option<String>,
     },
+    /// Show the passkey settings of the organization and your verification preference
+    Settings,
+    /// Choose how you are verified when a website requires it, if the organization lets you
+    Preference {
+        #[arg(value_enum)]
+        preference: Preference,
+    },
     /// Register a new passkey with a website, from the JSON creation options it gave; prints
     /// the JSON registration response to give it
     Register {
@@ -65,6 +76,15 @@ pub enum PasskeyAction {
     },
 }
 
+/// How you are verified when a website requires it.
+#[derive(Clone, Copy, Debug, ValueEnum)]
+pub enum Preference {
+    /// Your passphrase every time
+    Strict,
+    /// Your logged-in session verifies you
+    NonStrict,
+}
+
 #[derive(Args, Debug)]
 pub struct CeremonyArgs {
     /// Origin of the website: its scheme, host and port, without path
@@ -81,6 +101,15 @@ pub struct CeremonyArgs {
 pub async fn run(args: &PasskeyArgs, client: &Client, json_output: bool) -> Result<()> {
     match &args.action {
         PasskeyAction::List { rp_id } => list(client, rp_id.as_deref(), json_output).await,
+        PasskeyAction::Settings => settings(client, json_output).await,
+        PasskeyAction::Preference { preference } => {
+            let preference = match preference {
+                Preference::Strict => VerificationPreference::Strict,
+                Preference::NonStrict => VerificationPreference::NonStrict,
+            };
+            set_passkey_verification_preference(client, preference).await?;
+            output::print_done(json_output, "updated", "passkey verification preference")
+        }
         PasskeyAction::Register { ceremony, name } => {
             let options = serde_json::from_str(&read_options(&ceremony.options)?)
                 .context("the options are not a PublicKeyCredentialCreationOptionsJSON")?;
@@ -158,6 +187,42 @@ async fn list(client: &Client, rp_id: Option<&str>, json_output: bool) -> Result
     Ok(())
 }
 
+async fn settings(client: &Client, json_output: bool) -> Result<()> {
+    let settings = passkey_settings(client).await?;
+    let user_choice = settings.user_verification_policy == UserVerificationPolicy::UserChoice;
+    // Read only when it applies: the server refuses no read, but the preference means nothing then.
+    let preference = if user_choice {
+        passkey_verification_preference(client).await?
+    } else {
+        None
+    };
+    let preference = match preference {
+        Some(VerificationPreference::Strict) => "strict",
+        Some(VerificationPreference::NonStrict) => "non_strict",
+        None => "",
+    };
+    let policy = if user_choice { "user_choice" } else { "strict" };
+    if json_output {
+        return output::print_json(&json!({
+            "enabled": settings.enabled,
+            "user_verification_policy": policy,
+            "interception_enabled": settings.interception_enabled,
+            "verification_preference": preference,
+        }));
+    }
+    let yes_no = |flag: bool| if flag { "yes" } else { "no" };
+    output::print_kv(&[
+        ("Passkeys enabled", yes_no(settings.enabled)),
+        ("User verification policy", policy),
+        (
+            "Browser interception",
+            yes_no(settings.interception_enabled),
+        ),
+        ("Your verification preference", preference),
+    ]);
+    Ok(())
+}
+
 fn read_options(path: &str) -> Result<String> {
     if path == "-" {
         let mut options = String::new();
@@ -169,7 +234,8 @@ fn read_options(path: &str) -> Result<String> {
     std::fs::read_to_string(path).with_context(|| format!("reading the options from {path}"))
 }
 
-/// Whether the user was verified: with `--verify-user`, the passphrase typed again.
+/// Whether the user was verified: with `--verify-user`, the passphrase typed again. Without it, a
+/// website requiring it still accepts the session of a user who chose `non-strict`.
 fn verify_user(client: &Client, asked: bool) -> Result<bool> {
     if !asked {
         return Ok(false);

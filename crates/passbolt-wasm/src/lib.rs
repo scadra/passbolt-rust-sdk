@@ -605,6 +605,53 @@ impl PassboltSession {
             .map_err(to_js_error)
     }
 
+    /// The passkey settings of the organization: `{enabled, userVerificationPolicy,
+    /// interceptionEnabled}`.
+    #[wasm_bindgen(js_name = "passkeySettings", unchecked_return_type = "PasskeySettings")]
+    pub async fn passkey_settings(&self) -> Result<JsValue, JsValue> {
+        let settings = passbolt_sdk::passkey::settings::passkey_settings(&self.client)
+            .await
+            .map_err(to_js_error)?;
+        to_js_value(&serde_json::json!({
+            "enabled": settings.enabled,
+            "userVerificationPolicy": match settings.user_verification_policy {
+                passbolt_sdk::passkey::settings::UserVerificationPolicy::UserChoice => "user_choice",
+                passbolt_sdk::passkey::settings::UserVerificationPolicy::Strict => "strict",
+            },
+            "interceptionEnabled": settings.interception_enabled,
+        }))
+    }
+
+    /// How the user chose to be verified when a website requires it: `strict`, `non_strict`, or
+    /// null until they choose.
+    #[wasm_bindgen(
+        js_name = "passkeyVerificationPreference",
+        unchecked_return_type = "PasskeyVerificationPreference | null"
+    )]
+    pub async fn passkey_verification_preference(&self) -> Result<JsValue, JsValue> {
+        let preference =
+            passbolt_sdk::passkey::settings::passkey_verification_preference(&self.client)
+                .await
+                .map_err(to_js_error)?;
+        to_js_value(&preference)
+    }
+
+    /// Choose how the user is verified when a website requires it, when the organization lets
+    /// users choose; an `API` error 403 otherwise.
+    #[wasm_bindgen(js_name = "setPasskeyVerificationPreference")]
+    pub async fn set_passkey_verification_preference(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "PasskeyVerificationPreference")] preference: JsValue,
+    ) -> Result<(), JsValue> {
+        let preference = from_js(preference, "passkey verification preference")?;
+        passbolt_sdk::passkey::settings::set_passkey_verification_preference(
+            &self.client,
+            preference,
+        )
+        .await
+        .map_err(to_js_error)
+    }
+
     /// The passkeys of the user answering the request options of the website at `origin`
     /// (`https://example.com`), in their JSON form, for the user to choose one. Without their
     /// secrets: the secret of a passkey is never disclosed.
