@@ -24,17 +24,26 @@
 //!
 //! With the `pqc` feature, rPGP runs in the post-quantum mode too (`rpgp-pqc`). The
 //! post-quantum users, frank and grace, are skipped by the engines that cannot read their keys.
+//!
+//! A third table times the decryption of batches of v5 metadata, once per batch: the sizes of
+//! `BENCH_BATCHES` (default `1000,10000`, empty to skip it).
 
 use std::error::Error;
+use std::future::Future;
+use std::pin::Pin;
+use std::task::Poll;
 use std::time::{Duration, Instant};
 
 use futures_executor::block_on;
-use passbolt_sdk::crypto::{self, OpenPgp, PrivateKey, PublicKey, Signer};
+use passbolt_sdk::crypto::{self, OpenPgp, PrivateKey, PublicKey, SessionKey, Signer};
+use passbolt_sdk::error::CryptoError;
 
 const KEYS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/keys/");
 /// The size of a typical secret: a password and its description, as JSON.
 const SECRET: &str =
     r#"{"password":"correct horse battery staple","description":"The router of the office"}"#;
+/// The size of typical v5 resource metadata.
+const METADATA: &str = r#"{"object_type":"PASSBOLT_RESOURCE_METADATA","resource_type_id":"a28a04cd-6f53-518a-967c-9963bf9cec51","name":"Office router","username":"admin","uris":["https://router.office.example.com"],"description":"The router of the office","icon":null,"custom_fields":[]}"#;
 /// The users a secret is shared with in the sharing case.
 const SHARED_WITH: [&str; 5] = ["ada", "betty", "carol", "erin", "server"];
 
@@ -240,6 +249,135 @@ fn bench_sharing(openpgp: &OpenPgp, iterations: usize) -> BenchResult<()> {
     Ok(())
 }
 
+/// Messages a batch decrypts: v5 metadata for one key, each with its session key.
+struct Batch {
+    algorithms: &'static str,
+    private: String,
+    passphrase: &'static str,
+    messages: Vec<(String, SessionKey)>,
+}
+
+/// `count` metadata for `user`, written and read once by rPGP.
+fn batch(
+    name: &str,
+    passphrase: &'static str,
+    algorithms: &'static str,
+    count: usize,
+) -> BenchResult<Batch> {
+    let rpgp = OpenPgp::rpgp();
+    let private = armored_key(&format!("{name}_private.asc"))?;
+    let private_key = rpgp.parse_private_key(&private)?;
+    let public_key = rpgp.parse_public_key(&armored_key(&format!("{name}_public.asc"))?)?;
+    let messages = (0..count)
+        .map(|_| {
+            let message = block_on(crypto::encrypt_message(METADATA.as_bytes(), &[&public_key]))?;
+            let (_, session_key) = block_on(crypto::decrypt_message_keeping_session_key(
+                &message,
+                &private_key,
+                passphrase,
+            ))?;
+            Ok((message, session_key))
+        })
+        .collect::<BenchResult<_>>()?;
+    Ok(Batch {
+        algorithms,
+        private,
+        passphrase,
+        messages,
+    })
+}
+
+type Decryption<'a> = Pin<Box<dyn Future<Output = Result<Vec<u8>, CryptoError>> + 'a>>;
+
+/// Poll every one of `decryptions` until all are done: an engine that runs them off the polling
+/// thread runs them side by side.
+fn join_all(mut decryptions: Vec<Decryption<'_>>) -> BenchResult<()> {
+    let mut done = vec![false; decryptions.len()];
+    block_on(std::future::poll_fn(|context| {
+        let mut pending = false;
+        for (decryption, done) in decryptions.iter_mut().zip(done.iter_mut()) {
+            if *done {
+                continue;
+            }
+            match decryption.as_mut().poll(context) {
+                Poll::Ready(result) => {
+                    *done = true;
+                    if let Err(error) = result {
+                        return Poll::Ready(Err(error));
+                    }
+                }
+                Poll::Pending => pending = true,
+            }
+        }
+        if pending {
+            Poll::Pending
+        } else {
+            Poll::Ready(Ok(()))
+        }
+    }))?;
+    Ok(())
+}
+
+fn print_batch_row(engine: &str, operation: &str, count: usize, elapsed: Duration) {
+    println!(
+        "| {engine} | {operation} | {count} | {} | {:.3} |",
+        milliseconds(elapsed),
+        elapsed.as_secs_f64() * 1000.0 / f64::from(u32::try_from(count).unwrap_or(u32::MAX))
+    );
+}
+
+/// Decrypt every message of `batch` once, after the key is unlocked: one at a time with the
+/// private key, side by side with the private key (a few per CPU at a time, as a batch decrypts
+/// on its workers), one at a time with the session keys.
+fn bench_batch(openpgp: &OpenPgp, batch: &Batch) -> BenchResult<()> {
+    let private = openpgp.parse_private_key(&batch.private)?;
+    let (first, _) = &batch.messages[0];
+    block_on(crypto::decrypt_message(first, &private, batch.passphrase))?;
+    let (engine, count, algorithms) = (openpgp.name(), batch.messages.len(), batch.algorithms);
+
+    let start = Instant::now();
+    for (message, _) in &batch.messages {
+        block_on(crypto::decrypt_message(message, &private, batch.passphrase))?;
+    }
+    print_batch_row(
+        engine,
+        &format!("{algorithms}: one at a time"),
+        count,
+        start.elapsed(),
+    );
+
+    let window = 4 * std::thread::available_parallelism().map_or(4, std::num::NonZero::get);
+    let start = Instant::now();
+    for messages in batch.messages.chunks(window) {
+        join_all(
+            messages
+                .iter()
+                .map(|(message, _)| -> Decryption<'_> {
+                    Box::pin(crypto::decrypt_message(message, &private, batch.passphrase))
+                })
+                .collect(),
+        )?;
+    }
+    print_batch_row(
+        engine,
+        &format!("{algorithms}: side by side"),
+        count,
+        start.elapsed(),
+    );
+
+    let start = Instant::now();
+    for (message, session_key) in &batch.messages {
+        block_on(openpgp.decrypt_with_session_key(message, session_key))?;
+    }
+    print_batch_row(
+        engine,
+        &format!("{algorithms}: with the session keys"),
+        count,
+        start.elapsed(),
+    );
+    Ok(())
+}
+
 fn main() -> BenchResult<()> {
     let iterations = std::env::var("BENCH_ITERATIONS")
         .ok()
@@ -274,6 +412,30 @@ fn main() -> BenchResult<()> {
             }
         }
         bench_sharing(openpgp, iterations)?;
+    }
+
+    let batches: Vec<usize> = std::env::var("BENCH_BATCHES")
+        .unwrap_or_else(|_| "1000,10000".into())
+        .split(',')
+        .filter_map(|count| count.trim().parse().ok())
+        .filter(|&count| count > 0)
+        .collect();
+    if !batches.is_empty() {
+        println!("\n| Engine | v5 metadata | Count | Total (ms) | Per message (ms) |");
+        println!("|---|---|---:|---:|---:|");
+    }
+    for &count in &batches {
+        let keys = [
+            batch("metadata", "", "shared metadata key, RSA-2048", count)?,
+            batch("erin", "erin-passphrase", "Ed25519/X25519", count)?,
+        ];
+        for openpgp in &engines {
+            for batch in &keys {
+                if let Err(error) = bench_batch(openpgp, batch) {
+                    eprintln!("{}: skips the batch: {error}", openpgp.name());
+                }
+            }
+        }
     }
 
     println!("\n| Engine | Keys | Public key | Private key | Secret | Signed secret |");
