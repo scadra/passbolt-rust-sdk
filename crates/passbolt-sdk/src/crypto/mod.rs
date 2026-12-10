@@ -27,6 +27,8 @@ mod sequoia;
 mod engine_tests;
 #[cfg(all(test, feature = "pqc"))]
 mod pqc_tests;
+#[cfg(test)]
+mod primitives_tests;
 
 use std::any::Any;
 use std::future::Future;
@@ -119,6 +121,83 @@ pub trait Engine: Send + Sync {
         signers: &'a [(&'a KeyHandle, &'a str)],
         recipients: &'a [&'a KeyHandle],
     ) -> CryptoFuture<'a, String>;
+
+    // The operations below came later: an engine that does not have them answers
+    // `CryptoError::Unsupported`.
+
+    /// What the armored key (public or private) is.
+    fn key_info(&self, armored: &str) -> Result<KeyInfo, CryptoError> {
+        let _ = armored;
+        Err(unsupported(self.name(), "key information"))
+    }
+
+    /// Whether `passphrase` unlocks `private_key`: [`CryptoError::WrongPassphrase`] otherwise.
+    fn check_passphrase<'a>(
+        &'a self,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+    ) -> CryptoFuture<'a, ()> {
+        let _ = (private_key, passphrase);
+        ready(Err(unsupported(self.name(), "passphrase check")))
+    }
+
+    /// The armored private key, locked with `new_passphrase` instead of `passphrase`.
+    fn change_passphrase<'a>(
+        &'a self,
+        armored_private_key: &'a str,
+        passphrase: &'a str,
+        new_passphrase: &'a str,
+    ) -> CryptoFuture<'a, String> {
+        let _ = (armored_private_key, passphrase, new_passphrase);
+        ready(Err(unsupported(self.name(), "passphrase change")))
+    }
+
+    /// `text`, signed in the clear by `signer` (a private key and its passphrase).
+    fn sign_cleartext<'a>(
+        &'a self,
+        text: &'a str,
+        signer: (&'a KeyHandle, &'a str),
+    ) -> CryptoFuture<'a, String> {
+        let _ = (text, signer);
+        ready(Err(unsupported(self.name(), "cleartext signature")))
+    }
+
+    /// The text of a message signed in the clear, once a valid signature of one of `keys` covers
+    /// it: [`CryptoError::Verify`] otherwise.
+    fn verify_cleartext<'a>(
+        &'a self,
+        armored_message: &'a str,
+        keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, String> {
+        let _ = (armored_message, keys);
+        ready(Err(unsupported(self.name(), "cleartext verification")))
+    }
+
+    /// An armored signature of `data` by `signer`, apart from it.
+    fn sign_detached<'a>(
+        &'a self,
+        data: &'a [u8],
+        signer: (&'a KeyHandle, &'a str),
+    ) -> CryptoFuture<'a, String> {
+        let _ = (data, signer);
+        ready(Err(unsupported(self.name(), "detached signature")))
+    }
+
+    /// Whether the armored `signature` is a valid signature of `data` by one of `keys`:
+    /// [`CryptoError::Verify`] otherwise.
+    fn verify_detached<'a>(
+        &'a self,
+        data: &'a [u8],
+        signature: &'a str,
+        keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, ()> {
+        let _ = (data, signature, keys);
+        ready(Err(unsupported(self.name(), "detached verification")))
+    }
+}
+
+fn unsupported(engine: &str, operation: &str) -> CryptoError {
+    CryptoError::Unsupported(format!("{operation} with the {engine} engine"))
 }
 
 /// The key an engine read, `Err` for a key another engine read.
@@ -206,6 +285,27 @@ impl OpenPgp {
     /// The fingerprint of an armored public key, in upper-case hexadecimal as Passbolt shows it.
     pub fn public_key_fingerprint(&self, armored: &str) -> Result<String, CryptoError> {
         Ok(self.parse_public_key(armored)?.fingerprint)
+    }
+
+    /// What the armored key, public or private, is: its fingerprint, algorithm, dates, user
+    /// ids, revocation, and whether it can be encrypted for; [`KeyInfo::passbolt_issues`]
+    /// tells what Passbolt refuses in it.
+    pub fn key_info(&self, armored: &str) -> Result<KeyInfo, CryptoError> {
+        self.0.key_info(armored)
+    }
+
+    /// The armored private key, locked with `new_passphrase` instead of `passphrase`; the same
+    /// key, of the same fingerprint, reading the same messages. [`CryptoError::WrongPassphrase`]
+    /// when `passphrase` does not unlock it.
+    pub async fn change_passphrase(
+        &self,
+        armored_private_key: &str,
+        passphrase: &str,
+        new_passphrase: &str,
+    ) -> Result<String, CryptoError> {
+        self.0
+            .change_passphrase(armored_private_key, passphrase, new_passphrase)
+            .await
     }
 
     pub async fn decrypt_with_session_key(
@@ -388,6 +488,164 @@ pub async fn sign_and_encrypt(
         .0
         .sign_and_encrypt(plaintext, &signers, &handles)
         .await
+}
+
+/// Whether `passphrase` unlocks `key`, without a session: [`CryptoError::WrongPassphrase`]
+/// otherwise.
+pub async fn check_passphrase(key: &PrivateKey, passphrase: &str) -> Result<(), CryptoError> {
+    key.openpgp
+        .0
+        .check_passphrase(&key.handle, passphrase)
+        .await
+}
+
+/// `text`, signed in the clear by `signer`, as an armored cleartext signed message.
+pub async fn sign_cleartext(text: &str, signer: &Signer<'_>) -> Result<String, CryptoError> {
+    signer
+        .key
+        .openpgp
+        .0
+        .sign_cleartext(text, (&signer.key.handle, signer.passphrase))
+        .await
+}
+
+/// The text of an armored cleartext signed message, once a valid signature of one of `keys`
+/// covers it: [`CryptoError::Verify`] otherwise, and without `keys`.
+pub async fn verify_cleartext(
+    armored_message: &str,
+    keys: &[&PublicKey],
+) -> Result<String, CryptoError> {
+    let openpgp = verifier_engine(keys)?;
+    let handles: Vec<&KeyHandle> = keys.iter().map(|key| &key.handle).collect();
+    openpgp.0.verify_cleartext(armored_message, &handles).await
+}
+
+/// An armored signature of `data` by `signer`, apart from it.
+pub async fn sign_detached(data: &[u8], signer: &Signer<'_>) -> Result<String, CryptoError> {
+    signer
+        .key
+        .openpgp
+        .0
+        .sign_detached(data, (&signer.key.handle, signer.passphrase))
+        .await
+}
+
+/// Whether the armored `signature` is a valid signature of `data` by one of `keys`:
+/// [`CryptoError::Verify`] otherwise, and without `keys`.
+pub async fn verify_detached(
+    data: &[u8],
+    signature: &str,
+    keys: &[&PublicKey],
+) -> Result<(), CryptoError> {
+    let openpgp = verifier_engine(keys)?;
+    let handles: Vec<&KeyHandle> = keys.iter().map(|key| &key.handle).collect();
+    openpgp.0.verify_detached(data, signature, &handles).await
+}
+
+/// The engine of `keys`, a signature is checked with; refused without keys.
+fn verifier_engine<'a>(keys: &[&'a PublicKey]) -> Result<&'a OpenPgp, CryptoError> {
+    keys.first()
+        .map(|key| &key.openpgp)
+        .ok_or_else(|| CryptoError::Verify("no key to check the signature with".into()))
+}
+
+/// What a key is, as [`OpenPgp::key_info`] reads it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+// Independent facts of a key, as a client shows them.
+#[allow(clippy::struct_excessive_bools)]
+pub struct KeyInfo {
+    /// In upper-case hexadecimal, as Passbolt shows it.
+    pub fingerprint: String,
+    /// The 64-bit key id, in upper-case hexadecimal.
+    pub key_id: String,
+    /// The algorithm of the primary key: `RSA`, `EdDSALegacy`, `ECDSA`, `Ed25519`...
+    pub algorithm: String,
+    /// The size of an RSA key, in bits.
+    pub bits: Option<u32>,
+    /// The curve of an elliptic curve key: `Curve25519`, `P-256`...
+    pub curve: Option<String>,
+    pub created: chrono::DateTime<chrono::Utc>,
+    /// `None` for a key that does not expire.
+    pub expires: Option<chrono::DateTime<chrono::Utc>>,
+    /// Its user ids, `Name <email>`.
+    pub user_ids: Vec<String>,
+    pub revoked: bool,
+    /// Whether a message can be written for it: a valid encryption key, subkey or primary.
+    pub can_encrypt: bool,
+    /// Whether the key is private.
+    pub private: bool,
+    /// Whether the secrets of a private key are locked with a passphrase; `false` for a public
+    /// key.
+    pub locked: bool,
+}
+
+/// Something Passbolt refuses in a key: [`KeyInfo::passbolt_issues`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum KeyIssue {
+    /// A private key whose secrets are not locked with a passphrase.
+    NotLocked,
+    Expired,
+    /// The key expires: Passbolt keys do not.
+    HasExpiryDate,
+    CreatedInTheFuture,
+    Revoked,
+    /// No valid key to encrypt for.
+    CannotEncrypt,
+    /// An RSA key of another size than Passbolt accepts.
+    KeySize(u32),
+    /// DSA or `ElGamal`, which Passbolt no longer accepts.
+    LegacyAlgorithm(String),
+}
+
+impl KeyInfo {
+    /// What Passbolt refuses in this key, as the server validates the keys of its users: an
+    /// algorithm it supports, an RSA key of 2048, 3072 or 4096 bits, not created in the future,
+    /// neither expired nor revoked nor expiring; with `strict`, its strict rules too: RSA of
+    /// 3072 or 4096 bits only, without DSA nor `ElGamal`. A private key must be locked, and every
+    /// key must be one a message can be written for. Empty when Passbolt accepts it.
+    #[must_use]
+    pub fn passbolt_issues(&self, strict: bool) -> Vec<KeyIssue> {
+        let now = chrono::Utc::now();
+        let mut issues = Vec::new();
+        if self.private && !self.locked {
+            issues.push(KeyIssue::NotLocked);
+        }
+        if self.created > now {
+            issues.push(KeyIssue::CreatedInTheFuture);
+        }
+        match self.expires {
+            Some(expires) if expires <= now => issues.push(KeyIssue::Expired),
+            Some(_) => issues.push(KeyIssue::HasExpiryDate),
+            None => {}
+        }
+        if self.revoked {
+            issues.push(KeyIssue::Revoked);
+        }
+        if !self.can_encrypt {
+            issues.push(KeyIssue::CannotEncrypt);
+        }
+        if let Some(bits) = self.bits {
+            let accepted: &[u32] = if strict {
+                &[3072, 4096]
+            } else {
+                &[2048, 3072, 4096]
+            };
+            if !accepted.contains(&bits) {
+                issues.push(KeyIssue::KeySize(bits));
+            }
+        }
+        if strict
+            && matches!(
+                self.algorithm.as_str(),
+                "DSA" | "Elgamal" | "ElgamalEncrypt"
+            )
+        {
+            issues.push(KeyIssue::LegacyAlgorithm(self.algorithm.clone()));
+        }
+        issues
+    }
 }
 
 /// The symmetric key of one message, as Passbolt stores it: `<algorithm id>:<hex key>`.

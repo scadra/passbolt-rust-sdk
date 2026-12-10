@@ -226,6 +226,42 @@ let authentication =
 send_to_website(&serde_json::to_string(&authentication.response)?);
 ```
 
+## Keys and signatures
+
+The `crypto` module holds the key and signature operations a client needs, so that it does not
+depend on an OpenPGP crate itself. rPGP has them; another engine answers
+`CryptoError::Unsupported`.
+
+```rust
+use passbolt_sdk::crypto::{self, OpenPgp, Signer};
+
+let openpgp = OpenPgp::rpgp();
+let key = openpgp.parse_private_key(&armored_private_key)?;
+let signer = Signer { key: &key, passphrase: &passphrase };
+
+// Signatures without encryption: in the clear, or apart from the data.
+let signed = crypto::sign_cleartext("text", &signer).await?;
+let text = crypto::verify_cleartext(&signed, &[&public_key]).await?;
+let signature = crypto::sign_detached(&data, &signer).await?;
+crypto::verify_detached(&data, &signature, &[&public_key]).await?;
+
+// What a key is, and what Passbolt refuses in it (`true`: its strict rules).
+let info = openpgp.key_info(&armored_key)?;
+let issues = info.passbolt_issues(false); // [KeyIssue::Expired, ...], empty when accepted
+
+// Its passphrase: checked without a session, or changed (same key, same fingerprint).
+crypto::check_passphrase(&key, &passphrase).await?;
+let relocked = openpgp.change_passphrase(&armored_private_key, &passphrase, &new_passphrase).await?;
+```
+
+`KeyInfo` gives the fingerprint, the key id, the algorithm with its size (RSA) or curve, the
+creation and expiry dates, the user ids, whether the key is revoked, private, locked with a
+passphrase, and whether a message can be written for it. `passbolt_issues` follows the rules of
+the Passbolt server: an RSA key of 2048, 3072 or 4096 bits (3072 or 4096 with the strict rules,
+which also refuse DSA and ElGamal), neither created in the future, expired, revoked nor expiring;
+a private key locked; a key that can be encrypted for. A refused verification is
+`CryptoError::Verify`, a wrong passphrase `CryptoError::WrongPassphrase`.
+
 ## Generate a password
 
 The `generator` module generates passwords, passphrases and PIN codes as the extension does. It

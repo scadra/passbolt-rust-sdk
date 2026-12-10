@@ -94,6 +94,10 @@ pub enum CryptoError {
     #[error("PGP signature verification failed: {0}")]
     Verify(String),
 
+    /// An operation the `OpenPGP` engine in use does not have.
+    #[error("Not supported by this OpenPGP engine: {0}")]
+    Unsupported(String),
+
     #[error(
         "The shared metadata key changed: {pinned} was trusted, the server now uses {active}. \
          Check the new key with your administrator, then run `passbolt verify` to trust it."

@@ -4,6 +4,12 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Rust: key and signature primitives on rPGP: `crypto::sign_cleartext` and `verify_cleartext`,
+  `sign_detached` and `verify_detached`, `crypto::check_passphrase`,
+  `OpenPgp::change_passphrase` (same key, same fingerprint), `OpenPgp::key_info` (`KeyInfo`:
+  fingerprint, key id, algorithm and size or curve, dates, user ids, revocation) and
+  `KeyInfo::passbolt_issues`, the rules of the Passbolt server (`KeyIssue`). New `Engine`
+  methods with a default answer, `CryptoError::Unsupported` (new), for the other engines
 - Rust: MFA the client verifies itself (Yubikey, Duo, WebAuthn). `PassboltServer::start_login`
   stops at the MFA challenge (`LoginStep::MfaRequired`) with the providers the server offers, a
   session to verify one of them through, and `finish`. `PassboltSdk::report_mfa_providers`
