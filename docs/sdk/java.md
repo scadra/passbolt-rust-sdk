@@ -198,14 +198,29 @@ Register a passkey with a website and sign in with it, from the WebAuthn options
 ### Register a passkey, then sign in
 
 ```java
-PasskeyRegistration registration =
-        client.registerPasskey(origin, creationOptionsJson, true, null);
-sendToWebsite(registration.responseJson());
+import com.passbolt.sdk.PassboltClient;
+import com.passbolt.sdk.PassboltException;
+import com.passbolt.sdk.PasskeyAuthentication;
+import com.passbolt.sdk.PasskeyRegistration;
+import com.passbolt.sdk.ResourceView;
 
-List<ResourceView> choices = client.findPasskeysForRequest(origin, requestOptionsJson);
-PasskeyAuthentication authentication = client.authenticateWithPasskey(
-        origin, requestOptionsJson, false, choices.get(0).id());
-sendToWebsite(authentication.responseJson());
+import java.util.List;
+
+public class Passkeys {
+    // The JSON answers to send back to the website.
+    static List<String> registerThenSignIn(
+            PassboltClient client, String origin, String creationOptionsJson,
+            String requestOptionsJson) throws PassboltException {
+        PasskeyRegistration registration =
+            client.registerPasskey(origin, creationOptionsJson, true, null);
+
+        List<ResourceView> choices = client.findPasskeysForRequest(origin, requestOptionsJson);
+        PasskeyAuthentication authentication = client.authenticateWithPasskey(
+            origin, requestOptionsJson, false, choices.get(0).id());
+
+        return List.of(registration.responseJson(), authentication.responseJson());
+    }
+}
 ```
 
 ## Generate a password
