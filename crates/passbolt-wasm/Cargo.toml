@@ -42,9 +42,13 @@ chrono = { version = "0.4", default-features = false, features = ["std"] }
 # The passphrase provider wraps a JS function, which is not `Send`: WASM runs on one thread.
 send_wrapper = { version = "0.6", features = ["futures"] }
 
-# In the browser, the OpenPGP.js engine runs on the OpenPGP.js the page gives.
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-passbolt-sdk = { path = "../passbolt-sdk", default-features = false, features = ["openpgpjs"] }
+
+[features]
+default = ["openpgpjs"]
+# The OpenPGP.js engine, on the OpenPGP.js the page gives or the one the SDK bundles: ES module
+# imports. Without it, rPGP only, and a package `wasm-bindgen --target no-modules` builds, as an
+# MV3 service worker loads scripts.
+openpgpjs = ["passbolt-sdk/openpgpjs"]
 
 [dev-dependencies]
 futures-executor = "0.3"

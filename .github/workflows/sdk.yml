@@ -341,6 +341,13 @@ jobs:
           version=$(cargo metadata --format-version 1 --locked \
             | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
           cargo install wasm-bindgen-cli --version "$version" --locked
+      # The service worker build (rPGP only, no ES module import) is built first: the second
+      # build of the same crate replaces its .wasm.
+      - run: cargo build --release --locked -p passbolt-wasm --target wasm32-unknown-unknown --no-default-features
+      - name: Package the service worker build
+        run: |
+          wasm-bindgen --target no-modules --out-dir build/js/service-worker \
+            target/wasm32-unknown-unknown/release/passbolt_wasm.wasm
       - run: cargo build --release --locked -p passbolt-wasm --target wasm32-unknown-unknown
       - name: Package
         run: |
@@ -358,6 +365,9 @@ jobs:
           npm init -y > /dev/null
           npm install --no-audit --no-fund ../../dist/*.tgz
           cp ../../packaging/smoke/smoke.cjs . && node smoke.cjs
+          # Loaded as an MV3 service worker loads it: a script run in the global scope.
+          node ../../packaging/smoke/service-worker.cjs \
+            node_modules/@switch-case/passbolt-sdk/service-worker ../../crates/passbolt-sdk/tests/fixtures/keys
       # The declarations type what the session takes and returns: a typed use must compile.
       - name: TypeScript types
         working-directory: build/smoke

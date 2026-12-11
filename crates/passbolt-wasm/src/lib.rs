@@ -221,7 +221,7 @@ fn option(options: &JsValue, name: &str) -> Option<JsValue> {
 /// "password-string" resource is folded into `password` here.
 /// The engine of the `openpgp` option: the OpenPGP.js it gives, else rpgp.
 fn openpgp_of(options: &JsValue) -> passbolt_sdk::OpenPgp {
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(all(target_arch = "wasm32", feature = "openpgpjs"))]
     if let Some(openpgp) = option(options, "openpgp") {
         return passbolt_sdk::OpenPgp::openpgpjs(&openpgp);
     }

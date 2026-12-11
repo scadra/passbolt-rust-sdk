@@ -4,6 +4,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- JavaScript: a `service-worker/` build in the npm package, rPGP only and without ES module
+  imports (`wasm-bindgen --target no-modules`), for MV3 service workers that load scripts with
+  `importScripts`; the OpenPGP.js engine of the binding is the `openpgpjs` feature (on by
+  default)
 - JavaScript: what the Rust SDK already did, on the session: roles and RBAC, the trust and
   the sharing of shared metadata keys, v5 metadata and session keys, the upgrade of v4
   resources, the history of secrets, account recovery for administrators and the invitation

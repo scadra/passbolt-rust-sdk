@@ -70,6 +70,27 @@ const session = await PassboltSession.login(serverUrl, privateKeyArmored, passph
 
 Each session has its own provider, so two sessions can talk to two servers.
 
+### Load the SDK in an MV3 service worker
+
+An MV3 service worker of a browser extension loads scripts with `importScripts`, without ES
+modules. The package has a build for it in `service-worker/`: rPGP only, without the OpenPGP.js
+the SDK bundles, made by `wasm-bindgen --target no-modules`. Copy its `passbolt_wasm.js` and
+`passbolt_wasm_bg.wasm` into the extension, allow WebAssembly in the CSP of the extension pages
+(`script-src 'self' 'wasm-unsafe-eval'`), then:
+
+```js
+importScripts("passbolt_wasm.js");
+
+const sdkReady = wasm_bindgen({
+  module_or_path: chrome.runtime.getURL("passbolt_wasm_bg.wasm"),
+});
+
+async function sdk() {
+  await sdkReady;
+  return wasm_bindgen; // PassboltSession, PrivateKey, signAndEncrypt...
+}
+```
+
 ### Resume the session of a browser extension
 
 A browser extension logs in itself and keeps the session in the cookies of the browser.
