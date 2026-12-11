@@ -36,10 +36,14 @@ use crate::types::*;
 mod lock;
 mod metadata_trust;
 mod request;
+mod secret_revisions;
 mod server;
 pub use lock::{PassphraseFuture, PassphraseProvider};
 pub use metadata_trust::{MetadataKeyTrust, MissingMetadataKeys};
 pub use request::{RequestBody, RequestMethod};
+pub use secret_revisions::{
+    DecryptedSecretRevision, RevisionSecret, SecretRevision, SecretRevisionsSettings,
+};
 pub use server::{LoginStep, PassboltServer, PendingLogin};
 
 /// The server disables an account once its failed TOTP verifications since login exceed

@@ -4,6 +4,12 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Rust: the history of secrets (Passbolt 5.7). `get_secret_revisions` reads the revisions of a
+  secret (`SecretRevision`, with its author and the user's encrypted copy),
+  `decrypt_secret_revision` decrypts one into a `ProtectedSecret` and names the writer whose key
+  signed it (`DecryptedSecretRevision`); an altered copy is refused, a passkey's too.
+  `get_secret_revisions_settings`, `save_secret_revisions_settings`,
+  `delete_secret_revisions_settings` (`SecretRevisionsSettings`)
 - Rust: roles and RBAC, read: `get_roles`, `get_my_rbacs`, `get_rbacs` (`rbac::Rbac` with its
   `UiAction` or `Action` and its `ControlFunction`), `rbac::ui_action_control`
 - Rust: shared metadata keys. `metadata_key_trust` (`MetadataKeyTrust`: the active key, the

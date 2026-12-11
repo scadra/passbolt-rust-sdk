@@ -281,3 +281,16 @@ pub fn password_expiry_settings() -> Value {
 pub fn password_policies() -> Value {
     fixture!("password_policies.json")
 }
+
+pub fn secret_revisions_settings() -> Value {
+    fixture!("secret_revisions_settings.json")
+}
+
+/// The revisions of the secret of `RESOURCE_ID`, newest first: betty's current one, then ada's
+/// replaced one; ada's copies hold `newest` and `oldest`.
+pub fn secret_revisions(newest: &str, oldest: &str) -> Value {
+    let mut revisions = fixture!("secret_revisions.json");
+    revisions[0]["secrets"][0]["data"] = newest.into();
+    revisions[1]["secrets"][0]["data"] = oldest.into();
+    revisions
+}

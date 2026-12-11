@@ -302,6 +302,25 @@ the interface (`UiAction`, such as `Users.viewWorkspace`) or of the API (`Action
 `rbac::ui_action_control(&rules, "Folders.use")` finds the control of an interface action;
 `None` when no rule names it. What a client makes of the rules is its own.
 
+## Secret history
+
+On a server with the history of secrets (Passbolt 5.7), `get_secret_revisions(resource_id,
+true)` reads the revisions of a secret, newest first, with their author and the user's
+encrypted copy (the server logs it as an access to the secret). `decrypt_secret_revision`
+decrypts a copy into a `ProtectedSecret`, wiped on drop, and names the user whose key signed it
+among those who wrote it (`signed_by`; `None` when none of them did). A copy altered on the
+server fails to decrypt, and the revision of a passkey is refused as its secret is.
+`get_secret_revisions_settings`, `save_secret_revisions_settings` and
+`delete_secret_revisions_settings` handle how many revisions the server keeps.
+
+```rust
+for revision in client.get_secret_revisions(&resource.id, true).await? {
+    if let Some(decrypted) = client.decrypt_secret_revision(&revision).await? {
+        println!("{:?} by {:?}", revision.created, decrypted.signed_by);
+    }
+}
+```
+
 ## Generate a password
 
 The `generator` module generates passwords, passphrases and PIN codes as the extension does. It

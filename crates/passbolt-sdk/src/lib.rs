@@ -69,9 +69,10 @@ pub mod user;
 // ── Public re-exports ──────────────────────────────────────────────────────────
 
 pub use client::{
-    FolderQuery, GroupQuery, LoginStep, MetadataKeyTrust, MissingMetadataKeys, PassboltSdk,
-    PassboltServer, PassphraseFuture, PassphraseProvider, PendingLogin, RequestBody, RequestMethod,
-    ResourceQuery, UserQuery,
+    DecryptedSecretRevision, FolderQuery, GroupQuery, LoginStep, MetadataKeyTrust,
+    MissingMetadataKeys, PassboltSdk, PassboltServer, PassphraseFuture, PassphraseProvider,
+    PendingLogin, RequestBody, RequestMethod, ResourceQuery, RevisionSecret, SecretRevision,
+    SecretRevisionsSettings, UserQuery,
 };
 pub use config::{MfaMode, SdkConfig};
 pub use crypto::OpenPgp;
