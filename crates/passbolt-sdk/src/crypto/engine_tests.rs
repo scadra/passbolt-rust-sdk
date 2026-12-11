@@ -240,12 +240,56 @@ struct CorpusMessage {
     text: String,
 }
 
+macro_rules! corpus {
+    ($path:literal) => {
+        (
+            $path,
+            include_str!(concat!("../../tests/fixtures/corpus/", $path)),
+        )
+    };
+}
+
+/// The files of the corpus, in the test binary: the release runs it where it was not built (on
+/// Windows, built on Linux), without the sources.
+const CORPUS: &[(&str, &str)] = &[
+    corpus!("manifest.json"),
+    corpus!("keys/curve25519_private.asc"),
+    corpus!("keys/curve25519_public.asc"),
+    corpus!("keys/p256_private.asc"),
+    corpus!("keys/p256_public.asc"),
+    corpus!("keys/p384_private.asc"),
+    corpus!("keys/p384_public.asc"),
+    corpus!("keys/p521_private.asc"),
+    corpus!("keys/p521_public.asc"),
+    corpus!("keys/rsa3072_private.asc"),
+    corpus!("keys/rsa3072_public.asc"),
+    corpus!("keys/rsa4096_private.asc"),
+    corpus!("keys/rsa4096_public.asc"),
+    corpus!("messages/curve25519_openpgpjs_encrypted.asc"),
+    corpus!("messages/curve25519_openpgpjs_encrypted_zlib.asc"),
+    corpus!("messages/curve25519_openpgpjs_signed_encrypted.asc"),
+    corpus!("messages/p256_openpgpjs_encrypted.asc"),
+    corpus!("messages/p256_openpgpjs_encrypted_zlib.asc"),
+    corpus!("messages/p256_openpgpjs_signed_encrypted.asc"),
+    corpus!("messages/p384_openpgpjs_encrypted.asc"),
+    corpus!("messages/p384_openpgpjs_encrypted_zlib.asc"),
+    corpus!("messages/p384_openpgpjs_signed_encrypted.asc"),
+    corpus!("messages/p521_openpgpjs_encrypted.asc"),
+    corpus!("messages/p521_openpgpjs_encrypted_zlib.asc"),
+    corpus!("messages/p521_openpgpjs_signed_encrypted.asc"),
+    corpus!("messages/rsa3072_openpgpjs_encrypted.asc"),
+    corpus!("messages/rsa3072_openpgpjs_encrypted_zlib.asc"),
+    corpus!("messages/rsa3072_openpgpjs_signed_encrypted.asc"),
+    corpus!("messages/rsa4096_openpgpjs_encrypted.asc"),
+    corpus!("messages/rsa4096_openpgpjs_encrypted_zlib.asc"),
+    corpus!("messages/rsa4096_openpgpjs_signed_encrypted.asc"),
+];
+
 fn corpus_file(path: &str) -> String {
-    let path = format!(
-        "{}/tests/fixtures/corpus/{path}",
-        env!("CARGO_MANIFEST_DIR")
-    );
-    std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"))
+    CORPUS.iter().find(|(name, _)| *name == path).map_or_else(
+        || panic!("{path} is not in CORPUS: add it there"),
+        |(_, content)| (*content).to_owned(),
+    )
 }
 
 /// What OpenPGP.js and GnuPG write for keys of each algorithm, read by every engine; a signed
