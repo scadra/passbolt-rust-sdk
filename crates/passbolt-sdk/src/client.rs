@@ -34,6 +34,7 @@ use crate::transfer::{DeleteBlockers, Transfer};
 use crate::types::*;
 
 mod account_recovery;
+mod cache;
 mod lock;
 mod metadata_trust;
 mod request;
@@ -326,17 +327,43 @@ impl<H: HttpClient> PassboltSdk<H> {
         let mut tokens: AuthTokens =
             auth::login(&http, &base_url, &private_key, passphrase.expose_secret()).await?;
 
-        Ok(Self {
+        let csrf_token = std::mem::take(&mut tokens.csrf_token);
+        let user_id = std::mem::take(&mut tokens.user_id);
+        Ok(Self::assemble(
             http,
             base_url,
-            csrf_token: RwLock::new(std::mem::take(&mut tokens.csrf_token)),
+            sdk_config,
+            private_key,
+            Some(passphrase),
+            (user_id, csrf_token),
+            mfa_provider,
+            max_attempts,
+        ))
+    }
+
+    /// A client of `user_id` on the session `http` holds, not checked yet.
+    #[allow(clippy::too_many_arguments)]
+    fn assemble(
+        http: H,
+        base_url: String,
+        sdk_config: &SdkConfig,
+        private_key: PrivateKey,
+        passphrase: Option<SecretString>,
+        (user_id, csrf_token): (String, String),
+        mfa_provider: Option<Box<dyn MfaProvider>>,
+        max_attempts: u32,
+    ) -> Self {
+        Self {
+            http,
+            base_url,
+            csrf_token: RwLock::new(csrf_token),
             openpgp: sdk_config.openpgp.clone(),
             private_key: RwLock::new(private_key),
             private_key_armored: zeroize::Zeroizing::new(sdk_config.private_key_armored.clone()),
             public_key: OnceLock::new(),
-            passphrase: RwLock::new(Some(passphrase)),
+            passphrase: RwLock::new(passphrase),
             passphrase_provider: RwLock::new(None),
-            user_id: std::mem::take(&mut tokens.user_id),
+            user_id,
             metadata_keys: RwLock::new(None),
             trusted_metadata_key: RwLock::new(
                 Some(sdk_config.metadata_key_fingerprint.clone())
@@ -352,7 +379,77 @@ impl<H: HttpClient> PassboltSdk<H> {
             report_mfa_providers: AtomicBool::new(false),
             account_recovery_postponed: AtomicBool::new(false),
             mfa_failures: AtomicU32::new(0),
-        })
+        }
+    }
+
+    /// A client on the session `http` already holds (its cookies, its CSRF token), opened by
+    /// another component, as the browser extension opens its own: no `GPGAuth` login, and
+    /// nothing ends the session but [`Self::logout`], which the caller decides on.
+    ///
+    /// The user is the one the session is of, checked to own `private_key_armored` (by its
+    /// fingerprint: no passphrase needed). An empty `passphrase` gives a locked client, which
+    /// asks its [`PassphraseProvider`] or waits for [`Self::unlock`]. A session the server no
+    /// longer knows is [`AuthError::SessionExpired`]; one waiting for MFA, the MFA error of the
+    /// client ([`AuthError::MfaRequired`] or, reported, [`AuthError::MfaChallenge`]).
+    pub async fn resume(http: H, sdk_config: &SdkConfig) -> Result<Self, PassboltError> {
+        if sdk_config.server_url.is_empty() {
+            return Err(PassboltError::Config(
+                "server_address is not configured".into(),
+            ));
+        }
+        check_server_url(&sdk_config.server_url)?;
+        let base_url = sdk_config.server_url.trim_end_matches('/').to_string();
+        let private_key = sdk_config
+            .openpgp
+            .parse_private_key(&sdk_config.private_key_armored)?;
+        let passphrase = Some(sdk_config.passphrase.clone())
+            .filter(|passphrase| !passphrase.expose_secret().is_empty());
+        let mut client = Self::assemble(
+            http,
+            base_url,
+            sdk_config,
+            private_key,
+            passphrase,
+            (String::new(), String::new()),
+            None,
+            1,
+        );
+        client.resume_session().await?;
+        Ok(client)
+    }
+
+    /// The user of the session, owning the private key of the client; the CSRF token.
+    async fn resume_session(&mut self) -> Result<(), PassboltError> {
+        let url = format!("{}/users/me.json?contain[gpgkey]=1", self.base_url);
+        let response = self.http_get(&url).await?;
+        if matches!(response.status, 401 | 403) {
+            return Err(AuthError::SessionExpired.into());
+        }
+        let current_user: User = self.parse_response(&response)?;
+        let armored_key = current_user
+            .gpg_key
+            .as_ref()
+            .and_then(|gpg_key| gpg_key.armored_key.as_deref())
+            .ok_or(AuthError::KeyCrossCheckFailed)?;
+        let public_key = self
+            .openpgp()
+            .parse_public_key(armored_key)
+            .map_err(|_| AuthError::KeyCrossCheckFailed)?;
+        if !public_key
+            .fingerprint
+            .eq_ignore_ascii_case(&self.private_key().fingerprint)
+        {
+            return Err(AuthError::KeyCrossCheckFailed.into());
+        }
+        self.user_id = current_user.id;
+        let _ = self.public_key.set(public_key);
+        if self.csrf_token().is_empty() {
+            return Err(AuthError::LoginFailed(
+                "the session gave no CSRF token: is it open?".into(),
+            )
+            .into());
+        }
+        Ok(())
     }
 
     /// The end of the login, once past MFA: the user as the server knows them, their key

@@ -36,6 +36,8 @@ struct MetadataPrivateKeyData {
 struct MetadataPrivateKey {
     key: PrivateKey,
     passphrase: SecretString,
+    /// The decrypted share it was read from, to export the cache of the client.
+    share: zeroize::Zeroizing<String>,
 }
 
 /// The shared metadata key new metadata is encrypted with.
@@ -48,6 +50,8 @@ struct ActiveMetadataKey {
 /// and the active key to encrypt new shared metadata.
 #[derive(Default)]
 pub struct MetadataKeys {
+    /// The metadata keys they were decrypted from, to export the cache of the client.
+    keys: Vec<MetadataKey>,
     private_keys: HashMap<String, MetadataPrivateKey>,
     active: Option<ActiveMetadataKey>,
     /// A usable key exists that the user holds no share of yet (zero-knowledge mode).
@@ -106,7 +110,59 @@ impl MetadataKeys {
                 .iter()
                 .any(|key| key.deleted.is_none() && key.expired.is_none());
         Ok(Self {
+            keys: keys.to_vec(),
             private_keys: decrypted_keys,
+            active,
+            unshared_key,
+        })
+    }
+
+    /// The keys and the decrypted shares, to read them back with [`Self::from_cache`].
+    pub(crate) fn to_cache(&self) -> MetadataKeysCache {
+        MetadataKeysCache {
+            keys: self.keys.clone(),
+            shares: self
+                .private_keys
+                .iter()
+                .map(|(metadata_key_id, private_key)| CachedShare {
+                    metadata_key_id: metadata_key_id.clone(),
+                    share: private_key.share.as_str().to_owned(),
+                })
+                .collect(),
+        }
+    }
+
+    /// The keys of `cache`, each share checked as when it was decrypted.
+    pub(crate) fn from_cache(
+        openpgp: &OpenPgp,
+        cache: &MetadataKeysCache,
+    ) -> Result<Self, PassboltError> {
+        let mut private_keys = HashMap::new();
+        for cached in &cache.shares {
+            let metadata_key = cache
+                .keys
+                .iter()
+                .find(|key| key.id == cached.metadata_key_id)
+                .ok_or_else(|| {
+                    CryptoError::KeyParse(format!(
+                        "metadata key {} is not in the cache",
+                        cached.metadata_key_id
+                    ))
+                })?;
+            private_keys.insert(
+                cached.metadata_key_id.clone(),
+                parse_private_key_data(openpgp, metadata_key, cached.share.as_bytes())?,
+            );
+        }
+        let active = active_key(openpgp, &cache.keys, &private_keys)?;
+        let unshared_key = active.is_none()
+            && cache
+                .keys
+                .iter()
+                .any(|key| key.deleted.is_none() && key.expired.is_none());
+        Ok(Self {
+            keys: cache.keys.clone(),
+            private_keys,
             active,
             unshared_key,
         })
@@ -258,6 +314,7 @@ fn parse_private_key_data(
     Ok(MetadataPrivateKey {
         key: private_key,
         passphrase: data.passphrase,
+        share: zeroize::Zeroizing::new(String::from_utf8_lossy(plaintext).into_owned()),
     })
 }
 
@@ -346,6 +403,30 @@ struct SessionKeyEntry {
     modified: Option<String>,
 }
 
+/// The decrypted metadata keys, as the client exports them: the keys, and the decrypted share
+/// of each the user holds, as the browser extension caches them.
+#[derive(serde::Serialize, Deserialize)]
+pub(crate) struct MetadataKeysCache {
+    keys: Vec<MetadataKey>,
+    shares: Vec<CachedShare>,
+}
+
+#[derive(serde::Serialize, Deserialize)]
+struct CachedShare {
+    metadata_key_id: String,
+    /// The decrypted share: `PASSBOLT_METADATA_PRIVATE_KEY` JSON.
+    share: String,
+}
+
+/// The session keys, as the client exports them: the decrypted bundle, as the browser
+/// extension caches it, and the bundles it came from.
+#[derive(serde::Serialize, Deserialize)]
+pub(crate) struct SessionKeysCache {
+    bundle_data: String,
+    bundle: Option<(String, String)>,
+    older_bundle_ids: Vec<String>,
+}
+
 #[derive(serde::Serialize, Deserialize)]
 struct SessionKeysBundleData {
     object_type: String,
@@ -415,24 +496,47 @@ impl SessionKeys {
             let Ok(data) = serde_json::from_slice::<SessionKeysBundleData>(&plaintext) else {
                 continue;
             };
-            if data.object_type != SESSION_KEYS_OBJECT_TYPE {
-                continue;
-            }
-            for entry in data.session_keys {
-                if entry.foreign_model != "Resource" {
-                    session_keys.other_entries.retain(|other| {
-                        (&other.foreign_model, &other.foreign_id)
-                            != (&entry.foreign_model, &entry.foreign_id)
-                    });
-                    session_keys.other_entries.push(entry);
-                } else if let Ok(session_key) = SessionKey::parse(&entry.session_key) {
-                    session_keys
-                        .keys
-                        .insert(entry.foreign_id, (session_key, entry.modified));
-                }
-            }
+            session_keys.absorb(data);
         }
         session_keys
+    }
+
+    /// The entries of a decrypted bundle, added or replacing those held.
+    fn absorb(&mut self, data: SessionKeysBundleData) {
+        if data.object_type != SESSION_KEYS_OBJECT_TYPE {
+            return;
+        }
+        for entry in data.session_keys {
+            if entry.foreign_model != "Resource" {
+                self.other_entries.retain(|other| {
+                    (&other.foreign_model, &other.foreign_id)
+                        != (&entry.foreign_model, &entry.foreign_id)
+                });
+                self.other_entries.push(entry);
+            } else if let Ok(session_key) = SessionKey::parse(&entry.session_key) {
+                self.keys
+                    .insert(entry.foreign_id, (session_key, entry.modified));
+            }
+        }
+    }
+
+    /// The session keys and their bundles, to read them back with [`Self::from_cache`].
+    pub(crate) fn to_cache(&self) -> Result<SessionKeysCache, PassboltError> {
+        Ok(SessionKeysCache {
+            bundle_data: self.bundle_data()?,
+            bundle: self.bundle.clone(),
+            older_bundle_ids: self.older_bundle_ids.clone(),
+        })
+    }
+
+    pub(crate) fn from_cache(cache: &SessionKeysCache) -> Result<Self, PassboltError> {
+        let mut session_keys = Self {
+            bundle: cache.bundle.clone(),
+            older_bundle_ids: cache.older_bundle_ids.clone(),
+            ..Self::default()
+        };
+        session_keys.absorb(serde_json::from_str(&cache.bundle_data)?);
+        Ok(session_keys)
     }
 
     #[must_use]

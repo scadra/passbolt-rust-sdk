@@ -4,6 +4,12 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Rust: `PassboltSdk::resume`, a client on the session another component opened (the browser
+  extension): no GPGAuth login, the user of the session checked to own the private key by its
+  fingerprint, locked without a passphrase; `AuthError::SessionExpired` when the server no
+  longer knows the session. `export_session_cache` and `import_session_cache` carry what a
+  client decrypted (shared metadata keys, session keys, those not saved yet) to the next one,
+  as an MV3 service worker restarts
 - Rust: the keys and messages the browser extension writes with OpenPGP.js, on rPGP whatever
   the engine: `crypto::generate_key` (`KeyGeneration`: RSA 3072/4096 or Ed25519 + Curve25519,
   a creation date, a passphrase or none), `public_key_of`, `revoke_key`, `certify_key` and

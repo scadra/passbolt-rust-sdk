@@ -39,6 +39,7 @@ mod protected;
 mod rbac;
 mod requests;
 mod resources;
+mod resume;
 mod secret_revisions;
 mod security;
 mod server_identity;
