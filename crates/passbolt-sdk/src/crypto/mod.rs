@@ -20,6 +20,11 @@ mod openpgpjs;
 #[cfg(not(target_arch = "wasm32"))]
 mod pool;
 mod rpgp;
+pub use rpgp::keys::{
+    certify_key, decrypt_with_password, encrypt_with_password, generate_key, key_certifications,
+    public_key_of, revoke_key, ArmoredSigner, Certification, GeneratedKey, KeyAlgorithm,
+    KeyGeneration, SignatureCheck,
+};
 #[cfg(all(feature = "sequoia", not(target_arch = "wasm32")))]
 mod sequoia;
 
@@ -124,6 +129,19 @@ pub trait Engine: Send + Sync {
 
     // The operations below came later: an engine that does not have them answers
     // `CryptoError::Unsupported`.
+
+    /// Decrypt, and check each signature of the message against `verification_keys`, without
+    /// refusing a message that none of them signed.
+    fn decrypt_with_signatures<'a>(
+        &'a self,
+        armored_message: &'a str,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+        verification_keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, (Vec<u8>, Vec<SignatureCheck>)> {
+        let _ = (armored_message, private_key, passphrase, verification_keys);
+        ready(Err(unsupported(self.name(), "signature details")))
+    }
 
     /// What the armored key (public or private) is.
     fn key_info(&self, armored: &str) -> Result<KeyInfo, CryptoError> {
@@ -444,6 +462,24 @@ pub async fn decrypt_and_verify(
         .openpgp
         .0
         .decrypt_and_verify(armored_message, &private_key.handle, passphrase, &handles)
+        .await
+}
+
+/// Decrypt with `private_key`, and check each signature of the message against `signers`.
+///
+/// As the browser extension reads the messages it does not refuse unsigned (shared metadata
+/// private keys, drafts): who signed is told, not required.
+pub async fn decrypt_with_signatures(
+    armored_message: &str,
+    private_key: &PrivateKey,
+    passphrase: &str,
+    signers: &[&PublicKey],
+) -> Result<(Vec<u8>, Vec<SignatureCheck>), CryptoError> {
+    let handles: Vec<&KeyHandle> = signers.iter().map(|key| &key.handle).collect();
+    private_key
+        .openpgp
+        .0
+        .decrypt_with_signatures(armored_message, &private_key.handle, passphrase, &handles)
         .await
 }
 

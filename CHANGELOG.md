@@ -4,6 +4,12 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Rust: the keys and messages the browser extension writes with OpenPGP.js, on rPGP whatever
+  the engine: `crypto::generate_key` (`KeyGeneration`: RSA 3072/4096 or Ed25519 + Curve25519,
+  a creation date, a passphrase or none), `public_key_of`, `revoke_key`, `certify_key` and
+  `key_certifications` (`signAllUsers`, `verifyAllUsers`), `encrypt_with_password` and
+  `decrypt_with_password`, `decrypt_with_signatures` (`SignatureCheck`: each signature, its
+  issuer and whether one of the keys verifies it). Tested against the data of the extension
 - `passbolt-keepass`: the KDBX 3.1 and 4 reader and writer of the CLI, as a library the CLI and
   the desktop application share. `kdbx::read` and `import::read` turn a file into the resources
   and folders the SDK imports; `export::export` writes decrypted resource views to any writer
@@ -168,6 +174,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   language's own way: coroutines in Python (`passbolt.AsyncClient`, `async with`), `suspend` in
   Kotlin, `async` in Swift, `Task` in C#, `CompletableFuture` in Java; Go and Ruby keep the
   blocking client. The Android AAR now depends on kotlinx-coroutines
+
+### Fixed
+- Rust (rPGP): a key certified by other keys (a shared metadata key the users signed, a
+  GnuPG key signed by others) is read; only its own signatures are checked as self-signatures
 
 ### Deprecated
 - Rust: `PassboltSdk::passphrase_arc`: its copies outlive `lock`; empty once locked

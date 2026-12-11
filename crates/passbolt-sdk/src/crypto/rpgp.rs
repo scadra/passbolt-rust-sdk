@@ -41,6 +41,8 @@ use pgp::types::{
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
+pub(super) mod keys;
+
 use super::{key_of, ready, CryptoFuture, Engine, KeyHandle, KeyInfo, SessionKey};
 use crate::error::CryptoError;
 
@@ -265,6 +267,32 @@ impl Engine for Rpgp {
             let key = unlock_for_decryption(&private_key, &passphrase)?;
             let verification_keys: Vec<&KeyHandle> = verification_keys.iter().collect();
             decrypt_and_verify(&message, &key, UNLOCKED, &public_keys(&verification_keys)?)
+        })
+    }
+
+    fn decrypt_with_signatures<'a>(
+        &'a self,
+        armored_message: &'a str,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+        verification_keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, (Vec<u8>, Vec<super::SignatureCheck>)> {
+        let slow = is_slow(private_key, passphrase);
+        let (message, private_key) = (armored_message.to_owned(), Arc::clone(private_key));
+        let passphrase = Zeroizing::new(passphrase.to_owned());
+        let verification_keys = owned(verification_keys);
+        run(slow, CryptoError::Decrypt, move || {
+            let key = unlock_for_decryption(&private_key, &passphrase)?;
+            let verification_keys: Vec<&KeyHandle> = verification_keys.iter().collect();
+            let password = Password::from(UNLOCKED);
+            let ring = TheRing {
+                secret_keys: vec![&*key],
+                key_passwords: vec![&password],
+                ..TheRing::default()
+            };
+            let (message, data) = read(decrypt(parse_message(&message)?, ring)?)?;
+            let checks = keys::signature_checks(&message, &public_keys(&verification_keys)?);
+            Ok((data, checks))
         })
     }
 
@@ -572,7 +600,9 @@ fn public_keys<'a>(handles: &[&'a KeyHandle]) -> Result<Vec<&'a SignedPublicKey>
 fn parse_private_key(armored: &str) -> Result<SignedSecretKey, CryptoError> {
     let (key, _) = SignedSecretKey::from_armor_single(armored.as_bytes())
         .map_err(|error| CryptoError::KeyParse(format!("private key: {error}")))?;
-    key.verify_bindings()
+    let mut own = key.clone();
+    keep_own_signatures(&mut own.details, &key.fingerprint(), key.legacy_key_id());
+    own.verify_bindings()
         .map_err(|error| CryptoError::KeyParse(format!("private key verification: {error}")))?;
     Ok(key)
 }
@@ -581,9 +611,34 @@ fn parse_private_key(armored: &str) -> Result<SignedSecretKey, CryptoError> {
 fn parse_public_key(armored: &str) -> Result<SignedPublicKey, CryptoError> {
     let (key, _) = SignedPublicKey::from_armor_single(armored.as_bytes())
         .map_err(|error| CryptoError::KeyParse(format!("public key: {error}")))?;
-    key.verify_bindings()
+    let mut own = key.clone();
+    keep_own_signatures(&mut own.details, &key.fingerprint(), key.legacy_key_id());
+    own.verify_bindings()
         .map_err(|error| CryptoError::KeyParse(format!("public key verification: {error}")))?;
     Ok(key)
+}
+
+/// Only the signatures the key made itself on its user ids: rpgp checks every signature of a
+/// user id as a self-signature, and refuses the certifications other keys made, such as those
+/// of the users on a shared metadata key (`OpenPGP.js` `signAllUsers`). They are kept in the
+/// key read, and checked by [`keys::key_certifications`].
+fn keep_own_signatures(
+    details: &mut pgp::composed::SignedKeyDetails,
+    fingerprint: &pgp::types::Fingerprint,
+    key_id: pgp::types::KeyId,
+) {
+    let own = |signature: &pgp::packet::Signature| {
+        let (fingerprints, key_ids) = (signature.issuer_fingerprint(), signature.issuer_key_id());
+        (fingerprints.is_empty() && key_ids.is_empty())
+            || fingerprints.contains(&fingerprint)
+            || key_ids.contains(&&key_id)
+    };
+    for user in &mut details.users {
+        user.signatures.retain(|signature| own(signature));
+    }
+    for attribute in &mut details.user_attributes {
+        attribute.signatures.retain(|signature| own(signature));
+    }
 }
 
 fn decrypt_message(
@@ -615,20 +670,7 @@ fn decrypt_and_verify(
         ..TheRing::default()
     };
     let (message, data) = read(decrypt(parse_message(armored_message)?, ring)?)?;
-    // A signature may come from the primary key or a signing subkey (OpenPGP.js and GnuPG sign
-    // with the subkey when there is one).
-    let keys: Vec<&dyn VerifyingKey> = signers
-        .iter()
-        .flat_map(|signer| {
-            std::iter::once(&signer.primary_key as &dyn VerifyingKey).chain(
-                signer
-                    .public_subkeys
-                    .iter()
-                    .filter(|subkey| subkey.key.algorithm().can_sign())
-                    .map(|subkey| subkey as &dyn VerifyingKey),
-            )
-        })
-        .collect();
+    let keys = verifying_keys(signers);
     let results = message
         .verify_nested(&keys)
         .map_err(|error| CryptoError::Verify(error.to_string()))?;
@@ -641,6 +683,23 @@ fn decrypt_and_verify(
     Err(CryptoError::Verify(
         "no valid signature of the expected keys".into(),
     ))
+}
+
+/// The keys a signature of `signers` may come from: the primary key or a signing subkey
+/// (`OpenPGP.js` and GnuPG sign with the subkey when there is one).
+fn verifying_keys<'a>(signers: &[&'a SignedPublicKey]) -> Vec<&'a dyn VerifyingKey> {
+    signers
+        .iter()
+        .flat_map(|signer| {
+            std::iter::once(&signer.primary_key as &dyn VerifyingKey).chain(
+                signer
+                    .public_subkeys
+                    .iter()
+                    .filter(|subkey| subkey.key.algorithm().can_sign())
+                    .map(|subkey| subkey as &dyn VerifyingKey),
+            )
+        })
+        .collect()
 }
 
 /// Decrypt `message` with what `ring` holds. Besides SEIPD v1 and v2, the GnuPG AEAD (OCB)

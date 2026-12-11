@@ -13,3 +13,4 @@ as OpenPGP.js wrote them, for the SDK to review the requests the extension makes
 | `ada_public.asc`, `betty_public.asc` | The keys of ada (`f848277c-…`, `03F60E95…054F`) and betty of the extension | |
 | `ada_password.asc`, `betty_password.asc` | The secrets of their backups, for the key of the organization, signed by them, for `https://passbolt.local` | |
 | `substitution_password.asc` | A secret of ada's backup of another type: the secret substitution attack | |
+| `ada_private_key_backup.asc` | The backup of ada's private key, encrypted by OpenPGP.js with the secret of `ada_password.asc` (`f7cf1fa0…6112`) as password, signed by her (`accountRecoveryPrivateKeyEntity.test.data.js`) | |
