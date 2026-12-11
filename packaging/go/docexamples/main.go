@@ -47,6 +47,9 @@ var (
 	client *passbolt.PassboltClient
 
 	privateKey, passphrase, resourceID, folderID, userID, groupID string
+
+	origin, creationOptionsJSON, requestOptionsJSON string
+	sendToWebsite                                   = func(responseJSON string) {}
 )
 
 func main() {}
