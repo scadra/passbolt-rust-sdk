@@ -818,3 +818,124 @@ fn the_strength_has_the_ids_of_the_extension() {
         Some("not_available")
     );
 }
+
+/// The options of a session the browser already holds: a `fetch` sending its cookie, as the
+/// browser does, and refusing any login; the `csrfToken` cookie, as `browser.cookies` gives it.
+fn browser_session(passbolt: &Passbolt) -> JsValue {
+    let factory = js_sys::Function::new_with_args(
+        "fetch",
+        r#"
+        return {
+            fetch: (input, init = {}) => {
+                if (new URL(input).pathname === "/auth/login.json") {
+                    throw new Error("a resumed session never logs in");
+                }
+                const headers = new Headers(init.headers ?? {});
+                headers.set("cookie", "passbolt_session=ada-session; csrfToken=ada-csrf");
+                return fetch(input, { ...init, headers });
+            },
+            csrfTokenProvider: () => Promise.resolve("ada-csrf"),
+        };
+        "#,
+    );
+    factory.call1(&JsValue::NULL, &passbolt.fetch).unwrap()
+}
+
+async fn resume(passbolt: &Passbolt, passphrase: Option<&str>) -> Result<PassboltSession, JsValue> {
+    PassboltSession::resume(
+        SERVER_URL.into(),
+        ADA_PRIVATE.into(),
+        passphrase.map(Into::into),
+        Some(browser_session(passbolt).unchecked_into()),
+    )
+    .await
+}
+
+#[wasm_bindgen_test]
+async fn a_session_the_browser_holds_is_resumed_without_a_login() {
+    let passbolt = Passbolt::new().await;
+
+    let session = ok(resume(&passbolt, Some(ADA_PASSPHRASE)).await);
+
+    assert_eq!(session.user_id(), ADA_ID);
+    assert!(!session.is_locked());
+}
+
+#[wasm_bindgen_test]
+async fn a_session_resumed_without_passphrase_is_locked_until_unlocked() {
+    let passbolt = Passbolt::new().await;
+    let session = ok(resume(&passbolt, None).await);
+
+    let wrong = session
+        .unlock("not the passphrase".into())
+        .await
+        .unwrap_err();
+    ok(session.unlock(ADA_PASSPHRASE.into()).await);
+
+    assert_eq!(code(&wrong), "WRONG_PASSPHRASE");
+    assert!(!session.is_locked());
+}
+
+#[wasm_bindgen_test]
+async fn an_endpoint_the_sdk_does_not_model_is_called_with_the_session() {
+    let passbolt = Passbolt::new().await;
+    passbolt.on("GET", "/rbacs/me.json", &json!([{"id": "r1"}]));
+    passbolt.on("POST", "/comments/resource/x.json", &json!({"id": "c1"}));
+    let session = ok(resume(&passbolt, Some(ADA_PASSPHRASE)).await);
+
+    let rules = ok(session
+        .request(
+            "GET".into(),
+            "/rbacs/me.json?contain[ui_action]=1".into(),
+            JsValue::UNDEFINED,
+        )
+        .await);
+    let created = ok(session
+        .request(
+            "post".into(),
+            "/comments/resource/x.json".into(),
+            from_json(&json!({"content": "hi"})),
+        )
+        .await);
+
+    assert_eq!(to_json(&rules), json!([{"id": "r1"}]));
+    assert_eq!(to_json(&created), json!({"id": "c1"}));
+    let sent = &passbolt.received("POST", "/comments/resource/x.json")[0];
+    assert_eq!(sent["body"], json!({"content": "hi"}));
+    assert_eq!(sent["csrfToken"], "ada-csrf");
+}
+
+#[wasm_bindgen_test]
+async fn a_raw_request_gives_the_answer_as_the_server_sent_it() {
+    let passbolt = Passbolt::new().await;
+    passbolt.on_status("GET", "/missing.json", 404, &json!(null));
+    let session = ok(resume(&passbolt, Some(ADA_PASSPHRASE)).await);
+
+    let answer = ok(session
+        .request_raw("GET".into(), "/missing.json".into(), None, None)
+        .await);
+
+    let status = js_sys::Reflect::get(&answer, &"status".into()).unwrap();
+    let body: js_sys::Uint8Array = js_sys::Reflect::get(&answer, &"body".into())
+        .unwrap()
+        .unchecked_into();
+    assert_eq!(status.as_f64(), Some(404.0));
+    assert!(String::from_utf8(body.to_vec())
+        .unwrap()
+        .contains("\"error\""));
+}
+
+#[wasm_bindgen_test]
+async fn the_cache_of_a_session_is_imported_by_the_next_one_of_the_user_only() {
+    let passbolt = Passbolt::new().await;
+    let first = ok(resume(&passbolt, Some(ADA_PASSPHRASE)).await);
+    let cache = ok(first.export_session_cache());
+    let next = ok(resume(&passbolt, Some(ADA_PASSPHRASE)).await);
+
+    ok(next.import_session_cache(cache.clone()));
+    let other = next
+        .import_session_cache(cache.replace(ADA_ID, BETTY_ID))
+        .unwrap_err();
+
+    assert_eq!(code(&other), "INVALID_ARGUMENT");
+}

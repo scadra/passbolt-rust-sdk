@@ -3186,6 +3186,7 @@ dependencies = [
  "passbolt-sdk",
  "rstest",
  "secrecy",
+ "send_wrapper",
  "serde",
  "serde-wasm-bindgen",
  "serde_json",

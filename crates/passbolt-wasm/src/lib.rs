@@ -45,6 +45,10 @@ extern "C" {
     /// The `FetchServerKeyOptions` of `types.d.ts`.
     #[wasm_bindgen(typescript_type = "FetchServerKeyOptions")]
     pub type FetchServerKeyOptions;
+
+    /// The `ResumeOptions` of `types.d.ts`.
+    #[wasm_bindgen(typescript_type = "ResumeOptions")]
+    pub type ResumeOptions;
 }
 
 // ── Error conversion ─────────────────────────────────────────────────────────
@@ -67,6 +71,8 @@ const fn error_code(error: &PassboltError) -> &'static str {
             AuthError::MfaUnsupported { .. } => "MFA_UNSUPPORTED",
             AuthError::MfaLockedOut(_) => "MFA_LOCKED_OUT",
             AuthError::SessionExpired => "SESSION_EXPIRED",
+            AuthError::Locked => "LOCKED",
+            AuthError::MfaChallenge { .. } => "MFA_CHALLENGE",
             AuthError::ServerIdentityMismatch(_) | AuthError::KeyCrossCheckFailed => {
                 "SERVER_IDENTITY_MISMATCH"
             }
@@ -369,6 +375,44 @@ fn build_sdk_config(
 /// const resources = await session.listResources();
 /// await session.logout();
 /// ```
+/// The passphrase of a locked session, asked to a JS function: `() => string | Promise<string>`.
+struct JsPassphraseProvider(send_wrapper::SendWrapper<js_sys::Function>);
+
+impl passbolt_sdk::PassphraseProvider for JsPassphraseProvider {
+    fn passphrase(&self) -> passbolt_sdk::PassphraseFuture<'_> {
+        let answer = self.0.call0(&JsValue::NULL);
+        Box::pin(send_wrapper::SendWrapper::new(async move {
+            let refused =
+                |reason: String| PassboltError::Auth(passbolt_sdk::AuthError::LoginFailed(reason));
+            let mut value = answer
+                .map_err(|error| refused(format!("the passphrase provider failed: {error:?}")))?;
+            if let Some(promise) = value.dyn_ref::<js_sys::Promise>() {
+                value = wasm_bindgen_futures::JsFuture::from(promise.clone())
+                    .await
+                    .map_err(|error| {
+                        refused(format!("the passphrase provider failed: {error:?}"))
+                    })?;
+            }
+            value
+                .as_string()
+                .map(secrecy::SecretString::from)
+                .ok_or_else(|| refused("the passphrase provider gave no passphrase".into()))
+        }))
+    }
+}
+
+fn request_method(method: &str) -> Result<passbolt_sdk::RequestMethod, JsValue> {
+    match method.to_ascii_uppercase().as_str() {
+        "GET" => Ok(passbolt_sdk::RequestMethod::Get),
+        "POST" => Ok(passbolt_sdk::RequestMethod::Post),
+        "PUT" => Ok(passbolt_sdk::RequestMethod::Put),
+        "DELETE" => Ok(passbolt_sdk::RequestMethod::Delete),
+        _ => Err(invalid_argument(format!(
+            "unsupported method {method}: GET, POST, PUT or DELETE"
+        ))),
+    }
+}
+
 #[wasm_bindgen]
 pub struct PassboltSession {
     client: Client,
@@ -462,6 +506,167 @@ impl PassboltSession {
     #[wasm_bindgen(getter, js_name = "baseUrl")]
     pub fn base_url(&self) -> String {
         self.client.base_url.clone()
+    }
+
+    /// A session on the one the browser already holds for `serverUrl` (its cookies), opened by
+    /// another component, as the browser extension opens its own: no login, and nothing ends
+    /// the session but `logout()`. The user is the one of the session, checked to own
+    /// `privateKeyArmored`. Without `passphrase`, the session is locked: it asks the passphrase
+    /// provider, or waits for `unlock`. Rejects with `SESSION_EXPIRED` when the server no
+    /// longer knows the session, with `MFA_REQUIRED` while it waits for MFA.
+    ///
+    /// `options`: `csrfTokenProvider`, `fetch`, `metadataKeyFingerprint` and `openpgp`, as for
+    /// `login`.
+    #[wasm_bindgen]
+    pub async fn resume(
+        #[wasm_bindgen(js_name = "serverUrl")] server_url: String,
+        #[wasm_bindgen(js_name = "privateKeyArmored")] private_key_armored: String,
+        passphrase: Option<String>,
+        options: Option<ResumeOptions>,
+    ) -> Result<Self, JsValue> {
+        let options = options.map_or(JsValue::UNDEFINED, JsValue::from);
+        let http = WasmHttpClient::with_functions(js_functions(&options));
+        let mut config = build_sdk_config(
+            server_url,
+            private_key_armored,
+            passphrase.unwrap_or_default(),
+            String::new(),
+            option(&options, "metadataKeyFingerprint")
+                .and_then(|value| value.as_string())
+                .unwrap_or_default(),
+        );
+        config.openpgp = openpgp_of(&options);
+        let client = Client::resume(http, &config).await.map_err(to_js_error)?;
+        Ok(Self { client })
+    }
+
+    /// Send `method` (`GET`, `POST`, `PUT`, `DELETE`) to `path`, a path of the server with its
+    /// query (`/rbacs/me.json`), with the JSON `body`; the `body` of the answer, with the CSRF
+    /// token, the MFA handling and the errors of the session.
+    #[wasm_bindgen]
+    pub async fn request(
+        &self,
+        method: String,
+        path: String,
+        #[wasm_bindgen(unchecked_param_type = "unknown")] body: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        let method = request_method(&method)?;
+        let body: Option<serde_json::Value> = if body.is_undefined() || body.is_null() {
+            None
+        } else {
+            Some(from_js(body, "body")?)
+        };
+        let answer: serde_json::Value = self
+            .client
+            .request(method, &path, body.as_ref())
+            .await
+            .map_err(to_js_error)?;
+        to_js_value(&answer)
+    }
+
+    /// Send `method` to `path` with `body` of `contentType` (a file, a form): the answer as the
+    /// server sent it, `{ status, headers, body }`, whatever its status.
+    #[wasm_bindgen(js_name = "requestRaw", unchecked_return_type = "RawResponse")]
+    pub async fn request_raw(
+        &self,
+        method: String,
+        path: String,
+        body: Option<Vec<u8>>,
+        #[wasm_bindgen(js_name = "contentType")] content_type: Option<String>,
+    ) -> Result<JsValue, JsValue> {
+        let method = request_method(&method)?;
+        let content_type = content_type.unwrap_or_else(|| "application/json".into());
+        let body = body
+            .as_deref()
+            .map(|data| passbolt_sdk::RequestBody::Bytes {
+                content_type: &content_type,
+                data,
+            });
+        let response = self
+            .client
+            .request_raw(method, &path, body)
+            .await
+            .map_err(to_js_error)?;
+        let answer = js_sys::Object::new();
+        let set = |name: &str, value: &JsValue| {
+            let _ = js_sys::Reflect::set(&answer, &JsValue::from_str(name), value);
+        };
+        set("status", &JsValue::from(response.status));
+        let headers = js_sys::Object::new();
+        for (name, value) in &response.headers {
+            let _ = js_sys::Reflect::set(
+                &headers,
+                &JsValue::from_str(&name.to_ascii_lowercase()),
+                &JsValue::from_str(value),
+            );
+        }
+        set("headers", &headers);
+        set("body", &js_sys::Uint8Array::from(response.body.as_slice()));
+        Ok(answer.into())
+    }
+
+    /// Forget the passphrase and what was decrypted with it, without logging out.
+    #[wasm_bindgen]
+    pub fn lock(&self) {
+        self.client.lock();
+    }
+
+    /// Unlock with `passphrase`, checked without the network; rejects with `WRONG_PASSPHRASE`.
+    #[wasm_bindgen]
+    pub async fn unlock(&self, passphrase: String) -> Result<(), JsValue> {
+        self.client
+            .unlock(secrecy::SecretString::from(passphrase))
+            .await
+            .map_err(to_js_error)
+    }
+
+    /// Whether the session holds no passphrase.
+    #[wasm_bindgen(js_name = "isLocked")]
+    pub fn is_locked(&self) -> bool {
+        self.client.is_locked()
+    }
+
+    /// Ask `provider` for the passphrase whenever the locked session needs it (the browser
+    /// extension reads it from its `storage.session`); `undefined` to stop asking.
+    #[wasm_bindgen(js_name = "setPassphraseProvider")]
+    pub fn set_passphrase_provider(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "PassphraseProvider | undefined")] provider: JsValue,
+    ) -> Result<(), JsValue> {
+        let provider = if provider.is_undefined() || provider.is_null() {
+            None
+        } else {
+            let function: js_sys::Function = provider.dyn_into().map_err(|_| {
+                invalid_argument("the passphrase provider is not a function".into())
+            })?;
+            Some(
+                std::sync::Arc::new(JsPassphraseProvider(send_wrapper::SendWrapper::new(
+                    function,
+                ))) as std::sync::Arc<dyn passbolt_sdk::PassphraseProvider>,
+            )
+        };
+        self.client.set_passphrase_provider(provider);
+        Ok(())
+    }
+
+    /// What the session decrypted (the shared metadata keys, the session keys), as a string to
+    /// give `importSessionCache` in the next session of the user: secrets in the clear, to keep
+    /// where the passphrase is kept (`storage.session`), and to drop with it.
+    #[wasm_bindgen(js_name = "exportSessionCache")]
+    pub fn export_session_cache(&self) -> Result<String, JsValue> {
+        self.client
+            .export_session_cache()
+            .map(|cache| cache.to_string())
+            .map_err(to_js_error)
+    }
+
+    /// Hold again what `exportSessionCache` gave; rejects for another user, and with `LOCKED`
+    /// while the session is locked.
+    #[wasm_bindgen(js_name = "importSessionCache")]
+    pub fn import_session_cache(&self, cache: String) -> Result<(), JsValue> {
+        self.client
+            .import_session_cache(&cache)
+            .map_err(to_js_error)
     }
 
     /// Terminate the server-side session.

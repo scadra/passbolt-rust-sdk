@@ -70,6 +70,40 @@ const session = await PassboltSession.login(serverUrl, privateKeyArmored, passph
 
 Each session has its own provider, so two sessions can talk to two servers.
 
+### Resume the session of a browser extension
+
+A browser extension logs in itself and keeps the session in the cookies of the browser.
+`PassboltSession.resume` builds a session on it, without a second login: the user is the one of
+the session, checked to own the private key, and nothing ends the session but `logout()`.
+Without a passphrase the session is locked; a passphrase provider gives it when needed.
+
+An MV3 service worker stops at any time: export what the session decrypted, keep it where the
+passphrase is kept, and import it into the next session.
+
+```ts
+import { PassboltSession } from "@switch-case/passbolt-sdk";
+
+declare const storedPassphrase: () => Promise<string>;
+declare const storedCache: string | undefined;
+
+const session = await PassboltSession.resume(serverUrl, privateKeyArmored, undefined, {
+  csrfTokenProvider: async () =>
+    (await browser.cookies.get({ name: "csrfToken", url: serverUrl }))?.value,
+});
+session.setPassphraseProvider(storedPassphrase);
+await session.unlock(await storedPassphrase());
+if (storedCache) session.importSessionCache(storedCache);
+
+// An endpoint the SDK does not model, with the CSRF token and the errors of the session.
+const rules = await session.request("GET", "/rbacs/me.json?contain[ui_action]=1");
+console.log(rules, session.exportSessionCache().length);
+```
+
+`lock()` forgets the passphrase and what was decrypted with it, without logging out; an
+operation that needs them then rejects with `LOCKED`, unless the provider gives the passphrase.
+`requestRaw(method, path, body?, contentType?)` sends bytes (a file, a form) and gives the answer
+as the server sent it, `{ status, headers, body }`.
+
 ### Free the session
 
 `logout()` ends the session on the server. The session object also holds WebAssembly memory,
@@ -314,7 +348,7 @@ const plaintext = new TextDecoder().decode(await decryptMessage(armored, private
 
 | Area | Methods |
 |---|---|
-| Session | `login`, `fetchServerKey` (static), `logout`, `keepAlive`, `checkAuth`, `metadataKeyFingerprint`, `userId`, `baseUrl`, `free` |
+| Session | `login`, `resume`, `fetchServerKey` (static), `logout`, `lock`, `unlock`, `isLocked`, `setPassphraseProvider`, `exportSessionCache`, `importSessionCache`, `request(method, path, body?)`, `requestRaw(method, path, body?, contentType?)`, `keepAlive`, `checkAuth`, `metadataKeyFingerprint`, `userId`, `baseUrl`, `free` |
 | Passkeys | `passkeysAvailable`, `passkeySettings`, `passkeyVerificationPreference`, `setPasskeyVerificationPreference`, `findPasskeysForRequest(origin, options)`, `registerPasskey(origin, options, userVerified, name?)`, `authenticateWithPasskey(origin, options, userVerified, resourceId?)` |
 | Resources | `listResources({ search?, favoritesOnly?, ownedByMe? })`, `getResource`, `getResourcesByIds`, `getResourceView`, `listResourceViews({ search?, withSecrets?, favoritesOnly?, ownedByMe? })`, `decryptResourceSecret`, `createResource`, `updateResource`, `deleteResource`, `deleteResources`, `shareResource(id, { userIds?, groupIds?, permissionType })`, `moveResource(id, folderId?)`, `getResourcePermissions` |
 | Folders | `listFolders({ search? })`, `getFolder`, `getFolderTree`, `createFolder(name, parentId?)`, `renameFolder`, `deleteFolder`, `deleteFolderWithContent`, `shareFolder(id, { userIds?, groupIds?, permissionType, withContent? })`, `moveFolder(id, folderId?)`, `getFolderPermissions` |

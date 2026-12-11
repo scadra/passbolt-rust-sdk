@@ -4,6 +4,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- JavaScript: `PassboltSession.resume`, a session on the one the browser holds (the browser
+  extension's), without a second login; `request` and `requestRaw` for the endpoints the SDK
+  does not model; `lock`, `unlock`, `isLocked` and `setPassphraseProvider`;
+  `exportSessionCache` and `importSessionCache` across MV3 service worker restarts. New error
+  codes `LOCKED` and `MFA_CHALLENGE`
 - Rust: `PassboltSdk::resume`, a client on the session another component opened (the browser
   extension): no GPGAuth login, the user of the session checked to own the private key by its
   fingerprint, locked without a passphrase; `AuthError::SessionExpired` when the server no

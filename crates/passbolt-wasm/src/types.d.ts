@@ -55,6 +55,29 @@ export interface LoginOptions {
   openpgp?: object;
 }
 
+/** The options of `PassboltSession.resume`. */
+export interface ResumeOptions {
+  /** Returns the `csrfToken` cookie, or a promise of it; e.g. with `browser.cookies.get`. */
+  csrfTokenProvider?: () => string | null | undefined | Promise<string | null | undefined>;
+  /** Sends the requests instead of the global `fetch`: the browser extension's own fetch. */
+  fetch?: FetchFunction;
+  /** The shared metadata key fingerprint pinned with `metadataKeyFingerprint()`. */
+  metadataKeyFingerprint?: string;
+  /** The OpenPGP.js module messages are read and written with. Default: rpgp. */
+  openpgp?: object;
+}
+
+/** Gives the passphrase a locked session needs, or a promise of it. */
+export type PassphraseProvider = () => string | Promise<string>;
+
+/** The answer of `requestRaw`, whatever its status. */
+export interface RawResponse {
+  status: number;
+  /** By lower-case name. */
+  headers: Record<string, string>;
+  body: Uint8Array;
+}
+
 /** What every rejected promise and thrown error of the SDK carries in `code`. */
 export type PassboltErrorCode =
   | "NETWORK"
@@ -66,6 +89,8 @@ export type PassboltErrorCode =
   | "MFA_UNSUPPORTED"
   | "MFA_LOCKED_OUT"
   | "SESSION_EXPIRED"
+  | "LOCKED"
+  | "MFA_CHALLENGE"
   | "SERVER_IDENTITY_MISMATCH"
   | "INVALID_KEY"
   | "DECRYPTION_FAILED"
