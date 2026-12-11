@@ -939,3 +939,57 @@ async fn the_cache_of_a_session_is_imported_by_the_next_one_of_the_user_only() {
 
     assert_eq!(code(&other), "INVALID_ARGUMENT");
 }
+
+#[wasm_bindgen_test]
+async fn the_rules_of_the_role_of_the_user_are_read() {
+    let passbolt = Passbolt::new().await;
+    passbolt.on(
+        "GET",
+        "/rbacs/me.json",
+        &json!([{
+            "id": "r1", "role_id": "role", "foreign_model": "UiAction", "foreign_id": "a1",
+            "control_function": "Deny", "ui_action": {"id": "a1", "name": "Users.viewWorkspace"},
+        }]),
+    );
+    let session = passbolt.login().await;
+
+    let rules = to_json(&ok(session.get_my_rbacs().await));
+
+    assert_eq!(rules[0]["control_function"], "Deny");
+    assert_eq!(rules[0]["ui_action"]["name"], "Users.viewWorkspace");
+}
+
+#[wasm_bindgen_test]
+async fn the_settings_of_the_history_of_secrets_are_read() {
+    let passbolt = Passbolt::new().await;
+    passbolt.on(
+        "GET",
+        "/secret-revisions/settings.json",
+        &json!({"max_revisions": 5, "allow_sharing_revisions": false}),
+    );
+    let session = passbolt.login().await;
+
+    let settings = to_json(&ok(session.get_secret_revisions_settings().await));
+
+    assert_eq!(
+        settings,
+        json!({"max_revisions": 5, "allow_sharing_revisions": false})
+    );
+}
+
+#[wasm_bindgen_test]
+async fn the_invitation_to_back_up_the_key_is_due_until_put_off() {
+    let passbolt = Passbolt::new().await;
+    passbolt.on(
+        "GET",
+        "/account-recovery/organization-policies.json",
+        &json!({"policy": "mandatory", "public_key_id": null}),
+    );
+    let session = passbolt.login().await;
+
+    let due = ok(session.account_recovery_invitation_due().await);
+    session.postpone_account_recovery_invitation();
+
+    assert!(due);
+    assert!(!ok(session.account_recovery_invitation_due().await));
+}

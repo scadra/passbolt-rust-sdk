@@ -19,6 +19,7 @@
 //! stateless crypto functions for progressive openpgp.js replacement.
 
 mod crypto;
+mod features;
 mod http;
 
 pub use crate::crypto::*;

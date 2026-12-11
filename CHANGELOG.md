@@ -4,6 +4,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- JavaScript: what the Rust SDK already did, on the session: roles and RBAC, the trust and
+  the sharing of shared metadata keys, v5 metadata and session keys, the upgrade of v4
+  resources, the history of secrets, account recovery for administrators and the invitation
+  of users, and the import of CSV files
 - JavaScript: `PrivateKey` and `PublicKey`, keys read once and unlocked once as the browser
   extension uses OpenPGP.js, and on rPGP `signAndEncrypt`, `decrypt`, `decryptWithSignatures`,
   `decryptKeepingSessionKey`, `decryptWithSessionKey`, `signDetached`, `verifyDetached`,

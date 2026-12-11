@@ -386,6 +386,11 @@ console.log(new TextDecoder().decode(data), key.fingerprint);
 | Groups | `listGroups`, `getGroup`, `createGroup({ name, memberIds?, managerIds? })`, `updateGroup(id, { name?, addMemberIds?, addManagerIds?, removeMemberIds? })`, `deleteGroup`, `deleteGroupDryRun`, `groupDeleteBlockers`, `deleteGroupWithTransfer(id, successorId)` |
 | Tags, comments, favorites | `getTags`, `addTagToResource`, `setResourceTags`, `renameTag`, `deleteTag`, `getComments`, `createComment(resourceId, content, parentId?)`, `deleteComment`, `addFavorite`, `removeFavorite` |
 | Settings | `getPasswordPolicies`, `savePasswordPolicies`, `getPasswordExpirySettings`, `savePasswordExpirySettings`, `deletePasswordExpirySettings`, `listResourceTypes`, `getMetadataTypesSettings`, `saveMetadataTypesSettings`, `getMetadataKeysSettings`, `saveMetadataKeysSettings` |
+| Roles and RBAC | `getRoles`, `getMyRbacs`, `getRbacs` |
+| Metadata keys | `metadataKeyTrust`, `trustMetadataKey(fingerprint)`, `trustedMetadataKey`, `usersMissingMetadataKeys`, `shareMissingMetadataKeys(userId)`, `decryptResourceMetadata(resource)`, `savePendingSessionKeys`, `upgradeResources(sharedOnly)` |
+| History of secrets | `getSecretRevisionsSettings`, `saveSecretRevisionsSettings`, `deleteSecretRevisionsSettings`, `getSecretRevisions(resourceId, withSecrets)`, `decryptSecretRevision(revision)` |
+| Account recovery | `getAccountRecoveryPolicy`, `accountRecoveryKeyIssues`, `getAccountRecoveryRequests(userId?)`, `getAccountRecoveryRequest`, `approveAccountRecoveryRequest(requestId, organizationPrivateKey, passphrase)`, `rejectAccountRecoveryRequest`, `accountRecoveryUserSetting`, `accountRecoveryInvitationDue`, `postponeAccountRecoveryInvitation` |
+| Import | `importCsv(text, { folders?, tags? })` |
 | Other | `searchAros`, `checkPasswordPwned` (a `number`) |
 
 The functions outside a session: `encryptMessage`, `decryptMessage`, `getKeyFingerprint`, the
