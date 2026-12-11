@@ -10,15 +10,16 @@
 // @link          https://www.passbolt.com Passbolt(tm)
 // @since         0.1.0
 
-//! KDBX 3.1 and 4.x reader: AES-KDF or Argon2, AES-256-CBC or `ChaCha20`, Salsa20 or
-//! `ChaCha20` protected values, as the browser extension reads them. A file may be locked by
-//! a password, a key file, both or neither.
+//! KDBX 3.1 and 4.x reader, as the browser extension reads them.
+//!
+//! AES-KDF or Argon2, AES-256-CBC or `ChaCha20`, Salsa20 or `ChaCha20` protected values. A file
+//! may be locked by a password, a key file, both or neither.
 
 use std::io::Read;
 
+use crate::error::{bail, ensure, Context, Result};
 use aes::cipher::{generic_array::GenericArray, KeyIvInit, StreamCipher};
 use aes::Aes256;
-use anyhow::{bail, ensure, Context, Result};
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use cbc::cipher::{block_padding::Pkcs7, BlockDecryptMut};
 use chacha20::ChaCha20;
@@ -236,7 +237,7 @@ impl Header {
             )
             .decrypt_padded_vec_mut::<Pkcs7>(data)
             .map(Zeroizing::new)
-            .map_err(|_| anyhow::anyhow!(WRONG_KEY))
+            .map_err(|_| crate::error::KeepassError::new(WRONG_KEY))
         } else if self.cipher == CHACHA20_CIPHER {
             ensure!(self.encryption_iv.len() == 12, "Invalid KDBX encryption IV");
             let mut decrypted = Zeroizing::new(data.to_vec());
@@ -450,12 +451,16 @@ fn kdf_4(parameters: &[u8], composite_key: &[u8; 32]) -> Result<Zeroizing<[u8; 3
     let memory_kib = u32::try_from(read_u64(parameter("M")?)? / 1024)?;
     let iterations = u32::try_from(read_u64(parameter("I")?)?)?;
     let parallelism = read_u32(parameter("P")?)?;
-    let params = argon2::Params::new(memory_kib, iterations, parallelism, Some(32))
-        .map_err(|error| anyhow::anyhow!("Invalid Argon2 parameters: {error}"))?;
+    let params =
+        argon2::Params::new(memory_kib, iterations, parallelism, Some(32)).map_err(|error| {
+            crate::error::KeepassError::new(format!("Invalid Argon2 parameters: {error}"))
+        })?;
     let mut transformed_key = Zeroizing::new([0u8; 32]);
     argon2::Argon2::new(algorithm, version, params)
         .hash_password_into(composite_key, parameter("S")?, transformed_key.as_mut())
-        .map_err(|error| anyhow::anyhow!("Cannot derive the KDBX key: {error}"))?;
+        .map_err(|error| {
+            crate::error::KeepassError::new(format!("Cannot derive the KDBX key: {error}"))
+        })?;
     Ok(transformed_key)
 }
 

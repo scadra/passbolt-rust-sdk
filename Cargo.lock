@@ -3041,44 +3041,34 @@ dependencies = [
 name = "passbolt-cli"
 version = "0.1.1"
 dependencies = [
- "aes",
  "anyhow",
  "arboard",
- "argon2",
  "assert_cmd",
  "base64 0.22.1",
- "cbc",
  "cel",
- "chacha20 0.9.1",
  "chrono",
  "clap",
  "clap_complete",
  "clap_mangen",
  "config",
  "directories",
- "flate2",
- "hmac",
  "indicatif",
  "keepass",
+ "passbolt-keepass",
  "passbolt-sdk",
  "predicates",
- "rand 0.8.8",
  "ratatui",
  "rpassword",
  "rstest",
- "salsa20",
  "secrecy",
- "secstr",
  "serde",
  "serde_json",
- "sha2",
  "tempfile",
  "tokio",
  "tokio-test",
  "toml 0.8.23",
  "totp-rs",
  "unicode-width 0.2.0",
- "xml-rs",
  "zeroize",
 ]
 
@@ -3098,6 +3088,30 @@ dependencies = [
  "url",
  "uuid",
  "wiremock",
+]
+
+[[package]]
+name = "passbolt-keepass"
+version = "0.1.0"
+dependencies = [
+ "aes",
+ "argon2",
+ "base64 0.22.1",
+ "cbc",
+ "chacha20 0.9.1",
+ "chrono",
+ "flate2",
+ "hmac",
+ "keepass",
+ "passbolt-sdk",
+ "rand 0.8.8",
+ "rstest",
+ "salsa20",
+ "secstr",
+ "serde_json",
+ "sha2",
+ "xml-rs",
+ "zeroize",
 ]
 
 [[package]]

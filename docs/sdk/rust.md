@@ -422,11 +422,17 @@ message.")`.
 | `user`, `group` | Listing, creation, update. |
 | `transfer` | What blocks deleting a user or a group, and the transfer of ownership that unblocks it. |
 | `metadata` | v5 metadata keys and settings, `migrate-metadata`. |
-| `exchange` | CSV import and export in the formats of other password managers, KDBX import. |
+| `exchange` | CSV import and export in the formats of other password managers; the resources a KDBX file holds, imported. |
 | `crypto` | OpenPGP: parse keys, encrypt, decrypt, fingerprints. |
 | `generator` | Passwords, passphrases and PIN codes as the extension generates them, `PasswordPolicies` (`client.get_password_policies()`), `secret_entropy`, `Strength`. |
 | `auth` | GPGAuth, `fetch_server_key`. |
 | `PassboltSdk` methods | The API calls themselves: `get_resource`, `delete_resource`, `get_folders`, `get_users`, `add_favorite`, `get_tags`… |
+
+KeePass files are read and written by the `passbolt-keepass` crate, which the CLI uses:
+`kdbx::read(&file, password, keyfile)` then `import::read(&root, v5)` give the resources and
+folders to import; `export::export(&views, &folders, &credentials, KdbxVersion::V4,
+TotpFormat::KeePass, &mut output)` writes decrypted views as a KDBX 3.1 or 4 database to any
+writer.
 
 Build the reference of every type and function:
 

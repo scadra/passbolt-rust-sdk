@@ -4,6 +4,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- `passbolt-keepass`: the KDBX 3.1 and 4 reader and writer of the CLI, as a library the CLI and
+  the desktop application share. `kdbx::read` and `import::read` turn a file into the resources
+  and folders the SDK imports; `export::export` writes decrypted resource views to any writer
+  (`ExportReport`: the views skipped, the custom fields renamed). Its errors are
+  `KeepassError`. The CLI behaves as before
 - Rust: account recovery (Passbolt Pro), as the browser extension runs it.
   `get_account_recovery_policy` (`AccountRecoveryPolicy`) and `account_recovery_key_issues`;
   `get_account_recovery_requests` and `get_account_recovery_request`;

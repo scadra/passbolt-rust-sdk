@@ -13,13 +13,12 @@
 //! Exporting a KDBX file as the browser extension writes it: one group per folder below a
 //! `passbolt export` group, one entry per resource.
 
-use anyhow::{Context, Result};
 use secstr::SecStr;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::path::Path;
+use std::io::Write;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-use crate::Client;
+use crate::error::{bail, Context, Result};
 use passbolt_sdk::exchange::export::external_resources;
 use passbolt_sdk::exchange::external::ExternalResource;
 use passbolt_sdk::resource::view::ResourceView;
@@ -88,53 +87,41 @@ pub struct Credentials<'a> {
     pub keyfile: Option<&'a [u8]>,
 }
 
-/// Export Passbolt resources to a `KeePass` KDBX file, preserving folder hierarchy.
+/// What an export left out or renamed.
+#[derive(Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ExportReport {
+    /// Why each view that could not be decrypted was skipped.
+    pub skipped: Vec<String>,
+    /// The custom fields exported under another name, theirs being taken.
+    pub renamed: Vec<RenamedField>,
+}
+
+/// Write the decrypted `views` as a `KeePass` database to `output`.
 ///
-/// If `folder_id` is provided, only resources inside that folder subtree are exported.
-/// The resources are listed as `list resource` lists them, their secrets decrypted by
-/// `workers` threads (0 = one per CPU). A resource that cannot be decrypted is reported
-/// and skipped.
-pub async fn export_keepass(
-    client: &Client,
-    output_path: &Path,
+/// The entries are in the folders of `folders` (parents first, a folder whose parent is not
+/// listed a root), the database locked by `credentials`. The views that could not be decrypted
+/// are skipped, and reported.
+pub fn export(
+    views: &[ResourceView],
+    folders: &[Folder],
     credentials: &Credentials<'_>,
     version: KdbxVersion,
     totp_format: TotpFormat,
-    folder_id: Option<&str>,
-    workers: usize,
-) -> Result<()> {
-    if output_path.as_os_str().is_empty() {
-        anyhow::bail!("the Filename cannot be empty");
-    }
-    println!("Getting Resources...");
-    let (views, folders) = crate::cli::export::exported(client, folder_id, workers).await?;
-
-    let (entries, skipped, renamed) = collect_entries(&views, &folders, totp_format);
-    for reason in &skipped {
-        println!("\n{reason}");
-    }
-    for field in &renamed {
-        eprintln!(
-            "Warning: the custom field {:?} of {} is exported as {:?}",
-            field.original_key, field.resource_name, field.new_key
-        );
-    }
-    let root = build_tree(entries, &folders);
-
+    output: &mut dyn Write,
+) -> Result<ExportReport> {
+    let (entries, skipped, renamed) = collect_entries(views, folders, totp_format);
+    let root = build_tree(entries, folders);
     match version {
         KdbxVersion::V3 => {
             let composite_key =
-                super::kdbx::composite_key(credentials.password, credentials.keyfile)?;
-            save_replacing(output_path, |file| {
-                super::kdbx3::write_kdbx3(file, &composite_key, &root)
-                    .with_context(|| format!("Cannot write KDBX to {}", output_path.display()))
-            })
+                crate::kdbx::composite_key(credentials.password, credentials.keyfile)?;
+            crate::kdbx3::write_kdbx3(output, &composite_key, &root)
+                .context("Cannot write KDBX")?;
         }
-        KdbxVersion::V4 => write_kdbx4(output_path, credentials, &root),
-    }?;
-
-    println!("Done");
-    Ok(())
+        KdbxVersion::V4 => write_kdbx4(output, credentials, &root)?,
+    }
+    Ok(ExportReport { skipped, renamed })
 }
 
 /// A custom field exported under another name, its own being taken.
@@ -226,6 +213,7 @@ pub struct KeePassGroup {
 }
 
 impl KeePassGroup {
+    #[must_use]
     pub fn named(name: &str) -> Self {
         Self {
             name: name.to_owned(),
@@ -394,28 +382,29 @@ fn build_tree(entries: Vec<(Option<String>, KeePassEntry)>, folders: &[Folder]) 
     root
 }
 
-fn write_kdbx4(path: &Path, credentials: &Credentials<'_>, root: &KeePassGroup) -> Result<()> {
+fn write_kdbx4(
+    output: &mut dyn Write,
+    credentials: &Credentials<'_>,
+    root: &KeePassGroup,
+) -> Result<()> {
     use keepass::{config::DatabaseConfig, db::Database, DatabaseKey};
 
+    if credentials.password.is_none() && credentials.keyfile.is_none() {
+        bail!("A KDBX 4 file needs a password or a key file");
+    }
     let mut key = DatabaseKey::new();
     if let Some(password) = credentials.password {
         key = key.with_password(password);
     }
     if let Some(mut keyfile) = credentials.keyfile {
-        key = key.with_keyfile(&mut keyfile)?;
-    }
-    if credentials.password.is_none() && credentials.keyfile.is_none() {
-        anyhow::bail!("A KDBX 4 file needs a password or a key file");
+        key = key
+            .with_keyfile(&mut keyfile)
+            .context("Cannot read the key file")?;
     }
     let mut database = Database::new(DatabaseConfig::default());
     database.meta.database_name = Some(DATABASE_NAME.into());
     database.root = keepass_group(root);
-
-    save_replacing(path, |file| {
-        database
-            .save(file, key)
-            .with_context(|| format!("Cannot write KDBX to {}", path.display()))
-    })
+    database.save(output, key).context("Cannot write KDBX")
 }
 
 fn keepass_group(group: &KeePassGroup) -> keepass::db::Group {
@@ -447,41 +436,6 @@ fn keepass_group(group: &KeePassGroup) -> keepass::db::Group {
         converted.children.push(Node::Group(keepass_group(child)));
     }
     converted
-}
-
-/// Write a sibling file then rename it over `path`: a failed export never damages the
-/// previous one. The file is readable by its owner only on Unix.
-pub fn save_replacing(
-    path: &Path,
-    write: impl FnOnce(&mut std::fs::File) -> Result<()>,
-) -> Result<()> {
-    let file_name = path
-        .file_name()
-        .with_context(|| format!("{} is not a file path", path.display()))?;
-    let temporary = path.with_file_name(format!(
-        ".{}.{}.tmp",
-        file_name.to_string_lossy(),
-        std::process::id()
-    ));
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    let written = options
-        .open(&temporary)
-        .with_context(|| format!("Cannot create {}", temporary.display()))
-        .and_then(|mut file| {
-            write(&mut file)?;
-            file.sync_all().context("Cannot flush the export")
-        })
-        .and_then(|()| {
-            std::fs::rename(&temporary, path)
-                .with_context(|| format!("Cannot replace {}", path.display()))
-        });
-    if written.is_err() {
-        let _ = std::fs::remove_file(&temporary);
-    }
-    written
 }
 
 /// Return folders in BFS order (parents before children). A folder whose
@@ -876,8 +830,7 @@ mod tests {
 
     #[test]
     fn test_write_kdbx4_writes_the_tree() {
-        let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("export.kdbx");
+        let mut file = Vec::new();
         let mut root = KeePassGroup::named(ROOT_GROUP_NAME);
         let mut folder = KeePassGroup::named("folder");
         let mut entry = make_entry("nested");
@@ -889,10 +842,10 @@ mod tests {
             keyfile: None,
         };
 
-        write_kdbx4(&path, &credentials, &root).unwrap();
+        write_kdbx4(&mut file, &credentials, &root).unwrap();
 
         let database = Database::open(
-            &mut std::fs::File::open(&path).unwrap(),
+            &mut file.as_slice(),
             DatabaseKey::new().with_password("master"),
         )
         .unwrap();
@@ -919,14 +872,13 @@ mod tests {
 
     #[test]
     fn test_write_kdbx4_refuses_a_file_without_credentials() {
-        let directory = tempfile::tempdir().unwrap();
         let credentials = Credentials {
             password: None,
             keyfile: None,
         };
 
         let error = write_kdbx4(
-            &directory.path().join("export.kdbx"),
+            &mut Vec::new(),
             &credentials,
             &KeePassGroup::named(ROOT_GROUP_NAME),
         )
@@ -936,34 +888,5 @@ mod tests {
             error.to_string(),
             "A KDBX 4 file needs a password or a key file"
         );
-    }
-
-    #[test]
-    fn test_save_replacing_keeps_the_previous_file_when_writing_fails() {
-        let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("backup.kdbx");
-        std::fs::write(&path, "previous backup").unwrap();
-
-        let result = save_replacing(&path, |_| anyhow::bail!("disk full"));
-
-        assert!(result.is_err());
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), "previous backup");
-        assert_eq!(
-            std::fs::read_dir(directory.path()).unwrap().count(),
-            1,
-            "temporary file left"
-        );
-    }
-
-    #[test]
-    fn test_save_replacing_replaces_the_file() {
-        use std::io::Write;
-        let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("backup.kdbx");
-        std::fs::write(&path, "previous backup").unwrap();
-
-        save_replacing(&path, |file| Ok(file.write_all(b"new backup")?)).unwrap();
-
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new backup");
     }
 }

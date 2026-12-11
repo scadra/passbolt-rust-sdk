@@ -17,6 +17,9 @@ flowchart TD
     ffi["<b>passbolt-ffi</b><br/>UniFFI: Python, Java, Kotlin,<br/>Swift, C#, Go, Ruby<br/>native + totp"]
     wasm["<b>passbolt-wasm</b><br/>wasm-bindgen: JavaScript, TypeScript<br/>fetch, OpenPGP.js<br/>no default features; openpgpjs on wasm32"]
     php["<b>passbolt-php</b><br/>C ABI in JSON, for PHP FFI<br/>native + totp"]
+    keepass["<b>passbolt-keepass</b><br/>KDBX 3.1 and 4 import and export<br/>no default features"]
+    sdk --> keepass
+    keepass --> cli
     sdk --> cli
     sdk --> ffi
     sdk --> wasm
@@ -26,7 +29,8 @@ flowchart TD
 | Crate | Depends on | HTTP | Async runtime |
 |---|---|---|---|
 | `passbolt-sdk` | none of the others | any `HttpClient`; `NativeHttpClient` with `native` | the caller's |
-| `passbolt-cli` | `passbolt-sdk` (`native`, `totp`) | `NativeHttpClient` | tokio |
+| `passbolt-keepass` | `passbolt-sdk` (no default features): its exchange types | none: bytes in, bytes out | none |
+| `passbolt-cli` | `passbolt-sdk` (`native`, `totp`), `passbolt-keepass` | `NativeHttpClient` | tokio |
 | `passbolt-ffi` | `passbolt-sdk` (`native`, `totp`) | `NativeHttpClient` | a tokio runtime of 2 worker threads, in a `static` |
 | `passbolt-wasm` | `passbolt-sdk` (no default features, `openpgpjs` on `wasm32`) | `WasmHttpClient` (`fetch`) | the JavaScript event loop |
 | `passbolt-php` | `passbolt-sdk` (`native`, `totp`) | `NativeHttpClient` | a tokio runtime of 2 worker threads, in a `static`, each call blocking on it |
@@ -229,7 +233,7 @@ which falls back to `/password-generator/settings.json` on servers before 4.2.
 | `util/output.rs`, `util/columns.rs`, `util/shapes.rs` | Tables and JSON output |
 | `util/cel.rs` | `--filter` expressions |
 | `util/resources.rs`, `util/password.rs`, `util/mfa.rs` | Resource fields, passphrase and TOTP prompts |
-| `keepass/` | KDBX reading and writing |
+| `keepass/` | The KeePass export: lists the resources, writes them with `passbolt-keepass`, replaces the file safely (`save_replacing`) |
 | `tui/` | `passbolt tui` (feature `tui`): `app.rs` state, `ui.rs` drawing, `form.rs` editing, `clipboard.rs` |
 
 Each command but `exec` and `tui` runs under the `--timeout` deadline (`with_deadline`).

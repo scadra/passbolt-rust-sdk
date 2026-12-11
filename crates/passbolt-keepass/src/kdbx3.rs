@@ -13,9 +13,9 @@
 //! KDBX 3.1 writer, the format the browser extension writes: AES-KDF, AES-256-CBC, `GZip`, a
 //! hashed block stream and Salsa20 protected values, as `KeePass` 2.x writes it.
 
+use crate::error::{Context, Result};
 use aes::cipher::{generic_array::GenericArray, BlockEncrypt, KeyInit, KeyIvInit, StreamCipher};
 use aes::Aes256;
-use anyhow::{Context, Result};
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use cbc::cipher::{block_padding::Pkcs7, BlockEncryptMut};
 use rand::{rngs::OsRng, RngCore};
@@ -176,6 +176,7 @@ fn master_key(
 }
 
 /// SHA-256 of the composite key encrypted `rounds` times with AES-256 keyed by `seed`.
+#[must_use]
 pub fn aes_kdf(composite_key: &[u8; 32], seed: &[u8; 32], rounds: u64) -> Zeroizing<[u8; 32]> {
     let mut transformed = Zeroizing::new(*composite_key);
     let cipher = Aes256::new(GenericArray::from_slice(seed));
@@ -205,6 +206,7 @@ fn write_hashed_blocks(output: &mut Vec<u8>, data: &[u8]) -> Result<()> {
     Ok(())
 }
 
+#[must_use]
 pub fn sha256(data: &[u8]) -> [u8; 32] {
     Sha256::digest(data).into()
 }
@@ -411,8 +413,8 @@ fn push_escaped(xml: &mut String, text: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::keepass::export::EntryField;
-    use crate::keepass::kdbx::{self, composite_key};
+    use crate::export::EntryField;
+    use crate::kdbx::{self, composite_key};
     use keepass::config::{
         CompressionConfig, DatabaseVersion, InnerCipherConfig, KdfConfig, OuterCipherConfig,
     };

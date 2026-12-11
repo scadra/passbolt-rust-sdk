@@ -169,7 +169,8 @@ fn a_kdbx_file_is_imported_into_its_root_group_folder(
     #[case] credentials: &[&str],
     #[case] passwords: &[&str],
 ) {
-    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/kdbx");
+    let fixtures =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../passbolt-keepass/tests/fixtures/kdbx");
     let keyfile = fixtures.join("kdbx-keyfile.key");
     let mut arguments: Vec<&str> = credentials
         .iter()
@@ -223,7 +224,7 @@ fn a_keepass_export_without_password_imports_back() {
 #[test]
 fn a_kdbx_file_with_a_wrong_password_is_refused() {
     let file = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/kdbx/kdbx-protected-password.kdbx");
+        .join("../passbolt-keepass/tests/fixtures/kdbx/kdbx-protected-password.kdbx");
 
     passbolt()
         .args(["import", "-f", file.to_str().unwrap(), "-p", "wrong"])

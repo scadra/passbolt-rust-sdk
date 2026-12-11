@@ -210,10 +210,10 @@ fn icon(entry: &Entry) -> Option<serde_json::Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::keepass::kdbx;
+    use crate::kdbx;
     use rstest::rstest;
 
-    const KEYFILE: &[u8] = include_bytes!("../../tests/fixtures/kdbx/kdbx-keyfile.key");
+    const KEYFILE: &[u8] = include_bytes!("../tests/fixtures/kdbx/kdbx-keyfile.key");
 
     /// The browser extension's test file `name`, opened.
     fn open(name: &str, password: Option<&str>, keyfile: Option<&[u8]>) -> kdbx::Group {
