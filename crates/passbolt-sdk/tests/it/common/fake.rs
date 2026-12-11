@@ -24,7 +24,7 @@ use passbolt_sdk::{HttpClient, HttpResponse, TransportError};
 use serde_json::{json, Value};
 
 use super::keys::{TestKey, ADA, SERVER};
-use super::{data, ADA_ID, BASE_URL, BETTY_ID, CAROL_ID, CSRF_TOKEN, ERIN_ID};
+use super::{data, ADA_ID, BASE_URL, BETTY_ID, CAROL_ID, CSRF_TOKEN, ERIN_ID, EXTENSION_URL};
 
 /// Paths reachable while MFA is pending (`MfaRequiredCheckMiddleware::isRouteWhiteListed`).
 const MFA_WHITELIST: [&str; 3] = ["/auth/login", "/auth/logout", "/mfa/verify"];
@@ -345,7 +345,10 @@ impl FakePassbolt {
         headers: &[(&str, &str)],
         body: Option<&[u8]>,
     ) -> HttpResponse {
-        let path_and_query = url.strip_prefix(BASE_URL).unwrap_or(url);
+        let path_and_query = url
+            .strip_prefix(BASE_URL)
+            .or_else(|| url.strip_prefix(EXTENSION_URL))
+            .unwrap_or(url);
         let (path, query) = path_and_query
             .split_once('?')
             .unwrap_or((path_and_query, ""));

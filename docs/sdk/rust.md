@@ -321,6 +321,36 @@ for revision in client.get_secret_revisions(&resource.id, true).await? {
 }
 ```
 
+## Account recovery
+
+On Passbolt Pro, `get_account_recovery_policy` reads the policy of the organization
+(`AccountRecoveryPolicyKind`: `Disabled`, `OptIn`, `OptOut`, `Mandatory`) and its public key;
+`account_recovery_key_issues` checks that key against the strict rules of the server (rPGP).
+
+An administrator reviews the requests of users who lost their key
+(`get_account_recovery_requests`, `get_account_recovery_request`) with the private key of the
+organization: `organization_recovery_key` checks it is the key of the policy and that the
+passphrase unlocks it. `approve_account_recovery_request` decrypts the secret of the user's
+backup with it, checks it as the browser extension does (written for this server, for this
+user, for their current key; a secret of another type is refused), and encrypts it for the key
+of the request, signed by the organization and the administrator.
+`reject_account_recovery_request` rejects one.
+
+```rust
+let policy = client.get_account_recovery_policy().await?;
+let organization_key = client
+    .organization_recovery_key(&policy, &armored_organization_key, passphrase)
+    .await?;
+client
+    .approve_account_recovery_request(&request_id, &organization_key)
+    .await?;
+```
+
+For the user, `account_recovery_invitation_due` tells whether to invite them to back up their
+key (the policy asks for it, they have not answered, they have not put it off with
+`postpone_account_recovery_invitation` in this session; the server keeps no trace of it), and
+`account_recovery_user_setting` what they answered. Backing up the key is not in the SDK yet.
+
 ## Generate a password
 
 The `generator` module generates passwords, passphrases and PIN codes as the extension does. It

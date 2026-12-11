@@ -33,11 +33,17 @@ use crate::transfer::{DeleteBlockers, Transfer};
 #[allow(clippy::wildcard_imports)] // too many types to enumerate explicitly
 use crate::types::*;
 
+mod account_recovery;
 mod lock;
 mod metadata_trust;
 mod request;
 mod secret_revisions;
 mod server;
+pub use account_recovery::{
+    AccountRecoveryOrganizationPublicKey, AccountRecoveryPolicy, AccountRecoveryPolicyKind,
+    AccountRecoveryPrivateKey, AccountRecoveryPrivateKeyPassword, AccountRecoveryRequest,
+    AccountRecoveryRequestStatus, AccountRecoveryUserSettingStatus, OrganizationRecoveryKey,
+};
 pub use lock::{PassphraseFuture, PassphraseProvider};
 pub use metadata_trust::{MetadataKeyTrust, MissingMetadataKeys};
 pub use request::{RequestBody, RequestMethod};
@@ -107,6 +113,8 @@ pub struct PassboltSdk<H: HttpClient> {
     /// Whether an MFA challenge the client does not answer is reported with its providers
     /// ([`AuthError::MfaChallenge`]) rather than as before.
     report_mfa_providers: AtomicBool,
+    /// Whether the user put off the invitation to back up their key, until the next login.
+    account_recovery_postponed: AtomicBool,
     /// TOTP codes refused during this session, against [`MAX_MFA_FAILURES`].
     mfa_failures: AtomicU32,
 }
@@ -342,6 +350,7 @@ impl<H: HttpClient> PassboltSdk<H> {
             mfa_provider,
             mfa_attempts: max_attempts.clamp(1, MAX_MFA_FAILURES),
             report_mfa_providers: AtomicBool::new(false),
+            account_recovery_postponed: AtomicBool::new(false),
             mfa_failures: AtomicU32::new(0),
         })
     }

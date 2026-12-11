@@ -1,0 +1,18 @@
+{
+  "id": "1a2b3c4d-0000-4000-8000-0000000000a1",
+  "policy": "opt-out",
+  "public_key_id": "1a2b3c4d-0000-4000-8000-0000000000a2",
+  "created": "2025-09-16T10:00:00+00:00",
+  "modified": "2025-09-16T10:00:00+00:00",
+  "created_by": "8b6c3a10-0000-4000-8000-00000000a0da",
+  "modified_by": "8b6c3a10-0000-4000-8000-00000000a0da",
+  "account_recovery_organization_public_key": {
+    "id": "1a2b3c4d-0000-4000-8000-0000000000a2",
+    "fingerprint": "28FBD1034880416B2B8CA75A289BCE03F3C0893F",
+    "armored_key": "",
+    "created": "2025-09-16T10:00:00+00:00",
+    "modified": "2025-09-16T10:00:00+00:00",
+    "created_by": "8b6c3a10-0000-4000-8000-00000000a0da",
+    "modified_by": "8b6c3a10-0000-4000-8000-00000000a0da"
+  }
+}

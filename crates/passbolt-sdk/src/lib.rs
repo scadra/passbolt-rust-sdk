@@ -69,8 +69,11 @@ pub mod user;
 // ── Public re-exports ──────────────────────────────────────────────────────────
 
 pub use client::{
-    DecryptedSecretRevision, FolderQuery, GroupQuery, LoginStep, MetadataKeyTrust,
-    MissingMetadataKeys, PassboltSdk, PassboltServer, PassphraseFuture, PassphraseProvider,
+    AccountRecoveryOrganizationPublicKey, AccountRecoveryPolicy, AccountRecoveryPolicyKind,
+    AccountRecoveryPrivateKey, AccountRecoveryPrivateKeyPassword, AccountRecoveryRequest,
+    AccountRecoveryRequestStatus, AccountRecoveryUserSettingStatus, DecryptedSecretRevision,
+    FolderQuery, GroupQuery, LoginStep, MetadataKeyTrust, MissingMetadataKeys,
+    OrganizationRecoveryKey, PassboltSdk, PassboltServer, PassphraseFuture, PassphraseProvider,
     PendingLogin, RequestBody, RequestMethod, ResourceQuery, RevisionSecret, SecretRevision,
     SecretRevisionsSettings, UserQuery,
 };

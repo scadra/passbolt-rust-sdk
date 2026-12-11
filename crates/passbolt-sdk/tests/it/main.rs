@@ -15,6 +15,7 @@
 
 mod common;
 
+mod account_recovery;
 mod auth;
 mod create_v5;
 mod endpoints;

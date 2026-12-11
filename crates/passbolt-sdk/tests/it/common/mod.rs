@@ -24,6 +24,8 @@ pub use fake::FakePassbolt;
 pub use keys::{ADA, BETTY, CAROL, ERIN, METADATA, SERVER};
 
 pub const BASE_URL: &str = "https://passbolt.test";
+/// The server of the test data of the browser extension, which its encrypted data names.
+pub const EXTENSION_URL: &str = "https://passbolt.local";
 pub const CSRF_TOKEN: &str = "csrf-test-token";
 
 // Must match tests/fixtures/data.

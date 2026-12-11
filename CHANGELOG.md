@@ -4,6 +4,15 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Rust: account recovery (Passbolt Pro), as the browser extension runs it.
+  `get_account_recovery_policy` (`AccountRecoveryPolicy`) and `account_recovery_key_issues`;
+  `get_account_recovery_requests` and `get_account_recovery_request`;
+  `organization_recovery_key` (`OrganizationRecoveryKey`: the key of the policy, unlocked);
+  `approve_account_recovery_request`, which checks the secret of the backup (server, user,
+  current key, type) before it encrypts it for the key of the request, signed by the
+  organization and the administrator, and `reject_account_recovery_request`;
+  `account_recovery_user_setting`, `account_recovery_invitation_due` and
+  `postpone_account_recovery_invitation`. Tested against the data of the browser extension
 - Rust: the history of secrets (Passbolt 5.7). `get_secret_revisions` reads the revisions of a
   secret (`SecretRevision`, with its author and the user's encrypted copy),
   `decrypt_secret_revision` decrypts one into a `ProtectedSecret` and names the writer whose key

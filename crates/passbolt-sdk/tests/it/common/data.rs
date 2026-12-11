@@ -294,3 +294,53 @@ pub fn secret_revisions(newest: &str, oldest: &str) -> Value {
     revisions[1]["secrets"][0]["data"] = oldest.into();
     revisions
 }
+
+/// The account recovery fixtures of the browser extension.
+macro_rules! account_recovery {
+    ($file:literal) => {
+        include_str!(concat!("../../fixtures/account_recovery/", $file))
+    };
+}
+
+pub const ORGANIZATION_PRIVATE_KEY: &str = account_recovery!("organization_private.asc");
+pub const ORGANIZATION_PASSPHRASE: &str = "account-recovery-organization@passbolt.dev";
+pub const REQUEST_PRIVATE_KEY: &str = account_recovery!("request_private.asc");
+pub const REQUEST_PASSPHRASE: &str = "account-recovery-request@passbolt.dev";
+pub const ORGANIZATION_PUBLIC_KEY: &str = account_recovery!("organization_public.asc");
+/// The secret of the backup of ada of the extension, for the key of the organization.
+pub const ADA_BACKUP_SECRET: &str = account_recovery!("ada_password.asc");
+/// A secret of ada's backup of another type than a backup secret.
+pub const SUBSTITUTED_BACKUP_SECRET: &str = account_recovery!("substitution_password.asc");
+/// Ada of the extension, whose backup the requests ask for.
+pub const EXTENSION_ADA_ID: &str = "f848277c-5398-58f8-a82a-72397af2d450";
+
+pub fn account_recovery_policy() -> Value {
+    let mut policy = fixture!("account_recovery_policy.json");
+    policy["account_recovery_organization_public_key"]["armored_key"] =
+        ORGANIZATION_PUBLIC_KEY.into();
+    policy
+}
+
+/// A pending request of ada of the extension, its backup secret `backup_secret`.
+pub fn account_recovery_request(backup_secret: &str) -> Value {
+    let mut request = fixture!("account_recovery_request.json");
+    request["armored_key"] = account_recovery!("request_public.asc").into();
+    request["account_recovery_private_key"]["account_recovery_private_key_passwords"][0]["data"] =
+        backup_secret.into();
+    request
+}
+
+/// Ada of the extension, served with `armored_key`.
+pub fn extension_ada(armored_key: &str, fingerprint: &str) -> Value {
+    let mut user = user("ada");
+    user["id"] = EXTENSION_ADA_ID.into();
+    user["gpgkey"]["user_id"] = EXTENSION_ADA_ID.into();
+    user["gpgkey"]["armored_key"] = armored_key.into();
+    user["gpgkey"]["fingerprint"] = fingerprint.into();
+    user
+}
+
+pub const EXTENSION_ADA_PUBLIC_KEY: &str = account_recovery!("ada_public.asc");
+pub const EXTENSION_ADA_FINGERPRINT: &str = "03F60E958F4CB29723ACDF761353B5B15D9B054F";
+pub const EXTENSION_BETTY_PUBLIC_KEY: &str = account_recovery!("betty_public.asc");
+pub const EXTENSION_BETTY_FINGERPRINT: &str = "A754860C3ADE5AB04599025ED3F1FE4BE61D7009";
