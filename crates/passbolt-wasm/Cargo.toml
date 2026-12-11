@@ -37,6 +37,8 @@ getrandom = { version = "0.2", features = ["js"] }
 # The SDK generates v4 UUIDs; `js` gives uuid a randomness source on wasm32.
 uuid = { version = "1", features = ["js"] }
 secrecy = "0.10.3"
+zeroize = "1"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 # The passphrase provider wraps a JS function, which is not `Send`: WASM runs on one thread.
 send_wrapper = { version = "0.6", features = ["futures"] }
 

@@ -4,6 +4,12 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- JavaScript: `PrivateKey` and `PublicKey`, keys read once and unlocked once as the browser
+  extension uses OpenPGP.js, and on rPGP `signAndEncrypt`, `decrypt`, `decryptWithSignatures`,
+  `decryptKeepingSessionKey`, `decryptWithSessionKey`, `signDetached`, `verifyDetached`,
+  `signCleartext`, `verifyCleartext`, `encryptWithPassword`, `decryptWithPassword`,
+  `generateKey`, `certifyKey`, `keyCertifications`; `key.info()`, `publicKey()`,
+  `changePassphrase()`, `revoke()`
 - JavaScript: `PassboltSession.resume`, a session on the one the browser holds (the browser
   extension's), without a second login; `request` and `requestRaw` for the endpoints the SDK
   does not model; `lock`, `unlock`, `isLocked` and `setPassphraseProvider`;

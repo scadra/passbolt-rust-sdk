@@ -344,6 +344,36 @@ const armored = await encryptMessage(new TextEncoder().encode("hello"), [publicK
 const plaintext = new TextDecoder().decode(await decryptMessage(armored, privateKeyArmored, passphrase));
 ```
 
+### Keys read once, as the browser extension uses OpenPGP.js
+
+`PrivateKey.read(armored)` and `PublicKey.read(armored)` read a key once; `await key.unlock(passphrase)`
+unlocks a private key once, as OpenPGP.js decrypts one. The functions then take the key objects,
+which stay usable after each call (an array of them too). On rPGP.
+
+| Function | Does |
+|---|---|
+| `signAndEncrypt(text, recipients, signingKeys?)` | A UTF-8 text message for `recipients`, signed by each key |
+| `decrypt(armoredMessage, key, verificationKeys?)` | The data; with keys, `SIGNATURE_INVALID` unless one of them signed |
+| `decryptWithSignatures(armoredMessage, key, verificationKeys)` | `{ data, signatures: [{ issuerFingerprint, created, valid }] }`, never refused for its signatures |
+| `decryptKeepingSessionKey(armoredMessage, key)`, `decryptWithSessionKey(armoredMessage, sessionKey)` | The session key as Passbolt stores it (`9:HEX`) |
+| `signDetached(data, key)`, `verifyDetached(data, signature, keys)` | Signatures apart from their data, as the extension signs what it stores |
+| `signCleartext(text, key)`, `verifyCleartext(armoredMessage, keys)` | Signatures in the clear (the account kit) |
+| `encryptWithPassword(text, password, signingKeys?)`, `decryptWithPassword(armoredMessage, password, verificationKeys?)` | Password encryption (the backup of account recovery) |
+| `generateKey({ name, email, type?, rsaBits?, passphrase?, date? })` | `{ privateKey, publicKey, fingerprint }`: Ed25519 + Curve25519, or RSA 3072/4096 |
+| `certifyKey(publicKey, signingKeys)`, `keyCertifications(publicKey, keys)` | `signAllUsers`, `verifyAllUsers` |
+| `key.info()`, `key.publicKey()`, `key.changePassphrase(newPassphrase)`, `key.revoke()` | What a key is (`issues`: what the server refuses in it), and what is done to it |
+
+```ts
+import { PrivateKey, PublicKey, decrypt, signAndEncrypt } from "@switch-case/passbolt-sdk";
+
+const key = PrivateKey.read(privateKeyArmored);
+await key.unlock(passphrase);
+const recipient = PublicKey.read(publicKeyArmored);
+const message = await signAndEncrypt('{"password":"s3cr3t"}', [recipient], [key]);
+const data = await decrypt(message, key, [PublicKey.read(await key.publicKey())]);
+console.log(new TextDecoder().decode(data), key.fingerprint);
+```
+
 ## Methods
 
 | Area | Methods |
@@ -358,7 +388,9 @@ const plaintext = new TextDecoder().decode(await decryptMessage(armored, private
 | Settings | `getPasswordPolicies`, `savePasswordPolicies`, `getPasswordExpirySettings`, `savePasswordExpirySettings`, `deletePasswordExpirySettings`, `listResourceTypes`, `getMetadataTypesSettings`, `saveMetadataTypesSettings`, `getMetadataKeysSettings`, `saveMetadataKeysSettings` |
 | Other | `searchAros`, `checkPasswordPwned` (a `number`) |
 
-The functions outside a session: `encryptMessage`, `decryptMessage`, `getKeyFingerprint`,
+The functions outside a session: `encryptMessage`, `decryptMessage`, `getKeyFingerprint`, the
+key classes `PrivateKey` and `PublicKey` and the functions of
+[keys read once](#keys-read-once-as-the-browser-extension-uses-openpgpjs),
 `isPassboltError`, and the generator: `generatePassword`, `generatePassphrase`, `generateSecret`,
 `generatePinCode`, `secretEntropy`, `secretStrength`.
 

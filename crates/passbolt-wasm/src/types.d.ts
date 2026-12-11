@@ -78,6 +78,78 @@ export interface RawResponse {
   body: Uint8Array;
 }
 
+/** What `PrivateKey.info()` and `PublicKey.info()` read of a key. */
+export interface KeyInfo {
+  /** In upper-case hexadecimal. */
+  fingerprint: string;
+  /** The 64-bit key id, in upper-case hexadecimal. */
+  keyId: string;
+  /** `RSA`, `EdDSALegacy`, `ECDSA`, `Ed25519`... */
+  algorithm: string;
+  /** The size of an RSA key. */
+  bits: number | null;
+  /** `Curve25519`, `P-256`... */
+  curve: string | null;
+  /** ISO 8601. */
+  created: string;
+  /** ISO 8601; `null` for a key that does not expire. */
+  expires: string | null;
+  /** `Name <email>`. */
+  userIds: string[];
+  revoked: boolean;
+  canEncrypt: boolean;
+  private: boolean;
+  locked: boolean;
+  /** What the Passbolt server refuses in it; empty when it accepts it. */
+  issues: string[];
+}
+
+/** A signature of a decrypted message. */
+export interface SignatureCheck {
+  issuerFingerprint: string | null;
+  created: string | null;
+  /** One of the verification keys verifies it. */
+  valid: boolean;
+}
+
+export interface DecryptedWithSignatures {
+  data: Uint8Array;
+  signatures: SignatureCheck[];
+}
+
+export interface DecryptedWithSessionKey {
+  data: Uint8Array;
+  /** As Passbolt stores it: `<algorithm id>:<HEX>`. */
+  sessionKey: string;
+}
+
+/** The options of `generateKey`, as the browser extension generates keys. */
+export interface KeyGenerationOptions {
+  name: string;
+  email: string;
+  /** `ecc`: Ed25519 and its Curve25519 subkey (default); `rsa`: `rsaBits`, 3072 or 4096. */
+  type?: "rsa" | "ecc";
+  rsaBits?: 3072 | 4096;
+  /** None: a key without passphrase, as the shared metadata keys are. */
+  passphrase?: string;
+  /** The creation date; default: now. */
+  date?: Date;
+}
+
+export interface GeneratedKey {
+  privateKey: string;
+  publicKey: string;
+  fingerprint: string;
+}
+
+/** A certification of a key by another key. */
+export interface KeyCertification {
+  userId: string;
+  issuerFingerprint: string | null;
+  created: string | null;
+  valid: boolean;
+}
+
 /** What every rejected promise and thrown error of the SDK carries in `code`. */
 export type PassboltErrorCode =
   | "NETWORK"

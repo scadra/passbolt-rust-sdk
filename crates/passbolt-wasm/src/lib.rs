@@ -18,7 +18,10 @@
 //! Exports `PassboltSession` for authenticated API operations and
 //! stateless crypto functions for progressive openpgp.js replacement.
 
+mod crypto;
 mod http;
+
+pub use crate::crypto::*;
 
 use passbolt_sdk::config::SdkConfig;
 use passbolt_sdk::error::PassboltError;
