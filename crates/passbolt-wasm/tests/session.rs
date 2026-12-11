@@ -887,14 +887,14 @@ async fn an_endpoint_the_sdk_does_not_model_is_called_with_the_session() {
         .request(
             "GET".into(),
             "/rbacs/me.json?contain[ui_action]=1".into(),
-            JsValue::UNDEFINED,
+            None,
         )
         .await);
     let created = ok(session
         .request(
             "post".into(),
             "/comments/resource/x.json".into(),
-            from_json(&json!({"content": "hi"})),
+            Some(from_json(&json!({"content": "hi"})).unchecked_into()),
         )
         .await);
 

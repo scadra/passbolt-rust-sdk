@@ -552,13 +552,12 @@ impl PassboltSession {
         &self,
         method: String,
         path: String,
-        #[wasm_bindgen(unchecked_param_type = "unknown")] body: JsValue,
+        body: Option<js_sys::Object>,
     ) -> Result<JsValue, JsValue> {
         let method = request_method(&method)?;
-        let body: Option<serde_json::Value> = if body.is_undefined() || body.is_null() {
-            None
-        } else {
-            Some(from_js(body, "body")?)
+        let body: Option<serde_json::Value> = match body {
+            Some(body) => Some(from_js(body.into(), "body")?),
+            None => None,
         };
         let answer: serde_json::Value = self
             .client
