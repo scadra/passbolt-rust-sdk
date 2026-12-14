@@ -19,7 +19,18 @@ This project adheres to [Semantic Versioning](http://semver.org/).
   argument asks for no verification
 - WebAssembly: the hexadecimal text of the RSA secrets handed to the BigInts is wiped
 
+### Fixed
+- `PassboltSdk::resume` (`PassboltSession.resume`) checks the passphrase it is given: a wrong
+  one is `WrongPassphrase` (`WRONG_PASSPHRASE`) at once, not at the first secret
+- Account recovery: a backup whose JSON escapes characters (the `/` of the domain) is read
+- A session cache imported twice holds its pending session keys once
+- `generate_key` refuses a key with neither name nor email; `generateKey` an invalid `date`,
+  which gave a key created in 1970
+
 ### Added
+- `decrypt_secret_revisions` (`decryptSecretRevisions` in JavaScript): a history of secrets
+  decrypted reading each of its writers from the server once, rather than once per revision
+- WebAssembly: the RSA encryption of a session key on the BigInts of the JavaScript engine too
 - WebAssembly: the RSA public key operations too (the signatures of messages, detached and
   cleartext signatures, the bindings checked when a key is read) on the BigInts of the JavaScript
   engine. Reading an RSA-4096 private key: 8.3 -> 2.6 ms

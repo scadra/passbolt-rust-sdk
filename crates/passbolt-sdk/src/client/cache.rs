@@ -135,10 +135,20 @@ impl<H: HttpClient> PassboltSdk<H> {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(keys));
         }
-        self.pending_session_keys
+        // The same cache imported twice holds its pending keys once.
+        let mut held = self
+            .pending_session_keys
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .extend(pending);
+            .unwrap_or_else(PoisonError::into_inner);
+        for key in pending {
+            if !held
+                .iter()
+                .any(|known| known.resource_id == key.resource_id)
+            {
+                held.push(key);
+            }
+        }
+        drop(held);
         Ok(())
     }
 }

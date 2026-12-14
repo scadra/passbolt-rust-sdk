@@ -388,7 +388,8 @@ impl<H: HttpClient> PassboltSdk<H> {
     ///
     /// The user is the one the session is of, checked to own `private_key_armored` (by its
     /// fingerprint: no passphrase needed). An empty `passphrase` gives a locked client, which
-    /// asks its [`PassphraseProvider`] or waits for [`Self::unlock`]. A session the server no
+    /// asks its [`PassphraseProvider`] or waits for [`Self::unlock`]; one that does not unlock
+    /// the key is [`CryptoError::WrongPassphrase`](crate::CryptoError::WrongPassphrase). A session the server no
     /// longer knows is [`AuthError::SessionExpired`]; one waiting for MFA, the MFA error of the
     /// client ([`AuthError::MfaRequired`] or, reported, [`AuthError::MfaChallenge`]).
     pub async fn resume(http: H, sdk_config: &SdkConfig) -> Result<Self, PassboltError> {
@@ -415,6 +416,16 @@ impl<H: HttpClient> PassboltSdk<H> {
             1,
         );
         client.resume_session().await?;
+        // A passphrase given is checked now, as `unlock` checks it: a wrong one would only show
+        // at the first secret otherwise.
+        let given = client
+            .passphrase
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if let (Some(passphrase), Some(public_key)) = (given, client.public_key.get()) {
+            client.check_passphrase(public_key, &passphrase).await?;
+        }
         Ok(client)
     }
 

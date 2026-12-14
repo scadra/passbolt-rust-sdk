@@ -14,7 +14,7 @@
 //! what it decrypted, carried over to the next client.
 
 use passbolt_sdk::types::Resource;
-use passbolt_sdk::{AuthError, PassboltError, PassboltSdk};
+use passbolt_sdk::{AuthError, CryptoError, PassboltError, PassboltSdk};
 use secrecy::SecretString;
 use serde_json::json;
 
@@ -102,6 +102,30 @@ async fn a_session_the_server_no_longer_knows_has_expired() {
 }
 
 #[tokio::test]
+async fn a_session_is_not_resumed_with_a_passphrase_that_does_not_unlock_the_key() {
+    let fake = fake_serving_resource(
+        "password-and-description",
+        r#"{"password":"s3cr3t","description":""}"#,
+        ada_owner_permissions(),
+    );
+    let mut config = ada_config();
+    config.passphrase = SecretString::from("not the passphrase");
+
+    let error = PassboltSdk::resume(fake.clone(), &config)
+        .await
+        .err()
+        .unwrap();
+
+    assert!(
+        matches!(
+            error,
+            PassboltError::Crypto(CryptoError::WrongPassphrase(_))
+        ),
+        "{error:?}"
+    );
+}
+
+#[tokio::test]
 async fn a_session_resumed_without_passphrase_is_locked_until_unlocked() {
     let fake = fake_serving_resource(
         "password-and-description",
@@ -147,6 +171,25 @@ async fn the_cache_of_a_client_spares_the_next_one_the_metadata_keys() {
 
     assert_eq!(metadata.name.as_deref(), Some("GitHub"));
     assert_eq!(fake.requests_to("GET", METADATA_KEYS).len(), reads);
+}
+
+#[tokio::test]
+async fn a_cache_imported_twice_holds_its_pending_session_keys_once() {
+    let fake = server_with_metadata();
+    let first = login_ada(&fake).await;
+    first
+        .decrypt_resource_metadata(&shared_resource())
+        .await
+        .unwrap();
+    let cache = first.export_session_cache().unwrap();
+    let next = resumed(&fake).await.unwrap();
+
+    next.import_session_cache(&cache).unwrap();
+    next.import_session_cache(&cache).unwrap();
+
+    let held: serde_json::Value =
+        serde_json::from_str(&next.export_session_cache().unwrap()).unwrap();
+    assert_eq!(held["pending_session_keys"].as_array().unwrap().len(), 1);
 }
 
 #[tokio::test]

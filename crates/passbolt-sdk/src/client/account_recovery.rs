@@ -18,6 +18,7 @@
 //! administrator decrypts it with the key of the organization, checks it is the one of the user
 //! who asks, and encrypts it for the key of the request, signed by the organization and by them.
 
+use std::borrow::Cow;
 use std::fmt;
 use std::sync::atomic::Ordering;
 
@@ -215,19 +216,25 @@ impl fmt::Debug for OrganizationRecoveryKey {
     }
 }
 
-/// The secret of a backup, as the user wrote it for the organization, read from the decrypted
-/// text without a copy.
+/// The secret of a backup, as the user wrote it for the organization. The secret is read from
+/// the decrypted text without a copy (128 hexadecimal digits, which JSON never escapes); the
+/// rest is copied only where JSON escapes it, as some writers escape the `/` of the domain.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DecryptedPassword<'a> {
-    #[serde(rename = "type")]
-    kind: &'a str,
-    version: &'a str,
-    domain: &'a str,
-    private_key_user_id: &'a str,
-    private_key_fingerprint: &'a str,
+    #[serde(rename = "type", borrow)]
+    kind: Cow<'a, str>,
+    #[serde(borrow)]
+    version: Cow<'a, str>,
+    #[serde(borrow)]
+    domain: Cow<'a, str>,
+    #[serde(borrow)]
+    private_key_user_id: Cow<'a, str>,
+    #[serde(borrow)]
+    private_key_fingerprint: Cow<'a, str>,
     private_key_secret: &'a str,
-    created: &'a str,
+    #[serde(borrow)]
+    created: Cow<'a, str>,
 }
 
 #[derive(Deserialize)]
@@ -498,7 +505,7 @@ impl<H: HttpClient> PassboltSdk<H> {
         if secret.len() != 128 || !secret.bytes().all(|byte| byte.is_ascii_hexdigit()) {
             return Err(refused("its backup holds no secret"));
         }
-        if DateTime::parse_from_rfc3339(decrypted.created).is_err() {
+        if DateTime::parse_from_rfc3339(&decrypted.created).is_err() {
             return Err(refused("its backup has no date"));
         }
         let user = self.get_user(&request.user_id).await?;
@@ -583,4 +590,18 @@ fn backup_password(
         return Err(refused("its secret is not the one of its backup"));
     }
     Ok(password)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_a_backup_is_read_with_the_slashes_of_its_domain_escaped() {
+        let text = r#"{"type":"account-recovery-private-key-password-decrypted-data","version":"v1","domain":"https:\/\/passbolt.local","private_key_user_id":"f848277c-5398-58f8-a82a-72397af2d450","private_key_fingerprint":"0C1D1761110D1E33C9006D1A5B1B332ED06426D3","private_key_secret":"00","created":"2025-09-16T10:00:00+00:00"}"#;
+
+        let decrypted: DecryptedPassword<'_> = serde_json::from_str(text).unwrap();
+
+        assert_eq!(decrypted.domain, "https://passbolt.local");
+    }
 }

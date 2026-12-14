@@ -553,6 +553,9 @@ pub async fn generate_key(
     }
     if let Some(date) = option(&options, "date") {
         let millis = js_sys::Date::from(date).get_time();
+        if !millis.is_finite() {
+            return Err(invalid_argument("invalid date".into()));
+        }
         #[allow(clippy::cast_possible_truncation)]
         let created = chrono::DateTime::from_timestamp_millis(millis as i64)
             .ok_or_else(|| invalid_argument("invalid date".into()))?;
