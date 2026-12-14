@@ -128,6 +128,42 @@ async fn the_revisions_are_read_without_their_secrets_otherwise() {
     assert_eq!(request.query_value("contain[secret]"), None);
 }
 
+#[tokio::test]
+async fn a_history_reads_each_of_its_writers_once() {
+    let (fake, client) = ada_reading(data::secret_revisions(
+        &ADA.encrypt_signed_by(r#"{"password":"by-betty"}"#, &BETTY),
+        &ADA.encrypt_signed_by(r#"{"password":"by-ada"}"#, &ADA),
+    ))
+    .await;
+    let revisions = client
+        .get_secret_revisions(RESOURCE_ID, true)
+        .await
+        .unwrap();
+    let history = [revisions.clone(), revisions].concat();
+    let writers: Vec<String> = history
+        .iter()
+        .take(2)
+        .map(|revision| format!("/users/{}.json", revision.created_by.clone().unwrap()))
+        .collect();
+    let read_before: Vec<usize> = writers
+        .iter()
+        .map(|path| fake.requests_to("GET", path).len())
+        .collect();
+
+    let decrypted = client.decrypt_secret_revisions(&history).await;
+
+    let signed = decrypted
+        .iter()
+        .filter(|revision| matches!(revision, Ok(Some(decrypted)) if decrypted.signed_by.is_some()))
+        .count();
+    let read: Vec<usize> = writers
+        .iter()
+        .zip(read_before)
+        .map(|(path, before)| fake.requests_to("GET", path).len() - before)
+        .collect();
+    assert_eq!((signed, read), (4, vec![1, 1]));
+}
+
 /// The scenario of the work package: several revisions encrypted for the user, each signed by
 /// the user who wrote it.
 #[tokio::test]

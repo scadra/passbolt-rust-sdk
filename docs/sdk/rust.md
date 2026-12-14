@@ -310,6 +310,8 @@ encrypted copy (the server logs it as an access to the secret). `decrypt_secret_
 decrypts a copy into a `ProtectedSecret`, wiped on drop, and names the user whose key signed it
 among those who wrote it (`signed_by`; `None` when none of them did). A copy altered on the
 server fails to decrypt, and the revision of a passkey is refused as its secret is.
+`decrypt_secret_revisions` decrypts a whole history, reading each of its writers from the
+server once, and gives a result per revision.
 `get_secret_revisions_settings`, `save_secret_revisions_settings` and
 `delete_secret_revisions_settings` handle how many revisions the server keeps.
 

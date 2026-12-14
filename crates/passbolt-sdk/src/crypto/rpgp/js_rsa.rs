@@ -280,6 +280,38 @@ pub(super) fn decrypt_session_key(
     }))
 }
 
+/// `plain` (a session key, as rPGP lays it out) encrypted for the RSA key of `public`
+/// (EME-PKCS1-v1_5), with the engine's big integers; `None` for what this module does not cover.
+pub(super) fn encrypt(public: &PublicParams, plain: &[u8]) -> Option<PkeskBytes> {
+    let PublicParams::RSA(_) = public else {
+        return None;
+    };
+    let written = public.to_bytes().ok()?;
+    let (modulus, rest) = read_mpi(&written)?;
+    let (exponent, _) = read_mpi(rest)?;
+    let size = modulus.len();
+    let padding = size.checked_sub(plain.len() + 3)?;
+    if padding < 8 {
+        return None;
+    }
+    let mut rng = rand::thread_rng();
+    let mut encoded = Zeroizing::new(Vec::with_capacity(size));
+    encoded.extend_from_slice(&[0x00, 0x02]);
+    while encoded.len() < 2 + padding {
+        let mut random = [0u8; 64];
+        rng.fill_bytes(&mut random);
+        let missing = 2 + padding - encoded.len();
+        encoded.extend(random.into_iter().filter(|byte| *byte != 0).take(missing));
+    }
+    encoded.push(0x00);
+    encoded.extend_from_slice(plain);
+    let n = big(modulus);
+    let encrypted = bytes_of(&mod_pow(&big(&encoded), exponent, &n), size)?;
+    Some(PkeskBytes::Rsa {
+        mpi: Mpi::from_slice(&encrypted),
+    })
+}
+
 /// The session key of an EME-PKCS1-v1_5 block: `00 02 <nonzero padding> 00 <algorithm> <key>
 /// <checksum>`, the checksum the sum of the key bytes.
 fn session_key_of(encoded: &[u8]) -> Option<PlainSessionKey> {

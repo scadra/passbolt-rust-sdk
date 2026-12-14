@@ -258,6 +258,36 @@ impl PassboltSession {
         }))
     }
 
+    /// `decryptSecretRevision` for each revision of a history, in their order, its writers read
+    /// from the server once each: `{ secret, signedBy }`, `undefined` without a copy for the
+    /// user, or `{ error }` for a revision that fails (the others are still decrypted).
+    #[wasm_bindgen(
+        js_name = "decryptSecretRevisions",
+        unchecked_return_type = "Array<{ secret: unknown, signedBy?: string } | { error: Error } | undefined>"
+    )]
+    pub async fn decrypt_secret_revisions(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "unknown[]")] revisions: JsValue,
+    ) -> Result<js_sys::Array, JsValue> {
+        let revisions: Vec<SecretRevision> = object_from_js(revisions, "revisions")?;
+        let decrypted = js_sys::Array::new();
+        for revision in self.client.decrypt_secret_revisions(&revisions).await {
+            decrypted.push(&match revision {
+                Ok(Some(revision)) => to_js_value(&json!({
+                    "secret": secret_json(&revision.secret),
+                    "signedBy": revision.signed_by,
+                }))?,
+                Ok(None) => JsValue::UNDEFINED,
+                Err(error) => {
+                    let failed = js_sys::Object::new();
+                    let _ = js_sys::Reflect::set(&failed, &"error".into(), &to_js_error(error));
+                    failed.into()
+                }
+            });
+        }
+        Ok(decrypted)
+    }
+
     // ── Account recovery ─────────────────────────────────────────────────
 
     #[wasm_bindgen(js_name = "getAccountRecoveryPolicy")]

@@ -409,7 +409,7 @@ console.log(new TextDecoder().decode(data), key.fingerprint);
 | Settings | `getPasswordPolicies`, `savePasswordPolicies`, `getPasswordExpirySettings`, `savePasswordExpirySettings`, `deletePasswordExpirySettings`, `listResourceTypes`, `getMetadataTypesSettings`, `saveMetadataTypesSettings`, `getMetadataKeysSettings`, `saveMetadataKeysSettings` |
 | Roles and RBAC | `getRoles`, `getMyRbacs`, `getRbacs` |
 | Metadata keys | `metadataKeyTrust`, `trustMetadataKey(fingerprint)`, `trustedMetadataKey`, `usersMissingMetadataKeys`, `shareMissingMetadataKeys(userId)`, `decryptResourceMetadata(resource)`, `savePendingSessionKeys`, `upgradeResources(sharedOnly)` |
-| History of secrets | `getSecretRevisionsSettings`, `saveSecretRevisionsSettings`, `deleteSecretRevisionsSettings`, `getSecretRevisions(resourceId, withSecrets)`, `decryptSecretRevision(revision)` |
+| History of secrets | `getSecretRevisionsSettings`, `saveSecretRevisionsSettings`, `deleteSecretRevisionsSettings`, `getSecretRevisions(resourceId, withSecrets)`, `decryptSecretRevision(revision)`, `decryptSecretRevisions(revisions)` (a history: each writer read once) |
 | Account recovery | `getAccountRecoveryPolicy`, `accountRecoveryKeyIssues`, `getAccountRecoveryRequests(userId?)`, `getAccountRecoveryRequest`, `approveAccountRecoveryRequest(requestId, organizationPrivateKey, passphrase)`, `rejectAccountRecoveryRequest`, `accountRecoveryUserSetting`, `accountRecoveryInvitationDue`, `postponeAccountRecoveryInvitation` |
 | Import | `importCsv(text, { folders?, tags? })` |
 | Other | `searchAros`, `checkPasswordPwned` (a `number`) |

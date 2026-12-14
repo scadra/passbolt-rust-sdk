@@ -420,8 +420,8 @@ impl Engine for Rpgp {
             if signed_by(
                 &keys,
                 None,
-                |key| message.verify(&FastVerifier(key)).ok(),
-                |key| message.verify(&FastVerifier(key)).ok(),
+                |key| message.verify(&FastPublic(key)).ok(),
+                |key| message.verify(&FastPublic(key)).ok(),
             ) {
                 return Ok(message.text().to_owned());
             }
@@ -470,8 +470,8 @@ impl Engine for Rpgp {
             if signed_by(
                 &keys,
                 Some(&detached.signature),
-                |key| verified(detached.verify(&FastVerifier(key), data)),
-                |key| verified(detached.verify(&FastVerifier(key), data)),
+                |key| verified(detached.verify(&FastPublic(key), data)),
+                |key| verified(detached.verify(&FastPublic(key), data)),
             ) {
                 return Ok(());
             }
@@ -539,13 +539,13 @@ impl pgp::types::SigningKey for FastSigner<'_> {
     }
 }
 
-/// A key checking signatures as rPGP checks them, but for the RSA public operation, made with the
-/// big integers of the JavaScript engine in WebAssembly (see `js_rsa`): the signatures of messages,
-/// and the bindings of a key read.
+/// A public key checking signatures and encrypting session keys as rPGP does, but for the RSA
+/// public operation, made with the big integers of the JavaScript engine in WebAssembly (see
+/// `js_rsa`): the signatures of messages, the bindings of a key read, a message for a recipient.
 #[derive(Debug)]
-struct FastVerifier<'a, K>(&'a K);
+struct FastPublic<'a, K>(&'a K);
 
-impl<K: KeyDetails> KeyDetails for FastVerifier<'_, K> {
+impl<K: KeyDetails> KeyDetails for FastPublic<'_, K> {
     fn version(&self) -> KeyVersion {
         self.0.version()
     }
@@ -575,7 +575,7 @@ impl<K: KeyDetails> KeyDetails for FastVerifier<'_, K> {
     }
 }
 
-impl<K: pgp::ser::Serialize> pgp::ser::Serialize for FastVerifier<'_, K> {
+impl<K: pgp::ser::Serialize> pgp::ser::Serialize for FastPublic<'_, K> {
     fn to_writer<W: std::io::Write>(&self, writer: &mut W) -> pgp::errors::Result<()> {
         self.0.to_writer(writer)
     }
@@ -585,7 +585,7 @@ impl<K: pgp::ser::Serialize> pgp::ser::Serialize for FastVerifier<'_, K> {
     }
 }
 
-impl<K: VerifyingKey> VerifyingKey for FastVerifier<'_, K> {
+impl<K: VerifyingKey> VerifyingKey for FastPublic<'_, K> {
     fn verify(
         &self,
         hash: HashAlgorithm,
@@ -597,6 +597,21 @@ impl<K: VerifyingKey> VerifyingKey for FastVerifier<'_, K> {
             return Ok(());
         }
         self.0.verify(hash, data, signature)
+    }
+}
+
+impl<K: pgp::types::EncryptionKey> pgp::types::EncryptionKey for FastPublic<'_, K> {
+    fn encrypt<R: rand::CryptoRng + rand::Rng>(
+        &self,
+        rng: R,
+        plain: &[u8],
+        typ: EskType,
+    ) -> pgp::errors::Result<pgp::types::PkeskBytes> {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(encrypted) = js_rsa::encrypt(self.0.public_params(), plain) {
+            return Ok(encrypted);
+        }
+        self.0.encrypt(rng, plain, typ)
     }
 }
 
@@ -891,7 +906,7 @@ fn parse_private_key(armored: &str) -> Result<SignedSecretKey, CryptoError> {
         .map_err(|error| CryptoError::KeyParse(format!("private key: {error}")))?;
     let mut own = key.clone();
     keep_own_signatures(&mut own.details, &key.fingerprint(), key.legacy_key_id());
-    let primary = FastVerifier(own.primary_key.public_key());
+    let primary = FastPublic(own.primary_key.public_key());
     own.details
         .verify_bindings(&primary)
         .and_then(|()| {
@@ -914,7 +929,7 @@ fn parse_public_key(armored: &str) -> Result<SignedPublicKey, CryptoError> {
         .map_err(|error| CryptoError::KeyParse(format!("public key: {error}")))?;
     let mut own = key.clone();
     keep_own_signatures(&mut own.details, &key.fingerprint(), key.legacy_key_id());
-    let primary = FastVerifier(&own.primary_key);
+    let primary = FastPublic(&own.primary_key);
     own.details
         .verify_bindings(&primary)
         .and_then(|()| {
@@ -1173,8 +1188,12 @@ macro_rules! encrypt_to_each {
     ($builder:ident, $keys:expr, $rng:expr) => {
         for key in $keys {
             match key {
-                EncryptionKey::Subkey(subkey) => $builder.encrypt_to_key($rng, *subkey),
-                EncryptionKey::Primary(primary_key) => $builder.encrypt_to_key($rng, *primary_key),
+                EncryptionKey::Subkey(subkey) => {
+                    $builder.encrypt_to_key($rng, &FastPublic(*subkey))
+                }
+                EncryptionKey::Primary(primary_key) => {
+                    $builder.encrypt_to_key($rng, &FastPublic(*primary_key))
+                }
             }
             .map_err(|error| CryptoError::Encrypt(error.to_string()))?;
         }

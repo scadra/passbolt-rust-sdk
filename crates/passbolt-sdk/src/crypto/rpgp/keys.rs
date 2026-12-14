@@ -31,7 +31,7 @@ use pgp::types::{CompressionAlgorithm, KeyDetails, Password, StringToKey, Timest
 use zeroize::Zeroizing;
 
 use super::{
-    parse_message, parse_private_key, parse_public_key, read, run, signed_by, FastVerifier,
+    parse_message, parse_private_key, parse_public_key, read, run, signed_by, FastPublic,
     SigningKey,
 };
 use crate::crypto::CryptoFuture;
@@ -194,6 +194,11 @@ fn generate(generation: &KeyGeneration) -> Result<GeneratedKey, CryptoError> {
         .passphrase
         .as_ref()
         .map(|passphrase| passphrase.as_str().to_owned());
+    if generation.name.is_empty() && generation.email.is_empty() {
+        return Err(CryptoError::Encrypt(
+            "a key needs a name or an email address".into(),
+        ));
+    }
     let user_id = if generation.email.is_empty() {
         generation.name.clone()
     } else if generation.name.is_empty() {
@@ -492,16 +497,8 @@ pub(super) fn signature_checks(
                 valid: signed_by(
                     signers,
                     Some(signature),
-                    |key| {
-                        message
-                            .verify_nested_explicit(index, &FastVerifier(key))
-                            .ok()
-                    },
-                    |key| {
-                        message
-                            .verify_nested_explicit(index, &FastVerifier(key))
-                            .ok()
-                    },
+                    |key| message.verify_nested_explicit(index, &FastPublic(key)).ok(),
+                    |key| message.verify_nested_explicit(index, &FastPublic(key)).ok(),
                 ),
             })
         })
@@ -540,6 +537,15 @@ mod tests {
                 .created_at(created()),
         ))
         .unwrap()
+    }
+
+    #[test]
+    fn test_a_key_is_not_generated_for_nobody() {
+        let nobody = KeyGeneration::new("", "", KeyAlgorithm::Curve25519);
+
+        let error = block_on(generate_key(nobody)).err().unwrap();
+
+        assert!(error.to_string().contains("a name or an email"), "{error}");
     }
 
     #[rstest]

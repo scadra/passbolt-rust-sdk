@@ -28,6 +28,10 @@ use crate::types::{ResourceType, User};
 
 const SETTINGS: &str = "/secret-revisions/settings.json";
 
+/// The public keys of the writers of revisions, by user id, read once for a history; `None`
+/// for a writer whose key cannot be had.
+type WriterKeys = std::collections::HashMap<String, Option<crypto::PublicKey>>;
+
 /// How many revisions of a secret the server keeps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -160,6 +164,30 @@ impl<H: HttpClient> PassboltSdk<H> {
         &self,
         revision: &SecretRevision,
     ) -> Result<Option<DecryptedSecretRevision>, PassboltError> {
+        self.decrypt_revision(revision, &mut WriterKeys::new())
+            .await
+    }
+
+    /// [`decrypt_secret_revision`](Self::decrypt_secret_revision) for each of `revisions`, in
+    /// their order: the history of a resource, whose writers are read from the server once each
+    /// rather than once per revision. A revision that fails does not stop the others.
+    pub async fn decrypt_secret_revisions(
+        &self,
+        revisions: &[SecretRevision],
+    ) -> Vec<Result<Option<DecryptedSecretRevision>, PassboltError>> {
+        let mut writer_keys = WriterKeys::new();
+        let mut decrypted = Vec::with_capacity(revisions.len());
+        for revision in revisions {
+            decrypted.push(self.decrypt_revision(revision, &mut writer_keys).await);
+        }
+        decrypted
+    }
+
+    async fn decrypt_revision(
+        &self,
+        revision: &SecretRevision,
+        writer_keys: &mut WriterKeys,
+    ) -> Result<Option<DecryptedSecretRevision>, PassboltError> {
         let Some(secret) = revision.secrets.iter().find(|secret| {
             secret
                 .user_id
@@ -181,7 +209,9 @@ impl<H: HttpClient> PassboltSdk<H> {
             return Err(passkey::undisclosed());
         }
 
-        let (plaintext, signed_by) = self.decrypt_and_find_signer(revision, secret, data).await?;
+        let (plaintext, signed_by) = self
+            .decrypt_and_find_signer(revision, secret, data, writer_keys)
+            .await?;
         if std::str::from_utf8(&plaintext).is_ok_and(passkey::is_passkey_secret) {
             return Err(passkey::undisclosed());
         }
@@ -198,6 +228,7 @@ impl<H: HttpClient> PassboltSdk<H> {
         revision: &SecretRevision,
         secret: &RevisionSecret,
         data: &str,
+        writer_keys: &mut WriterKeys,
     ) -> Result<(Zeroizing<Vec<u8>>, Option<String>), PassboltError> {
         let private_key = self.private_key();
         let passphrase = self.passphrase().await?;
@@ -222,20 +253,18 @@ impl<H: HttpClient> PassboltSdk<H> {
             }
         }
         for writer in writers {
+            if !writer_keys.contains_key(writer) {
+                writer_keys.insert(writer.to_owned(), self.writer_key(writer).await);
+            }
             // A writer who left, or whose key the SDK cannot read, cannot be checked.
-            let Ok(user) = self.get_user(writer).await else {
-                continue;
-            };
-            let Ok((public_key, _)) =
-                crate::resource::document::public_key_of(self.openpgp(), &user)
-            else {
+            let Some(Some(public_key)) = writer_keys.get(writer) else {
                 continue;
             };
             match crypto::decrypt_and_verify(
                 data,
                 &private_key,
                 passphrase.expose_secret(),
-                &[&public_key],
+                &[public_key],
             )
             .await
             {
@@ -248,5 +277,13 @@ impl<H: HttpClient> PassboltSdk<H> {
             .await
             .map_err(failed)?;
         Ok((Zeroizing::new(plaintext), None))
+    }
+
+    /// The public key of the user `writer`; `None` when they left, or the SDK cannot read it.
+    async fn writer_key(&self, writer: &str) -> Option<crypto::PublicKey> {
+        let user = self.get_user(writer).await.ok()?;
+        crate::resource::document::public_key_of(self.openpgp(), &user)
+            .ok()
+            .map(|(public_key, _)| public_key)
     }
 }
