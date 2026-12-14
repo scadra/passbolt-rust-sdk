@@ -4,6 +4,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- WebAssembly: the RSA private key operations (decrypting a session key, signing) on the BigInts
+  of the JavaScript engine, as OpenPGP.js makes them: the Chinese remainder theorem, blinding,
+  the result checked. The service-worker build appends `passboltModPow` to compute them in one
+  call. Measured against the OpenPGP.js the browser extension ships, decrypting with an RSA key
+  is now as fast or faster (RSA 4096: 31.6 against 36.3 ms), where it was several times slower
 - JavaScript: a `service-worker/` build in the npm package, rPGP only and without ES module
   imports (`wasm-bindgen --target no-modules`), for MV3 service workers that load scripts with
   `importScripts`; the OpenPGP.js engine of the binding is the `openpgpjs` feature (on by

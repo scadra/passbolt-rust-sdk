@@ -26,7 +26,7 @@ pqc = ["pgp/pqc"]
 # else the bundled one. The default engine, after gopenpgp when it is built; else rPGP.
 openpgpjs = [
     "dep:rquickjs", "dep:aes", "dep:aes-gcm", "dep:cbc", "dep:ctr", "dep:hkdf",
-    "dep:wasm-bindgen", "dep:js-sys", "dep:wasm-bindgen-futures", "dep:send_wrapper",
+    "dep:wasm-bindgen-futures", "dep:send_wrapper",
 ]
 
 [dependencies]
@@ -97,8 +97,9 @@ rquickjs = { version = "0.14", features = ["parallel", "bindgen"], optional = tr
 # In the browser, rPGP reads the clock and the randomness through the Web APIs.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 pgp = { version = "0.21", default-features = false, features = ["bzip2", "wasm"] }
-wasm-bindgen = { version = "0.2", optional = true }
-js-sys = { version = "0.3", optional = true }
+# RSA private key operations on the big integers of the JavaScript engine (crypto/rpgp/js_rsa.rs).
+wasm-bindgen = "0.2"
+js-sys = "0.3"
 wasm-bindgen-futures = { version = "0.4", optional = true }
 send_wrapper = { version = "0.6", features = ["futures"], optional = true }
 

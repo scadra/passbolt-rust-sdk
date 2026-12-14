@@ -415,6 +415,7 @@ pub fn encrypt_with_password(
             })
             .collect();
         let mut rng = rand::thread_rng();
+        let signing_keys = super::fast_signers(&signers);
         let mut builder = MessageBuilder::from_bytes("", text.as_bytes().to_vec())
             .seipd_v1(&mut rng, SymmetricKeyAlgorithm::AES256);
         builder
@@ -423,7 +424,12 @@ pub fn encrypt_with_password(
                 &Password::from(password.as_str()),
             )
             .map_err(|error| CryptoError::Encrypt(error.to_string()))?;
-        super::sign_and_armor(builder, pgp::packet::DataMode::Utf8, &signers)
+        super::sign_and_armor(
+            builder,
+            pgp::packet::DataMode::Utf8,
+            &signers,
+            &signing_keys,
+        )
     })
 }
 

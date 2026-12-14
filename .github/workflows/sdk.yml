@@ -348,6 +348,8 @@ jobs:
         run: |
           wasm-bindgen --target no-modules --out-dir build/js/service-worker \
             target/wasm32-unknown-unknown/release/passbolt_wasm.wasm
+          # The RSA private key operations compute their big integers in one call to it.
+          cat packaging/js/service-worker-bigint.js >> build/js/service-worker/passbolt_wasm.js
       - run: cargo build --release --locked -p passbolt-wasm --target wasm32-unknown-unknown
       - name: Package
         run: |

@@ -41,6 +41,8 @@ use pgp::types::{
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
+#[cfg(target_arch = "wasm32")]
+mod js_rsa;
 pub(super) mod keys;
 
 use super::{key_of, ready, CryptoFuture, Engine, KeyHandle, KeyInfo, SessionKey};
@@ -79,6 +81,18 @@ struct PrivateKey {
 struct Unlocked {
     passphrase: [u8; 32],
     key: Arc<SignedSecretKey>,
+}
+
+/// The engine forgets the unlocked key with the last handle of the key: in WebAssembly, the RSA
+/// parts converted for the JavaScript engine go with it.
+#[cfg(target_arch = "wasm32")]
+impl Drop for PrivateKey {
+    fn drop(&mut self) {
+        js_rsa::forget(self.key.primary_key.public_params());
+        for subkey in &self.key.secret_subkeys {
+            js_rsa::forget(subkey.key.public_key().public_params());
+        }
+    }
 }
 
 impl PrivateKey {
@@ -284,13 +298,7 @@ impl Engine for Rpgp {
         run(slow, CryptoError::Decrypt, move || {
             let key = unlock_for_decryption(&private_key, &passphrase)?;
             let verification_keys: Vec<&KeyHandle> = verification_keys.iter().collect();
-            let password = Password::from(UNLOCKED);
-            let ring = TheRing {
-                secret_keys: vec![&*key],
-                key_passwords: vec![&password],
-                ..TheRing::default()
-            };
-            let (message, data) = read(decrypt(parse_message(&message)?, ring)?)?;
+            let (message, data) = read(decrypt_for(parse_message(&message)?, &key, UNLOCKED)?)?;
             let checks = keys::signature_checks(&message, &public_keys(&verification_keys)?);
             Ok((data, checks))
         })
@@ -392,7 +400,7 @@ impl Engine for Rpgp {
             CleartextSignedMessage::sign(
                 rand::thread_rng(),
                 &text,
-                &key.primary_key,
+                &FastSigner(&key.primary_key),
                 &Password::from(UNLOCKED),
             )
             .and_then(|message| message.to_armored_string(ArmorOptions::default()))
@@ -435,7 +443,7 @@ impl Engine for Rpgp {
             let key = key_of::<PrivateKey>(&key)?.unlock(&passphrase)?;
             DetachedSignature::sign_binary_data(
                 rand::thread_rng(),
-                &key.primary_key,
+                &FastSigner(&key.primary_key),
                 &Password::from(UNLOCKED),
                 HashAlgorithm::Sha256,
                 data.as_slice(),
@@ -468,6 +476,154 @@ impl Engine for Rpgp {
         };
         ready(verified())
     }
+}
+
+/// A key signing as rPGP signs, but for the RSA private operation, made with the big integers of
+/// the JavaScript engine in WebAssembly (see `js_rsa`): several times faster there.
+#[derive(Debug)]
+struct FastSigner<'a>(&'a pgp::packet::SecretKey);
+
+impl KeyDetails for FastSigner<'_> {
+    fn version(&self) -> KeyVersion {
+        self.0.version()
+    }
+
+    fn legacy_key_id(&self) -> pgp::types::KeyId {
+        self.0.legacy_key_id()
+    }
+
+    fn fingerprint(&self) -> pgp::types::Fingerprint {
+        self.0.fingerprint()
+    }
+
+    fn algorithm(&self) -> PublicKeyAlgorithm {
+        self.0.algorithm()
+    }
+
+    fn created_at(&self) -> pgp::types::Timestamp {
+        self.0.created_at()
+    }
+
+    fn legacy_v3_expiration_days(&self) -> Option<u16> {
+        self.0.legacy_v3_expiration_days()
+    }
+
+    fn public_params(&self) -> &pgp::types::PublicParams {
+        self.0.public_params()
+    }
+}
+
+impl pgp::types::SigningKey for FastSigner<'_> {
+    fn sign(
+        &self,
+        key_pw: &Password,
+        hash: HashAlgorithm,
+        data: &[u8],
+    ) -> pgp::errors::Result<pgp::types::SignatureBytes> {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(signature) =
+            js_rsa::sign(self.0.secret_params(), self.0.public_params(), hash, data)
+        {
+            return Ok(signature);
+        }
+        self.0.sign(key_pw, hash, data)
+    }
+
+    fn hash_alg(&self) -> HashAlgorithm {
+        self.0.hash_alg()
+    }
+}
+
+/// The session key `pkesk` holds for `key` (of `secret` and `public` parameters).
+fn session_key_from(
+    key: &dyn DecryptionKey,
+    secret: &pgp::types::SecretParams,
+    public: &pgp::types::PublicParams,
+    pkesk: &pgp::packet::PublicKeyEncryptedSessionKey,
+    password: &Password,
+) -> Option<PlainSessionKey> {
+    let typ = match pkesk.version() {
+        PkeskVersion::V3 => EskType::V3_4,
+        PkeskVersion::V6 => EskType::V6,
+        PkeskVersion::Other(_) => return None,
+    };
+    let values = pkesk.values().ok()?;
+    #[cfg(target_arch = "wasm32")]
+    if matches!(typ, EskType::V3_4) {
+        if let Some(session_key) = js_rsa::decrypt_session_key(secret, public, values) {
+            return Some(session_key);
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = (secret, public);
+    key.decrypt(password, values, typ).ok()?.ok()
+}
+
+/// The session key of `message` for `private_key`: the first packet for one of its keys that
+/// gives one.
+fn session_key_of(
+    message: &Message<'_>,
+    private_key: &SignedSecretKey,
+    password: &Password,
+) -> Option<PlainSessionKey> {
+    let Message::Encrypted { esk, .. } = message else {
+        return None;
+    };
+    esk.iter()
+        .filter_map(|esk| match esk {
+            pgp::composed::Esk::PublicKeyEncryptedSessionKey(pkesk) => Some(pkesk),
+            pgp::composed::Esk::SymKeyEncryptedSessionKey(_) => None,
+        })
+        .find_map(|pkesk| {
+            let primary = &private_key.primary_key;
+            if pkesk.match_identity(primary.public_key()) {
+                return session_key_from(
+                    primary,
+                    primary.secret_params(),
+                    primary.public_params(),
+                    pkesk,
+                    password,
+                );
+            }
+            let subkey = private_key
+                .secret_subkeys
+                .iter()
+                .find(|subkey| pkesk.match_identity(subkey.key.public_key()))?;
+            session_key_from(
+                &subkey.key,
+                subkey.key.secret_params(),
+                subkey.key.public_key().public_params(),
+                pkesk,
+                password,
+            )
+        })
+}
+
+/// `message` decrypted with `private_key`: its session key first (see [`session_key_of`]), else
+/// rPGP tries every packet.
+fn decrypt_for<'a>(
+    message: Message<'a>,
+    private_key: &SignedSecretKey,
+    passphrase: &str,
+) -> Result<Message<'a>, CryptoError> {
+    let password = Password::from(passphrase);
+    if let Some(session_key) = session_key_of(&message, private_key, &password) {
+        return decrypt(
+            message,
+            TheRing {
+                session_keys: vec![session_key],
+                ..TheRing::default()
+            },
+        );
+    }
+    decrypt(
+        message,
+        TheRing {
+            secret_keys: vec![private_key],
+            key_passwords: vec![&password],
+            ..TheRing::default()
+        },
+    )
 }
 
 /// Whether one of `keys` verifies: its primary key (`primary`), or one of its signing subkeys
@@ -646,13 +802,11 @@ fn decrypt_message(
     private_key: &SignedSecretKey,
     passphrase: &str,
 ) -> Result<Vec<u8>, CryptoError> {
-    let password = Password::from(passphrase);
-    let ring = TheRing {
-        secret_keys: vec![private_key],
-        key_passwords: vec![&password],
-        ..TheRing::default()
-    };
-    content(decrypt(parse_message(armored_message)?, ring)?)
+    content(decrypt_for(
+        parse_message(armored_message)?,
+        private_key,
+        passphrase,
+    )?)
 }
 
 /// Decrypt with `private_key`; refused unless a valid signature of one of `signers` covers the
@@ -663,13 +817,11 @@ fn decrypt_and_verify(
     passphrase: &str,
     signers: &[&SignedPublicKey],
 ) -> Result<Vec<u8>, CryptoError> {
-    let password = Password::from(passphrase);
-    let ring = TheRing {
-        secret_keys: vec![private_key],
-        key_passwords: vec![&password],
-        ..TheRing::default()
-    };
-    let (message, data) = read(decrypt(parse_message(armored_message)?, ring)?)?;
+    let (message, data) = read(decrypt_for(
+        parse_message(armored_message)?,
+        private_key,
+        passphrase,
+    )?)?;
     let keys = verifying_keys(signers);
     let results = message
         .verify_nested(&keys)
@@ -750,36 +902,11 @@ fn decrypt_message_keeping_session_key(
 ) -> Result<(Vec<u8>, SessionKey), CryptoError> {
     let failure = |reason: String| CryptoError::Decrypt(reason);
     let message = parse_message(armored_message)?;
-    let Message::Encrypted { esk, .. } = &message else {
+    if !matches!(message, Message::Encrypted { .. }) {
         return Err(failure("not an encrypted message".into()));
-    };
+    }
     let password = Password::from(passphrase);
-    let decrypt_with = |key: &dyn DecryptionKey,
-                        pkesk: &pgp::packet::PublicKeyEncryptedSessionKey| {
-        let typ = match pkesk.version() {
-            PkeskVersion::V3 => EskType::V3_4,
-            PkeskVersion::V6 => EskType::V6,
-            PkeskVersion::Other(_) => return None,
-        };
-        let values = pkesk.values().ok()?;
-        key.decrypt(&password, values, typ).ok()?.ok()
-    };
-    let plain_key = esk
-        .iter()
-        .filter_map(|esk| match esk {
-            pgp::composed::Esk::PublicKeyEncryptedSessionKey(pkesk) => Some(pkesk),
-            pgp::composed::Esk::SymKeyEncryptedSessionKey(_) => None,
-        })
-        .find_map(|pkesk| {
-            if pkesk.match_identity(private_key.primary_key.public_key()) {
-                return decrypt_with(&private_key.primary_key, pkesk);
-            }
-            let subkey = private_key
-                .secret_subkeys
-                .iter()
-                .find(|subkey| pkesk.match_identity(subkey.key.public_key()))?;
-            decrypt_with(&subkey.key, pkesk)
-        })
+    let plain_key = session_key_of(&message, private_key, &password)
         .ok_or_else(|| failure("no session key for this key".into()))?;
     let (algorithm, key) = match &plain_key {
         PlainSessionKey::V3_4 { sym_alg, key } => (*sym_alg, key),
@@ -913,21 +1040,31 @@ fn encrypt(
         .map(|recipient| encryption_key(recipient, &now, post_quantum))
         .collect::<Result<Vec<_>, _>>()?;
     let mut rng = rand::thread_rng();
+    let signing_keys = fast_signers(signers);
     let builder = MessageBuilder::from_bytes("", data);
     if let Some((algorithm, aead)) = aead_cipher_suite(recipients) {
         let mut builder = builder.seipd_v2(&mut rng, algorithm, aead, AEAD_CHUNK_SIZE);
         encrypt_to_each!(builder, &keys, &mut rng);
-        return sign_and_armor(builder, mode, signers);
+        return sign_and_armor(builder, mode, signers, &signing_keys);
     }
     let mut builder = builder.seipd_v1(&mut rng, SymmetricKeyAlgorithm::AES256);
     encrypt_to_each!(builder, &keys, &mut rng);
-    sign_and_armor(builder, mode, signers)
+    sign_and_armor(builder, mode, signers, &signing_keys)
+}
+
+/// The signing keys of `signers`, to give [`sign_and_armor`]: they must outlive the builder.
+fn fast_signers<'a>(signers: &'a [SigningKey<'_>]) -> Vec<FastSigner<'a>> {
+    signers
+        .iter()
+        .map(|signer| FastSigner(&signer.key.primary_key))
+        .collect()
 }
 
 fn sign_and_armor<'a, E: Encryption>(
     mut builder: MessageBuilder<'a, DummyReader, E>,
     mode: DataMode,
-    signers: &[SigningKey<'a>],
+    signers: &[SigningKey<'_>],
+    keys: &'a [FastSigner<'a>],
 ) -> Result<String, CryptoError> {
     builder
         .data_mode(mode)
@@ -935,9 +1072,9 @@ fn sign_and_armor<'a, E: Encryption>(
     if mode == DataMode::Utf8 {
         builder.sign_text();
     }
-    for signer in signers {
+    for (signer, key) in signers.iter().zip(keys) {
         builder.sign(
-            &signer.key.primary_key,
+            key,
             Password::from(signer.passphrase),
             HashAlgorithm::Sha256,
         );

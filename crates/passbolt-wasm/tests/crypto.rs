@@ -265,3 +265,29 @@ async fn a_revoked_key_reads_revoked() {
         json!(true)
     );
 }
+
+/// The RSA private key operations with the big integer helper the service-worker build appends
+/// (`packaging/js/service-worker-bigint.js`): the same messages and signatures as without it.
+#[wasm_bindgen_test]
+async fn rsa_private_operations_use_the_big_integer_helper_of_the_service_worker_build() {
+    js_sys::eval(
+        include_str!("../../../packaging/js/service-worker-bigint.js")
+            .replace("self.", "globalThis.")
+            .as_str(),
+    )
+    .unwrap();
+    let ada = ada().await;
+    let message = ok(sign_and_encrypt(
+        "with the helper",
+        array(vec![public(ADA_PUBLIC)]),
+        array(vec![ada_unlocked_js().await]),
+    )
+    .await);
+    let signature = ok(sign_detached(b"stored", &ada).await);
+
+    let text = ok(decrypt(&message, &ada, array(vec![public(ADA_PUBLIC)])).await);
+    ok(verify_detached(b"stored", &signature, array(vec![public(ADA_PUBLIC)])).await);
+
+    js_sys::Reflect::delete_property(&js_sys::global(), &"passboltModPow".into()).unwrap();
+    assert_eq!(text, b"with the helper");
+}
