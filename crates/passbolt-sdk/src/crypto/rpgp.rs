@@ -419,8 +419,8 @@ impl Engine for Rpgp {
             let keys = public_keys(keys)?;
             if signed_by(
                 &keys,
-                |key| message.verify(key).is_ok(),
-                |key| message.verify(key).is_ok(),
+                |key| message.verify(&FastVerifier(key)).is_ok(),
+                |key| message.verify(&FastVerifier(key)).is_ok(),
             ) {
                 return Ok(message.text().to_owned());
             }
@@ -465,8 +465,8 @@ impl Engine for Rpgp {
             let keys = public_keys(keys)?;
             if signed_by(
                 &keys,
-                |key| signature.verify(key, data).is_ok(),
-                |key| signature.verify(key, data).is_ok(),
+                |key| signature.verify(&FastVerifier(key), data).is_ok(),
+                |key| signature.verify(&FastVerifier(key), data).is_ok(),
             ) {
                 return Ok(());
             }
@@ -531,6 +531,67 @@ impl pgp::types::SigningKey for FastSigner<'_> {
 
     fn hash_alg(&self) -> HashAlgorithm {
         self.0.hash_alg()
+    }
+}
+
+/// A key checking signatures as rPGP checks them, but for the RSA public operation, made with the
+/// big integers of the JavaScript engine in WebAssembly (see `js_rsa`): the signatures of messages,
+/// and the bindings of a key read.
+#[derive(Debug)]
+struct FastVerifier<'a, K>(&'a K);
+
+impl<K: KeyDetails> KeyDetails for FastVerifier<'_, K> {
+    fn version(&self) -> KeyVersion {
+        self.0.version()
+    }
+
+    fn legacy_key_id(&self) -> pgp::types::KeyId {
+        self.0.legacy_key_id()
+    }
+
+    fn fingerprint(&self) -> pgp::types::Fingerprint {
+        self.0.fingerprint()
+    }
+
+    fn algorithm(&self) -> PublicKeyAlgorithm {
+        self.0.algorithm()
+    }
+
+    fn created_at(&self) -> pgp::types::Timestamp {
+        self.0.created_at()
+    }
+
+    fn legacy_v3_expiration_days(&self) -> Option<u16> {
+        self.0.legacy_v3_expiration_days()
+    }
+
+    fn public_params(&self) -> &pgp::types::PublicParams {
+        self.0.public_params()
+    }
+}
+
+impl<K: pgp::ser::Serialize> pgp::ser::Serialize for FastVerifier<'_, K> {
+    fn to_writer<W: std::io::Write>(&self, writer: &mut W) -> pgp::errors::Result<()> {
+        self.0.to_writer(writer)
+    }
+
+    fn write_len(&self) -> usize {
+        self.0.write_len()
+    }
+}
+
+impl<K: VerifyingKey> VerifyingKey for FastVerifier<'_, K> {
+    fn verify(
+        &self,
+        hash: HashAlgorithm,
+        data: &[u8],
+        signature: &pgp::types::SignatureBytes,
+    ) -> pgp::errors::Result<()> {
+        #[cfg(target_arch = "wasm32")]
+        if js_rsa::verify(self.0.public_params(), hash, data, signature) == Some(true) {
+            return Ok(());
+        }
+        self.0.verify(hash, data, signature)
     }
 }
 
@@ -758,7 +819,19 @@ fn parse_private_key(armored: &str) -> Result<SignedSecretKey, CryptoError> {
         .map_err(|error| CryptoError::KeyParse(format!("private key: {error}")))?;
     let mut own = key.clone();
     keep_own_signatures(&mut own.details, &key.fingerprint(), key.legacy_key_id());
-    own.verify_bindings()
+    let primary = FastVerifier(own.primary_key.public_key());
+    own.details
+        .verify_bindings(&primary)
+        .and_then(|()| {
+            own.public_subkeys
+                .iter()
+                .try_for_each(|subkey| subkey.verify_bindings(&primary))
+        })
+        .and_then(|()| {
+            own.secret_subkeys
+                .iter()
+                .try_for_each(|subkey| subkey.verify_bindings(&primary))
+        })
         .map_err(|error| CryptoError::KeyParse(format!("private key verification: {error}")))?;
     Ok(key)
 }
@@ -769,7 +842,14 @@ fn parse_public_key(armored: &str) -> Result<SignedPublicKey, CryptoError> {
         .map_err(|error| CryptoError::KeyParse(format!("public key: {error}")))?;
     let mut own = key.clone();
     keep_own_signatures(&mut own.details, &key.fingerprint(), key.legacy_key_id());
-    own.verify_bindings()
+    let primary = FastVerifier(&own.primary_key);
+    own.details
+        .verify_bindings(&primary)
+        .and_then(|()| {
+            own.public_subkeys
+                .iter()
+                .try_for_each(|subkey| subkey.verify_bindings(&primary))
+        })
         .map_err(|error| CryptoError::KeyParse(format!("public key verification: {error}")))?;
     Ok(key)
 }
@@ -822,7 +902,8 @@ fn decrypt_and_verify(
         private_key,
         passphrase,
     )?)?;
-    let keys = verifying_keys(signers);
+    let verifiers = verifying_keys(signers);
+    let keys: Vec<&dyn VerifyingKey> = verifiers.iter().map(AsRef::as_ref).collect();
     let results = message
         .verify_nested(&keys)
         .map_err(|error| CryptoError::Verify(error.to_string()))?;
@@ -839,16 +920,19 @@ fn decrypt_and_verify(
 
 /// The keys a signature of `signers` may come from: the primary key or a signing subkey
 /// (`OpenPGP.js` and GnuPG sign with the subkey when there is one).
-fn verifying_keys<'a>(signers: &[&'a SignedPublicKey]) -> Vec<&'a dyn VerifyingKey> {
+fn verifying_keys<'a>(signers: &[&'a SignedPublicKey]) -> Vec<Box<dyn VerifyingKey + 'a>> {
     signers
         .iter()
         .flat_map(|signer| {
-            std::iter::once(&signer.primary_key as &dyn VerifyingKey).chain(
+            std::iter::once(
+                Box::new(FastVerifier(&signer.primary_key)) as Box<dyn VerifyingKey + 'a>
+            )
+            .chain(
                 signer
                     .public_subkeys
                     .iter()
                     .filter(|subkey| subkey.key.algorithm().can_sign())
-                    .map(|subkey| subkey as &dyn VerifyingKey),
+                    .map(|subkey| Box::new(FastVerifier(subkey)) as Box<dyn VerifyingKey + 'a>),
             )
         })
         .collect()

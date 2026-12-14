@@ -348,3 +348,45 @@ pub(super) fn sign(
     let signature = bytes_of(&key.private(&big(&encoded))?, key.size)?;
     Some(SignatureBytes::Mpis(vec![Mpi::from_slice(&signature)]))
 }
+
+/// Whether `signature` is an RSA signature (EMSA-PKCS1-v1_5) of `digest` by the key of `public`,
+/// computed with the engine's big integers; `None` for what this module does not cover. A
+/// signature it does not find valid is checked again by rPGP, which tells why.
+pub(super) fn verify(
+    public: &PublicParams,
+    hash: HashAlgorithm,
+    digest: &[u8],
+    signature: &SignatureBytes,
+) -> Option<bool> {
+    let PublicParams::RSA(_) = public else {
+        return None;
+    };
+    let SignatureBytes::Mpis(mpis) = signature else {
+        return None;
+    };
+    let [mpi] = mpis.as_slice() else {
+        return None;
+    };
+    let written = public.to_bytes().ok()?;
+    let (modulus, rest) = read_mpi(&written)?;
+    let (exponent, _) = read_mpi(rest)?;
+    let prefix = digest_info(hash)?;
+    let size = modulus.len();
+    let padding = size.checked_sub(prefix.len() + digest.len() + 3)?;
+    if padding < 8 {
+        return None;
+    }
+    let n = big(modulus);
+    let value = big(mpi.as_ref());
+    if value >= n {
+        return Some(false);
+    }
+    let encoded = bytes_of(&mod_pow(&value, exponent, &n), size)?;
+    let mut expected = Vec::with_capacity(size);
+    expected.extend_from_slice(&[0x00, 0x01]);
+    expected.resize(2 + padding, 0xff);
+    expected.push(0x00);
+    expected.extend_from_slice(prefix);
+    expected.extend_from_slice(digest);
+    Some(encoded.as_slice() == expected.as_slice())
+}

@@ -479,7 +479,8 @@ pub(super) fn signature_checks(
     let Message::Signed { reader, .. } = message else {
         return Vec::new();
     };
-    let keys = verifying_keys(signers);
+    let verifiers = verifying_keys(signers);
+    let keys: Vec<&dyn pgp::types::VerifyingKey> = verifiers.iter().map(AsRef::as_ref).collect();
     (0..reader.num_signatures())
         .filter_map(|index| {
             let signature = reader.signature(index)?;

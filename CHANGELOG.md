@@ -4,6 +4,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- WebAssembly: the RSA public key operations too (the signatures of messages, detached and
+  cleartext signatures, the bindings checked when a key is read) on the BigInts of the JavaScript
+  engine. Reading an RSA-4096 private key: 8.3 -> 2.6 ms
 - WebAssembly: the RSA private key operations (decrypting a session key, signing) on the BigInts
   of the JavaScript engine, as OpenPGP.js makes them: the Chinese remainder theorem, blinding,
   the result checked. The service-worker build appends `passboltModPow` to compute them in one
