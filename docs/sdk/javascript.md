@@ -374,7 +374,7 @@ which stay usable after each call (an array of them too). On rPGP.
 | Function | Does |
 |---|---|
 | `signAndEncrypt(text, recipients, signingKeys?)` | A UTF-8 text message for `recipients`, signed by each key |
-| `decrypt(armoredMessage, key, verificationKeys?)` | The data; with keys, `SIGNATURE_INVALID` unless one of them signed |
+| `decrypt(armoredMessage, key, verificationKeys?)` | The data; with `verificationKeys` (even an empty list), `SIGNATURE_INVALID` unless one of them signed |
 | `decryptWithSignatures(armoredMessage, key, verificationKeys)` | `{ data, signatures: [{ issuerFingerprint, created, valid }] }`, never refused for its signatures |
 | `decryptKeepingSessionKey(armoredMessage, key)`, `decryptWithSessionKey(armoredMessage, sessionKey)` | The session key as Passbolt stores it (`9:HEX`) |
 | `signDetached(data, key)`, `verifyDetached(data, signature, keys)` | Signatures apart from their data, as the extension signs what it stores |

@@ -64,24 +64,22 @@ pub(super) fn forget(public: &PublicParams) {
     }
 }
 
+/// `bytes` (big-endian) as a `BigInt`. The hexadecimal text it goes through may be that of a
+/// secret, and is wiped here; the copy the engine makes of it is out of reach.
 fn big(bytes: &[u8]) -> BigInt {
-    let hex = if bytes.is_empty() {
-        "0".to_owned()
-    } else {
-        hex::encode(bytes)
-    };
-    BigInt::new(&JsValue::from_str(&format!("0x{hex}"))).unwrap_or_else(|_| BigInt::from(0))
+    let mut text = Zeroizing::new(String::with_capacity(bytes.len() * 2 + 3));
+    text.push_str("0x0");
+    text.push_str(&Zeroizing::new(hex::encode(bytes)));
+    BigInt::new(&JsValue::from_str(&text)).unwrap_or_else(|_| BigInt::from(0))
 }
 
 /// `value` as `size` big-endian bytes; `None` when it does not fit.
 fn bytes_of(value: &BigInt, size: usize) -> Option<Zeroizing<Vec<u8>>> {
-    let hex: String = value.to_string(16).ok()?.into();
-    let hex = if hex.len() % 2 == 1 {
-        format!("0{hex}")
-    } else {
-        hex
-    };
-    let raw = Zeroizing::new(hex::decode(hex).ok()?);
+    let mut text = Zeroizing::new(String::from(value.to_string(16).ok()?));
+    if text.len() % 2 == 1 {
+        text.insert(0, '0');
+    }
+    let raw = Zeroizing::new(hex::decode(text.as_bytes()).ok()?);
     if raw.len() > size {
         return None;
     }
@@ -254,8 +252,10 @@ fn read_mpi(bytes: &[u8]) -> Option<(&[u8], &[u8])> {
 }
 
 /// The session key of a v3 PKESK packet `values` encrypted for an RSA key, decrypted with the
-/// engine's big integers; `None` for what this module does not cover, or a session key it cannot
-/// read (rPGP then tries, and reports).
+/// engine's big integers; `None` for what this module does not cover. Once the private operation
+/// is made, a key always comes back: a random one for a block that does not read, so that the
+/// message fails on its integrity check like any other, and neither the error nor a second
+/// private operation tells who sent it whether the padding was right (Bleichenbacher).
 pub(super) fn decrypt_session_key(
     secret: &SecretParams,
     public: &PublicParams,
@@ -270,7 +270,14 @@ pub(super) fn decrypt_session_key(
         return None;
     }
     let encoded = bytes_of(&key.private(&encrypted)?, key.size)?;
-    session_key_of(&encoded)
+    Some(session_key_of(&encoded).unwrap_or_else(|| {
+        let mut random = Zeroizing::new([0u8; 32]);
+        rand::thread_rng().fill_bytes(random.as_mut_slice());
+        PlainSessionKey::V3_4 {
+            sym_alg: SymmetricKeyAlgorithm::AES256,
+            key: RawSessionKey::from(random.to_vec()),
+        }
+    }))
 }
 
 /// The session key of an EME-PKCS1-v1_5 block: `00 02 <nonzero padding> 00 <algorithm> <key>

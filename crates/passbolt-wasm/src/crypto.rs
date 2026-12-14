@@ -159,6 +159,14 @@ fn public_keys_of(keys: JsValue) -> Result<Vec<Rc<PublicInner>>, JsValue> {
         .collect()
 }
 
+/// The refusal of a message to verify against no key at all: a caller that passes a list of
+/// keys asks for a verification, and an empty one must not read as "do not verify".
+fn no_verification_key() -> JsValue {
+    to_js_error(passbolt_sdk::CryptoError::Verify(
+        "no valid signature of the expected keys".into(),
+    ))
+}
+
 fn keys_of(keys: &[Rc<PublicInner>]) -> Vec<&crypto::PublicKey> {
     keys.iter().map(|key| &key.key).collect()
 }
@@ -360,10 +368,11 @@ pub async fn decrypt(
     )]
     verification_keys: JsValue,
 ) -> Result<Vec<u8>, JsValue> {
+    let unverified = verification_keys.is_null() || verification_keys.is_undefined();
     let verification_keys = public_keys_of(verification_keys)?;
     let unlocked = Unlocked::of(Rc::clone(&key.inner))?;
     let passphrase = unlocked.passphrase.expose_secret();
-    if verification_keys.is_empty() {
+    if unverified {
         return crypto::decrypt_message(armored_message, &unlocked.inner.key, passphrase)
             .await
             .map_err(to_js_error);
@@ -621,7 +630,7 @@ pub async fn encrypt_with_password(
 }
 
 /// Decrypt with `password`; with `verificationKeys`, rejects with `SIGNATURE_INVALID` unless
-/// a valid signature of one of them covers the message.
+/// a valid signature of one of them covers the message: an empty list verifies nothing.
 #[wasm_bindgen(js_name = "decryptWithPassword")]
 pub async fn decrypt_with_password(
     #[wasm_bindgen(js_name = "armoredMessage")] armored_message: &str,
@@ -632,7 +641,11 @@ pub async fn decrypt_with_password(
     )]
     verification_keys: JsValue,
 ) -> Result<Vec<u8>, JsValue> {
+    let unverified = verification_keys.is_null() || verification_keys.is_undefined();
     let verification_keys = public_keys_of(verification_keys)?;
+    if !unverified && verification_keys.is_empty() {
+        return Err(no_verification_key());
+    }
     crypto::decrypt_with_password(armored_message, password, &armors_of(&verification_keys))
         .await
         .map_err(to_js_error)

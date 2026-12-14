@@ -111,6 +111,19 @@ async fn a_signed_message_is_decrypted_and_its_signer_checked() {
     assert_eq!(code(&refused), "SIGNATURE_INVALID");
 }
 
+#[wasm_bindgen_test]
+async fn an_empty_list_of_verification_keys_verifies_nothing() {
+    let ada = ada().await;
+    let recipients = array(vec![public(ADA_PUBLIC)]);
+    let message = ok(sign_and_encrypt("the secret", recipients, JsValue::UNDEFINED).await);
+
+    let unverified = ok(decrypt(&message, &ada, JsValue::UNDEFINED).await);
+    let refused = decrypt(&message, &ada, array(vec![])).await.unwrap_err();
+
+    assert_eq!(unverified, b"the secret");
+    assert_eq!(code(&refused), "SIGNATURE_INVALID");
+}
+
 async fn ada_unlocked_js() -> JsValue {
     ada().await.into()
 }

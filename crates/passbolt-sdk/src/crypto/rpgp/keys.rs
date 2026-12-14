@@ -31,7 +31,8 @@ use pgp::types::{CompressionAlgorithm, KeyDetails, Password, StringToKey, Timest
 use zeroize::Zeroizing;
 
 use super::{
-    parse_message, parse_private_key, parse_public_key, read, run, verifying_keys, SigningKey,
+    parse_message, parse_private_key, parse_public_key, read, run, signed_by, FastVerifier,
+    SigningKey,
 };
 use crate::crypto::CryptoFuture;
 use crate::error::CryptoError;
@@ -479,8 +480,6 @@ pub(super) fn signature_checks(
     let Message::Signed { reader, .. } = message else {
         return Vec::new();
     };
-    let verifiers = verifying_keys(signers);
-    let keys: Vec<&dyn pgp::types::VerifyingKey> = verifiers.iter().map(AsRef::as_ref).collect();
     (0..reader.num_signatures())
         .filter_map(|index| {
             let signature = reader.signature(index)?;
@@ -490,9 +489,20 @@ pub(super) fn signature_checks(
                     .first()
                     .map(|fingerprint| fingerprint_of(fingerprint)),
                 created: signature.created().and_then(date_of),
-                valid: keys
-                    .iter()
-                    .any(|key| message.verify_nested_explicit(index, *key).is_ok()),
+                valid: signed_by(
+                    signers,
+                    Some(signature),
+                    |key| {
+                        message
+                            .verify_nested_explicit(index, &FastVerifier(key))
+                            .ok()
+                    },
+                    |key| {
+                        message
+                            .verify_nested_explicit(index, &FastVerifier(key))
+                            .ok()
+                    },
+                ),
             })
         })
         .collect()

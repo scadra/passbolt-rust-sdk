@@ -28,7 +28,7 @@ use std::sync::{Arc, Mutex};
 use pgp::composed::{
     ArmorOptions, CleartextSignedMessage, DecryptionOptions, Deserializable, DetachedSignature,
     DummyReader, Edata, Encryption, Message, MessageBuilder, PlainSessionKey, RawSessionKey,
-    SignedPublicKey, SignedSecretKey, TheRing, VerificationResult,
+    SignedPublicKey, SignedSecretKey, TheRing,
 };
 use pgp::crypto::aead::{AeadAlgorithm, ChunkSize};
 use pgp::crypto::hash::HashAlgorithm;
@@ -419,8 +419,9 @@ impl Engine for Rpgp {
             let keys = public_keys(keys)?;
             if signed_by(
                 &keys,
-                |key| message.verify(&FastVerifier(key)).is_ok(),
-                |key| message.verify(&FastVerifier(key)).is_ok(),
+                None,
+                |key| message.verify(&FastVerifier(key)).ok(),
+                |key| message.verify(&FastVerifier(key)).ok(),
             ) {
                 return Ok(message.text().to_owned());
             }
@@ -460,13 +461,17 @@ impl Engine for Rpgp {
         keys: &'a [&'a KeyHandle],
     ) -> CryptoFuture<'a, ()> {
         let verified = || {
-            let (signature, _) = DetachedSignature::from_armor_single(signature.as_bytes())
+            let (detached, _) = DetachedSignature::from_armor_single(signature.as_bytes())
                 .map_err(|error| CryptoError::Verify(format!("signature: {error}")))?;
             let keys = public_keys(keys)?;
+            let verified = |verification: pgp::errors::Result<()>| {
+                verification.is_ok().then_some(&detached.signature)
+            };
             if signed_by(
                 &keys,
-                |key| signature.verify(&FastVerifier(key), data).is_ok(),
-                |key| signature.verify(&FastVerifier(key), data).is_ok(),
+                Some(&detached.signature),
+                |key| verified(detached.verify(&FastVerifier(key), data)),
+                |key| verified(detached.verify(&FastVerifier(key), data)),
             ) {
                 return Ok(());
             }
@@ -687,27 +692,103 @@ fn decrypt_for<'a>(
     )
 }
 
-/// Whether one of `keys` verifies: its primary key (`primary`), or one of its signing subkeys
-/// (`subkey`): `OpenPGP.js` and GnuPG sign with the subkey when there is one.
-fn signed_by(
+/// Whether one of `keys` made a signature that counts. `primary` and `subkey` give the signature
+/// the key they are handed verifies; only the keys `issuer` names are tried when it is known
+/// (`OpenPGP.js` and GnuPG sign with the subkey when there is one). The signature of a revoked
+/// key, of a key that had expired when it signed, of a key not allowed to sign, or over a hash
+/// that is no longer safe does not count, as for `OpenPGP.js`.
+fn signed_by<'signature>(
     keys: &[&SignedPublicKey],
-    primary: impl Fn(&pgp::packet::PublicKey) -> bool,
-    subkey: impl Fn(&pgp::composed::SignedPublicSubKey) -> bool,
+    issuer: Option<&pgp::packet::Signature>,
+    primary: impl Fn(&pgp::packet::PublicKey) -> Option<&'signature pgp::packet::Signature>,
+    subkey: impl Fn(&pgp::composed::SignedPublicSubKey) -> Option<&'signature pgp::packet::Signature>,
 ) -> bool {
     keys.iter().any(|key| {
-        primary(&key.primary_key)
+        if !key.details.revocation_signatures.is_empty() {
+            return false;
+        }
+        let named = |fingerprint: &pgp::types::Fingerprint, key_id: pgp::types::KeyId| {
+            issuer.is_none_or(|signature| is_own(signature, fingerprint, key_id))
+        };
+        let counts = |signature: &pgp::packet::Signature| signature_counts(key, signature);
+        let primary_key = &key.primary_key;
+        (primary_may_sign(key)
+            && named(&primary_key.fingerprint(), primary_key.legacy_key_id())
+            && primary(primary_key).is_some_and(counts))
             || key
                 .public_subkeys
                 .iter()
-                .filter(|candidate| candidate.key.algorithm().can_sign())
-                .any(&subkey)
+                .filter(|candidate| {
+                    subkey_may_sign(candidate)
+                        && named(&candidate.key.fingerprint(), candidate.key.legacy_key_id())
+                })
+                .any(|candidate| subkey(candidate).is_some_and(counts))
     })
+}
+
+/// Whether `signature` states key flags: older keys have none, and do what their algorithm allows.
+fn states_key_flags(signature: &pgp::packet::Signature) -> bool {
+    signature.config().is_some_and(|config| {
+        config
+            .hashed_subpackets
+            .iter()
+            .any(|subpacket| matches!(subpacket.data, pgp::packet::SubpacketData::KeyFlags(_)))
+    })
+}
+
+/// Whether the primary key of `key` may sign data: its algorithm signs, and its flags allow it.
+fn primary_may_sign(key: &SignedPublicKey) -> bool {
+    key.primary_key.algorithm().can_sign()
+        && primary_self_signature(key)
+            .is_none_or(|signature| !states_key_flags(signature) || signature.key_flags().sign())
+}
+
+/// Whether `subkey` may sign data: not revoked, and bound to its key to sign.
+fn subkey_may_sign(subkey: &pgp::composed::SignedPublicSubKey) -> bool {
+    use pgp::packet::SignatureType;
+    let revoked = subkey
+        .signatures
+        .iter()
+        .any(|signature| signature.typ() == Some(SignatureType::SubkeyRevocation));
+    let binding = subkey
+        .signatures
+        .iter()
+        .filter(|signature| signature.typ() == Some(SignatureType::SubkeyBinding))
+        .max_by_key(|signature| signature.created().map(pgp::types::Timestamp::as_secs));
+    subkey.key.algorithm().can_sign()
+        && !revoked
+        && binding.is_some_and(|binding| binding.key_flags().sign())
+}
+
+/// The longest validity the self-signatures of `key` give, from its creation; `None` when it
+/// does not expire.
+fn validity(key: &SignedPublicKey) -> Option<u32> {
+    self_signatures(key)
+        .filter_map(pgp::packet::Signature::key_expiration_time)
+        .map(pgp::types::Duration::as_secs)
+        .filter(|&validity| validity > 0)
+        .max()
+}
+
+/// Whether a valid `signature` of `key` counts: made while the key was valid, over a hash that
+/// still resists collisions.
+fn signature_counts(key: &SignedPublicKey, signature: &pgp::packet::Signature) -> bool {
+    let weak = matches!(
+        signature.hash_alg(),
+        None | Some(HashAlgorithm::Md5 | HashAlgorithm::Sha1 | HashAlgorithm::Ripemd160)
+    );
+    let key_created = u64::from(key.primary_key.created_at().as_secs());
+    let in_time = signature.created().is_some_and(|created| {
+        validity(key)
+            .is_none_or(|validity| u64::from(created.as_secs()) < key_created + u64::from(validity))
+    });
+    !weak && in_time
 }
 
 /// What the armored key, private or public, is.
 fn key_info(armored: &str) -> Result<KeyInfo, CryptoError> {
-    let (public, private, locked) = match SignedSecretKey::from_armor_single(armored.as_bytes()) {
-        Ok((secret, _)) => {
+    let (public, private, locked) = match parse_private_key(armored) {
+        Ok(secret) => {
             let locked = matches!(
                 secret.primary_key.secret_params(),
                 pgp::types::SecretParams::Encrypted(_)
@@ -720,17 +801,8 @@ fn key_info(armored: &str) -> Result<KeyInfo, CryptoError> {
     let created_secs = primary.created_at().as_secs();
     let created = chrono::DateTime::from_timestamp(i64::from(created_secs), 0).unwrap_or_default();
     // The longest validity its self-signatures give, from its creation; 0 never expires.
-    let expires = public
-        .details
-        .users
-        .iter()
-        .flat_map(|user| &user.signatures)
-        .chain(&public.details.direct_signatures)
-        .filter_map(pgp::packet::Signature::key_expiration_time)
-        .map(pgp::types::Duration::as_secs)
-        .filter(|&validity| validity > 0)
-        .max()
-        .map(|validity| created + chrono::Duration::seconds(i64::from(validity)));
+    let expires =
+        validity(&public).map(|validity| created + chrono::Duration::seconds(i64::from(validity)));
     let (bits, curve) = match primary.public_params() {
         pgp::types::PublicParams::RSA(params) => (rsa_bits(params), None),
         pgp::types::PublicParams::ECDSA(params) => (None, Some(params.curve().to_string())),
@@ -863,18 +935,41 @@ fn keep_own_signatures(
     fingerprint: &pgp::types::Fingerprint,
     key_id: pgp::types::KeyId,
 ) {
-    let own = |signature: &pgp::packet::Signature| {
-        let (fingerprints, key_ids) = (signature.issuer_fingerprint(), signature.issuer_key_id());
-        (fingerprints.is_empty() && key_ids.is_empty())
-            || fingerprints.contains(&fingerprint)
-            || key_ids.contains(&&key_id)
-    };
     for user in &mut details.users {
-        user.signatures.retain(|signature| own(signature));
+        user.signatures
+            .retain(|signature| is_own(signature, fingerprint, key_id));
     }
     for attribute in &mut details.user_attributes {
-        attribute.signatures.retain(|signature| own(signature));
+        attribute
+            .signatures
+            .retain(|signature| is_own(signature, fingerprint, key_id));
     }
+}
+
+/// Whether `signature` names the key of `fingerprint` as its issuer, or names none.
+fn is_own(
+    signature: &pgp::packet::Signature,
+    fingerprint: &pgp::types::Fingerprint,
+    key_id: pgp::types::KeyId,
+) -> bool {
+    let (fingerprints, key_ids) = (signature.issuer_fingerprint(), signature.issuer_key_id());
+    (fingerprints.is_empty() && key_ids.is_empty())
+        || fingerprints.contains(&fingerprint)
+        || key_ids.contains(&&key_id)
+}
+
+/// The signatures `key` made on itself, the only ones that say when it expires, what it may do
+/// and what it prefers: those of its user ids it issued, and its direct key signatures. They
+/// were verified when the key was read; the certifications of other keys were not, and anyone
+/// can add one to a public key.
+fn self_signatures(key: &SignedPublicKey) -> impl Iterator<Item = &pgp::packet::Signature> {
+    let (fingerprint, key_id) = (key.fingerprint(), key.legacy_key_id());
+    key.details
+        .users
+        .iter()
+        .flat_map(|user| &user.signatures)
+        .filter(move |signature| is_own(signature, &fingerprint, key_id))
+        .chain(&key.details.direct_signatures)
 }
 
 fn decrypt_message(
@@ -902,40 +997,15 @@ fn decrypt_and_verify(
         private_key,
         passphrase,
     )?)?;
-    let verifiers = verifying_keys(signers);
-    let keys: Vec<&dyn VerifyingKey> = verifiers.iter().map(AsRef::as_ref).collect();
-    let results = message
-        .verify_nested(&keys)
-        .map_err(|error| CryptoError::Verify(error.to_string()))?;
-    if results
+    if keys::signature_checks(&message, signers)
         .iter()
-        .any(|result| matches!(result, VerificationResult::Valid(_)))
+        .any(|check| check.valid)
     {
         return Ok(data);
     }
     Err(CryptoError::Verify(
         "no valid signature of the expected keys".into(),
     ))
-}
-
-/// The keys a signature of `signers` may come from: the primary key or a signing subkey
-/// (`OpenPGP.js` and GnuPG sign with the subkey when there is one).
-fn verifying_keys<'a>(signers: &[&'a SignedPublicKey]) -> Vec<Box<dyn VerifyingKey + 'a>> {
-    signers
-        .iter()
-        .flat_map(|signer| {
-            std::iter::once(
-                Box::new(FastVerifier(&signer.primary_key)) as Box<dyn VerifyingKey + 'a>
-            )
-            .chain(
-                signer
-                    .public_subkeys
-                    .iter()
-                    .filter(|subkey| subkey.key.algorithm().can_sign())
-                    .map(|subkey| Box::new(FastVerifier(subkey)) as Box<dyn VerifyingKey + 'a>),
-            )
-        })
-        .collect()
 }
 
 /// Decrypt `message` with what `ring` holds. Besides SEIPD v1 and v2, the GnuPG AEAD (OCB)
@@ -1211,10 +1281,12 @@ fn primary_self_signature(key: &SignedPublicKey) -> Option<&pgp::packet::Signatu
     if key.primary_key.version() == KeyVersion::V6 {
         return key.details.direct_signatures.iter().max_by_key(newest);
     }
+    let (fingerprint, key_id) = (key.fingerprint(), key.legacy_key_id());
     key.details
         .users
         .iter()
         .flat_map(|user| &user.signatures)
+        .filter(|signature| is_own(signature, &fingerprint, key_id))
         .max_by_key(|signature| (signature.is_primary(), newest(signature)))
 }
 
@@ -1242,13 +1314,7 @@ fn encryption_key<'a>(
             "key {fingerprint} is revoked"
         )));
     }
-    let self_signatures: Vec<&Signature> = key
-        .details
-        .users
-        .iter()
-        .flat_map(|user| &user.signatures)
-        .chain(&key.details.direct_signatures)
-        .collect();
+    let self_signatures: Vec<&Signature> = self_signatures(key).collect();
     // The longest validity its self-signatures give, from its creation.
     let validity = self_signatures
         .iter()
@@ -1348,6 +1414,11 @@ mod tests {
     const EXPIRED_PRIMARY_PUBLIC: &str =
         include_str!("../../tests/fixtures/keys/expired_primary_public.asc");
     const REVOKED_PUBLIC: &str = include_str!("../../tests/fixtures/keys/revoked_public.asc");
+    /// An RSA key with an RSA subkey to encrypt.
+    const ADA_PUBLIC: &str = include_str!("../../tests/fixtures/account_recovery/ada_public.asc");
+    /// Erin's key with a certification of the server key that gives it one second to live.
+    const FOREIGN_CERTIFICATION_PUBLIC: &str =
+        include_str!("../../tests/fixtures/keys/erin_foreign_certification_public.asc");
     const REVOKED_SUBKEY_PUBLIC: &str =
         include_str!("../../tests/fixtures/keys/revoked_subkey_public.asc");
 
@@ -1403,6 +1474,68 @@ mod tests {
             .unwrap();
 
         assert_eq!(matches!(chosen, EncryptionKey::Subkey(_)), subkey);
+    }
+
+    #[test]
+    fn test_the_certification_of_another_key_does_not_expire_the_key() {
+        let key = parse_public_key(FOREIGN_CERTIFICATION_PUBLIC).unwrap();
+
+        let chosen = encryption_key(&key, &chrono::Utc::now(), false);
+
+        assert!(chosen.is_ok(), "{:?}", chosen.err());
+    }
+
+    #[test]
+    fn test_the_certification_of_another_key_is_not_the_expiry_of_the_key() {
+        let info = key_info(FOREIGN_CERTIFICATION_PUBLIC).unwrap();
+
+        assert_eq!((info.expires, info.can_encrypt), (None, true));
+    }
+
+    #[test]
+    fn test_the_preferences_of_a_key_are_those_it_signed() {
+        let key = parse_public_key(FOREIGN_CERTIFICATION_PUBLIC).unwrap();
+
+        let preferences = primary_self_signature(&key).unwrap();
+
+        assert!(preferences
+            .issuer_fingerprint()
+            .contains(&&key.fingerprint()));
+    }
+
+    /// A signature the server key makes now.
+    fn server_signature() -> pgp::packet::Signature {
+        let server = parse_private_key(SERVER_PRIVATE).unwrap();
+        DetachedSignature::sign_binary_data(
+            rand::thread_rng(),
+            &server.primary_key,
+            &Password::empty(),
+            HashAlgorithm::Sha256,
+            b"data".as_slice(),
+        )
+        .unwrap()
+        .signature
+    }
+
+    #[rstest]
+    #[case::revoked(REVOKED_PUBLIC)]
+    #[case::expired_when_it_signed(EXPIRED_PUBLIC)]
+    fn test_the_signature_of_an_unusable_key_does_not_count(#[case] public: &str) {
+        let key = parse_public_key(public).unwrap();
+        let signature = server_signature();
+
+        let signed = signed_by(&[&key], None, |_| Some(&signature), |_| Some(&signature));
+
+        assert!(!signed);
+    }
+
+    #[test]
+    fn test_a_subkey_bound_to_encrypt_does_not_sign() {
+        let key = parse_public_key(ADA_PUBLIC).unwrap();
+        let subkey = key.public_subkeys.first().unwrap();
+
+        assert!(subkey.key.algorithm().can_sign());
+        assert!(!subkey_may_sign(subkey));
     }
 
     fn keypair(private: &str, public: &str) -> (SignedSecretKey, SignedPublicKey) {
@@ -1503,7 +1636,7 @@ mod tests {
             .zip(signers)
         {
             assert!(
-                matches!(result, VerificationResult::Valid(_)),
+                matches!(result, pgp::composed::VerificationResult::Valid(_)),
                 "not signed by {}",
                 hex::encode_upper(signer.fingerprint().as_bytes())
             );

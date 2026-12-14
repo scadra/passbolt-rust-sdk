@@ -3,6 +3,22 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Security
+- rPGP: the expiry, the key flags and the preferences of a key are read from the signatures the
+  key made on itself only. The certification of another key on a user id, which anyone can add
+  to a public key and which is not verified when the key is read, could make a key read as
+  expired or change what it is used for (in 0.1.16)
+- rPGP: a signature counts only if its key may sign: not revoked, not expired when it signed,
+  flagged to sign (a subkey bound to encrypt does not sign), over a hash other than MD5, SHA-1
+  and RIPEMD-160, as OpenPGP.js decides
+- WebAssembly: a session key whose PKCS#1 padding does not read is replaced by a random one, and
+  the private key operation is no longer made a second time by rPGP: the message fails on its
+  integrity check whatever the padding (Bleichenbacher)
+- JavaScript: `decrypt` and `decryptWithPassword` given an empty list of `verificationKeys`
+  refuse the message (`SIGNATURE_INVALID`) instead of returning it unverified; only an omitted
+  argument asks for no verification
+- WebAssembly: the hexadecimal text of the RSA secrets handed to the BigInts is wiped
+
 ### Added
 - WebAssembly: the RSA public key operations too (the signatures of messages, detached and
   cleartext signatures, the bindings checked when a key is read) on the BigInts of the JavaScript

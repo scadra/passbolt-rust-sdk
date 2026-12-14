@@ -32,6 +32,11 @@ must be written for it.
 v2 (features, AES-256/GCM first): the same key, rewritten with `openpgp.reformatKey` and
 `config: { aeadProtect: true }` from `tests/interop`.
 
+`erin_foreign_certification_public.asc` is `erin` with a certification of its user id by the
+`server` key, as anyone can add one to a public key: it claims a validity of one second and to be
+the primary one. Written with rPGP 0.21 (`SignatureConfig::sign_certification_third_party`). The
+expiry, the flags and the preferences of the key must be read from its own signatures only.
+
 Copied from the Passbolt server test data (`passbolt_api`), to check that the client refuses
 to encrypt for keys the browser extension refuses:
 
