@@ -1,3 +1,5 @@
+> **⚠️ Warning: this project is not stable.** It is a work in progress and may change or break at
+> any time. Any use is at your own risk: Passbolt SA accepts no responsibility for it.
 
 	      ____                  __          ____
 	     / __ \____  _____ ____/ /_  ____  / / /_
