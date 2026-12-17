@@ -26,6 +26,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - A session cache imported twice holds its pending session keys once
 - `generate_key` refuses a key with neither name nor email; `generateKey` an invalid `date`,
   which gave a key created in 1970
+- What was being decrypted while the client was locked (the shared metadata keys, the session
+  keys) is no longer kept by the locked client
+- `ProtectedSecret`: the fields of a secret the SDK does not show, and the values of its custom
+  fields, are no longer copied into buffers that were not wiped
+- `PassboltServer::public_settings`: an error that is not JSON (a proxy) is told with its status
 
 ### Added
 - `decrypt_secret_revisions` (`decryptSecretRevisions` in JavaScript): a history of secrets

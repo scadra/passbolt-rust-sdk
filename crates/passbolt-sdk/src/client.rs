@@ -102,6 +102,9 @@ pub struct PassboltSdk<H: HttpClient> {
     /// The user's session keys of resource metadata, read once per session, then kept in step
     /// with what this session saves.
     session_keys: Mutex<Option<Arc<SessionKeys>>>,
+    /// How many times the client was locked: what was decrypted before a lock is not kept
+    /// after it.
+    locks: std::sync::atomic::AtomicUsize,
     /// Session keys found while decrypting single resources, not saved yet.
     pending_session_keys: Mutex<Vec<ResourceSessionKey>>,
     /// Session keys saved to the server during this session.
@@ -370,6 +373,7 @@ impl<H: HttpClient> PassboltSdk<H> {
                     .filter(|fingerprint| !fingerprint.is_empty()),
             ),
             session_keys: Mutex::default(),
+            locks: std::sync::atomic::AtomicUsize::new(0),
             pending_session_keys: Mutex::default(),
             saved_session_keys: std::sync::atomic::AtomicUsize::new(0),
             resource_types: OnceLock::new(),
@@ -979,6 +983,7 @@ impl<H: HttpClient> PassboltSdk<H> {
         if let Some(keys) = self.cached_metadata_keys() {
             return Ok(keys);
         }
+        let locks = self.locks();
         let passphrase = self.passphrase().await?;
         let keys: Vec<MetadataKey> = self
             .get("/metadata/keys.json?contain[metadata_private_keys]=1&filter[deleted]=0")
@@ -992,12 +997,20 @@ impl<H: HttpClient> PassboltSdk<H> {
             )
             .await?,
         );
+        if self.locks() != locks {
+            return Ok(decrypted_keys);
+        }
         // A concurrent caller may have set it first: both decrypted the same keys.
         let mut cached = self
             .metadata_keys
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         Ok(Arc::clone(cached.get_or_insert(decrypted_keys)))
+    }
+
+    /// How many times the client was locked so far.
+    pub(crate) fn locks(&self) -> usize {
+        self.locks.load(std::sync::atomic::Ordering::SeqCst)
     }
 
     fn cached_metadata_keys(&self) -> Option<Arc<MetadataKeys>> {
@@ -1038,11 +1051,15 @@ impl<H: HttpClient> PassboltSdk<H> {
         if let Some(session_keys) = self.cached_session_keys() {
             return session_keys;
         }
+        let locks = self.locks();
         // Locked: none, and none kept, so that they are read once unlocked.
         let Some(session_keys) = self.read_session_keys().await else {
             return Arc::new(SessionKeys::default());
         };
         let session_keys = Arc::new(session_keys);
+        if self.locks() != locks {
+            return session_keys;
+        }
         Arc::clone(
             self.session_keys
                 .lock()

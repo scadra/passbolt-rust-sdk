@@ -1522,14 +1522,14 @@ mod tests {
             .contains(&&key.fingerprint()));
     }
 
-    /// A signature the server key makes now.
-    fn server_signature() -> pgp::packet::Signature {
+    /// A signature the server key makes now, over `hash`.
+    fn server_signature(hash: HashAlgorithm) -> pgp::packet::Signature {
         let server = parse_private_key(SERVER_PRIVATE).unwrap();
         DetachedSignature::sign_binary_data(
             rand::thread_rng(),
             &server.primary_key,
             &Password::empty(),
-            HashAlgorithm::Sha256,
+            hash,
             b"data".as_slice(),
         )
         .unwrap()
@@ -1537,11 +1537,28 @@ mod tests {
     }
 
     #[rstest]
+    #[case::sha256(HashAlgorithm::Sha256, true)]
+    #[case::sha1(HashAlgorithm::Sha1, false)]
+    #[case::md5(HashAlgorithm::Md5, false)]
+    #[case::ripemd160(HashAlgorithm::Ripemd160, false)]
+    fn test_a_signature_over_a_weak_hash_does_not_count(
+        #[case] hash: HashAlgorithm,
+        #[case] counts: bool,
+    ) {
+        let key = parse_public_key(SERVER_PUBLIC).unwrap();
+        let signature = server_signature(hash);
+
+        let signed = signed_by(&[&key], None, |_| Some(&signature), |_| Some(&signature));
+
+        assert_eq!(signed, counts);
+    }
+
+    #[rstest]
     #[case::revoked(REVOKED_PUBLIC)]
     #[case::expired_when_it_signed(EXPIRED_PUBLIC)]
     fn test_the_signature_of_an_unusable_key_does_not_count(#[case] public: &str) {
         let key = parse_public_key(public).unwrap();
-        let signature = server_signature();
+        let signature = server_signature(HashAlgorithm::Sha256);
 
         let signed = signed_by(&[&key], None, |_| Some(&signature), |_| Some(&signature));
 

@@ -91,19 +91,23 @@ impl<H: HttpClient> PassboltServer<H> {
             .http
             .get(&format!("{}/settings.json", self.base_url), &[])
             .await?;
-        let body: Value = serde_json::from_slice(&response.body)?;
         if response.status >= 400 {
+            let message = serde_json::from_slice::<Value>(&response.body)
+                .ok()
+                .and_then(|body| {
+                    body.pointer("/header/message")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                })
+                .unwrap_or_else(|| "Unknown error".to_string());
             return Err(ApiError {
                 status: response.status,
-                message: body
-                    .pointer("/header/message")
-                    .and_then(Value::as_str)
-                    .unwrap_or("Unknown error")
-                    .to_string(),
+                message,
                 validation_errors: None,
             }
             .into());
         }
+        let body: Value = serde_json::from_slice(&response.body)?;
         Ok(body.get("body").cloned().unwrap_or(Value::Null))
     }
 

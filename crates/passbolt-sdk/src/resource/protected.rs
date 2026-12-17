@@ -16,9 +16,11 @@
 //! a [`SecretString`], without a copy; its JSON fields are read into strings moved into
 //! [`SecretString`]s, the fields the SDK does not show skipped without being allocated.
 
+use std::fmt;
+
 use secrecy::SecretString;
-use serde::de::IgnoredAny;
-use serde::Deserialize;
+use serde::de::{self, IgnoredAny, Visitor};
+use serde::{Deserialize, Deserializer};
 use zeroize::Zeroizing;
 
 use crate::client::PassboltSdk;
@@ -75,8 +77,16 @@ struct RawSecret {
     totp: Option<RawTotp>,
     #[serde(default)]
     custom_fields: Option<Vec<RawCustomField>>,
-    #[serde(flatten)]
-    marks: PasskeyMarks,
+    #[serde(default)]
+    resource_type_slug: Option<String>,
+    #[serde(default)]
+    passkey: Option<RawPasskey>,
+}
+
+impl RawSecret {
+    fn is_passkey(&self) -> bool {
+        tells_a_passkey(self.resource_type_slug.as_deref(), self.passkey.as_ref())
+    }
 }
 
 /// What tells the secret of a passkey, never disclosed, as `passkey::is_passkey_secret` reads
@@ -101,12 +111,13 @@ impl PasskeyMarks {
     }
 
     fn is_passkey(&self) -> bool {
-        self.resource_type_slug.as_deref() == Some(passkey::RESOURCE_TYPE_SLUG)
-            || self
-                .passkey
-                .as_ref()
-                .is_some_and(|passkey| passkey.private_key.is_some())
+        tells_a_passkey(self.resource_type_slug.as_deref(), self.passkey.as_ref())
     }
+}
+
+fn tells_a_passkey(resource_type_slug: Option<&str>, passkey: Option<&RawPasskey>) -> bool {
+    resource_type_slug == Some(passkey::RESOURCE_TYPE_SLUG)
+        || passkey.is_some_and(|passkey| passkey.private_key.is_some())
 }
 
 #[derive(Deserialize)]
@@ -132,22 +143,49 @@ struct RawCustomField {
     secret_value: Option<RawValue>,
 }
 
-/// A custom field value: text, or a number or boolean written out.
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum RawValue {
-    Text(String),
-    Number(serde_json::Number),
-    Boolean(bool),
+/// A custom field value as text: text, or a number or boolean written out. Read straight into
+/// the string it is kept in, with no copy left behind.
+struct RawValue(String);
+
+impl<'de> Deserialize<'de> for RawValue {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_any(RawValueVisitor)
+    }
 }
 
-impl RawValue {
-    fn protect(self) -> SecretString {
-        SecretString::from(match self {
-            Self::Text(text) => text,
-            Self::Number(number) => number.to_string(),
-            Self::Boolean(boolean) => boolean.to_string(),
-        })
+struct RawValueVisitor;
+
+impl Visitor<'_> for RawValueVisitor {
+    type Value = RawValue;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("text, a number or a boolean")
+    }
+
+    fn visit_str<E: de::Error>(self, text: &str) -> Result<RawValue, E> {
+        Ok(RawValue(text.to_string()))
+    }
+
+    fn visit_string<E: de::Error>(self, text: String) -> Result<RawValue, E> {
+        Ok(RawValue(text))
+    }
+
+    fn visit_bool<E: de::Error>(self, boolean: bool) -> Result<RawValue, E> {
+        Ok(RawValue(boolean.to_string()))
+    }
+
+    fn visit_i64<E: de::Error>(self, number: i64) -> Result<RawValue, E> {
+        Ok(RawValue(number.to_string()))
+    }
+
+    fn visit_u64<E: de::Error>(self, number: u64) -> Result<RawValue, E> {
+        Ok(RawValue(number.to_string()))
+    }
+
+    fn visit_f64<E: de::Error>(self, number: f64) -> Result<RawValue, E> {
+        serde_json::Number::from_f64(number)
+            .map(|number| RawValue(number.to_string()))
+            .ok_or_else(|| E::custom("not a finite number"))
     }
 }
 
@@ -174,7 +212,7 @@ pub(crate) fn protect(
             Err(_) => None,
         },
     };
-    if fields.as_ref().is_some_and(|raw| raw.marks.is_passkey()) {
+    if fields.as_ref().is_some_and(RawSecret::is_passkey) {
         return Err(passkey::undisclosed());
     }
     let text = into_secret_string(plaintext);
@@ -210,7 +248,7 @@ pub(crate) fn protect(
                 id: field.id,
                 field_type: field.field_type,
                 secret_key: field.secret_key,
-                secret_value: field.secret_value.map(RawValue::protect),
+                secret_value: field.secret_value.map(|value| SecretString::from(value.0)),
             })
             .collect(),
     })
@@ -284,7 +322,7 @@ mod tests {
 
     #[test]
     fn test_a_json_secret_gives_each_field_protected() {
-        let text = r#"{"object_type":"PASSBOLT_SECRET_DATA","password":"s3cr3t","description":"prod","pin_code":"1234","totp":{"secret_key":"JBSWY3DP","algorithm":"SHA1","digits":6,"period":30},"custom_fields":[{"id":"f1","type":"text","secret_value":"value"},{"id":"f2","type":"number","secret_value":42},{"id":"f3","type":"boolean","secret_value":true}],"unknown":{"kept":"out"}}"#;
+        let text = r#"{"object_type":"PASSBOLT_SECRET_DATA","password":"s3cr3t","description":"prod","pin_code":"1234","totp":{"secret_key":"JBSWY3DP","algorithm":"SHA1","digits":6,"period":30},"custom_fields":[{"id":"f1","type":"text","secret_value":"value"},{"id":"f2","type":"number","secret_value":42},{"id":"f3","type":"boolean","secret_value":true},{"id":"f4","type":"number","secret_value":1.5},{"id":"f5","type":"text","secret_value":"a\/b"}],"unknown":{"kept":"out"}}"#;
 
         let secret = protected(text, Some(false)).unwrap();
 
@@ -300,7 +338,16 @@ mod tests {
             .iter()
             .map(|field| exposed(field.secret_value.as_ref()))
             .collect();
-        assert_eq!(values, [Some("value"), Some("42"), Some("true")]);
+        assert_eq!(
+            values,
+            [
+                Some("value"),
+                Some("42"),
+                Some("true"),
+                Some("1.5"),
+                Some("a/b")
+            ]
+        );
     }
 
     #[test]

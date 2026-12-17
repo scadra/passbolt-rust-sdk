@@ -45,6 +45,7 @@ impl<H: HttpClient> PassboltSdk<H> {
     ///
     /// Operations already running keep the copies they took, until they end.
     pub fn lock(&self) {
+        self.locks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         *self
             .passphrase
             .write()
