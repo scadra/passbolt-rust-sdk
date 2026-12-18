@@ -4,6 +4,12 @@ name: SDK and CLI builds
 # Ruby, iOS/macOS and Android. Each run uploads one `passbolt-<version>` payload with all of them;
 # a `v*` tag also attaches it to a GitHub release and publishes the packages on the enabled
 # registries (docs/contributing/publishing.md).
+#
+# A release is checked before anything is built: `version` refuses a tag that is not a version,
+# or not on master. The builds only read the repository and hold no secret; the version reaches
+# their scripts through SDK_VERSION and CLI_VERSION. `release`, the one job that writes to the
+# repository, and the publishers after it, wait for `ci-passed`: the CI workflow passed on master
+# for the tagged commit.
 
 on:
   push:
@@ -59,14 +65,23 @@ jobs:
       sdk: ${{ steps.version.outputs.sdk }}
       cli: ${{ steps.version.outputs.cli }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Before any build: the tag is `v<major>.<minor>.<patch>`, on a commit of master.
+      - name: Release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release-check.sh tag master
       - id: version
         run: |
           version() {
             cargo metadata --format-version 1 --no-deps \
               | jq -r --arg name "$1" '.packages[] | select(.name == $name) | .version'
           }
-          # A release takes the version its tag names; any other run, the one of the crates.
+          # A release takes the version its tag names, checked above; any other run, the one of
+          # the crates.
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "sdk=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
             echo "cli=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
@@ -74,6 +89,25 @@ jobs:
             echo "sdk=$(version passbolt-ffi)" >> "$GITHUB_OUTPUT"
             echo "cli=$(version passbolt-cli)" >> "$GITHUB_OUTPUT"
           fi
+
+  # A release publishes nothing before the CI workflow has passed on master for the tagged
+  # commit. The builds do not wait for it: they publish nothing.
+  ci-passed:
+    name: CI passed
+    needs: version
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # the runs of the CI workflow
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          CI_WAIT_MINUTES: 90
+        run: bash scripts/release-check.sh ci master ci.yml
 
   # The CLI, and the native library the SDK bindings load, for each desktop platform.
   native:
@@ -98,19 +132,23 @@ jobs:
       run:
         shell: bash
     env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
+      CLI_VERSION: ${{ needs.version.outputs.cli }}
       TARGET: ${{ matrix.target }}
       CLI_FEATURES: ${{ matrix.gopenpgp != false && '--features gopenpgp' || '' }}
       TEST_FEATURES: ${{ matrix.gopenpgp != false && '--features passbolt-ffi/gopenpgp' || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Version from the tag
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
-        run: bash scripts/set-version.sh "${GITHUB_REF_NAME#v}"
-      - uses: dtolnay/rust-toolchain@stable
+        run: bash scripts/set-version.sh "$SDK_VERSION"
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: ${{ matrix.target }}
       - if: endsWith(matrix.target, '-musl')
@@ -118,7 +156,7 @@ jobs:
       - if: endsWith(matrix.target, '-windows-gnu')
         run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
       # gopenpgp, the default engine of the released binaries, is built with Go.
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: crates/passbolt-sdk/gopenpgp/go.mod
           cache-dependency-path: crates/passbolt-sdk/gopenpgp/go.sum
@@ -174,7 +212,7 @@ jobs:
           grep -Eqx -- '-[-A-Za-z0-9_.,/= ]+' native-static-libs.txt
       - name: Package
         run: |
-          name="passbolt-cli-${{ needs.version.outputs.cli }}-$TARGET"
+          name="passbolt-cli-$CLI_VERSION-$TARGET"
           mkdir -p dist "$name"
           exe=""
           [[ "$TARGET" == *windows* ]] && exe=".exe"
@@ -202,17 +240,17 @@ jobs:
           exe=""
           [[ "$TARGET" == *windows* ]] && exe=".exe"
           "target/$TARGET/release/passbolt$exe" --version
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: cli-${{ matrix.target }}
           path: dist/*
       - if: matrix.ffi
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: native-${{ matrix.target }}
           path: native/
       - if: endsWith(matrix.target, '-windows-gnu')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-tests
           path: windows-tests/
@@ -223,15 +261,17 @@ jobs:
     needs: native
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: native-x86_64-unknown-linux-gnu
           path: native
       - id: generators
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/bin/uniffi-bindgen-go
@@ -252,7 +292,7 @@ jobs:
           python3 packaging/doc_names.py kotlin docs/sdk/android.md bindings/kotlin packaging/android
           python3 packaging/doc_names.py swift docs/sdk/swift.md bindings/swift packaging/swift
           python3 packaging/doc_names.py ruby docs/sdk/ruby.md bindings/ruby packaging/ruby
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: bindings
           path: bindings/
@@ -272,19 +312,23 @@ jobs:
           - { os: macos-15, target: aarch64, smoke: true }
           # Built with MinGW (see the native job); smoke-tested on Windows by the windows job.
           - { os: ubuntu-22.04, target: x86_64-pc-windows-gnu, smoke: false }
+    env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Version from the tag
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
-        run: bash scripts/set-version.sh "${GITHUB_REF_NAME#v}"
-      - uses: actions/setup-python@v5
+        run: bash scripts/set-version.sh "$SDK_VERSION"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
       # gopenpgp, the default engine of the wheels, is built with Go.
       - if: endsWith(matrix.target, '-windows-gnu')
         run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: crates/passbolt-sdk/gopenpgp/go.mod
           cache-dependency-path: crates/passbolt-sdk/gopenpgp/go.sum
@@ -292,7 +336,7 @@ jobs:
       - if: runner.os == 'Linux' && !endsWith(matrix.target, '-windows-gnu')
         run: cp -r "$(go env GOROOT)" crates/passbolt-ffi/.go
       # maturin generates the bindings from the library: its UniFFI symbols must stay.
-      - uses: PyO3/maturin-action@v1
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         env:
           CARGO_PROFILE_RELEASE_STRIP: "false"
         with:
@@ -317,7 +361,7 @@ jobs:
       - name: Check the examples of docs/sdk/python.md
         if: matrix.smoke && runner.os == 'Linux' && matrix.target == 'x86_64'
         run: python packaging/python/doc_examples.py docs/sdk/python.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sdk-python-${{ matrix.os }}-${{ matrix.target }}
           path: crates/passbolt-ffi/dist/*.whl
@@ -326,13 +370,17 @@ jobs:
     name: JavaScript / TypeScript
     needs: version
     runs-on: ubuntu-22.04
+    env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-node@v4
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       # The CLI must match the wasm-bindgen version of Cargo.lock.
@@ -359,7 +407,7 @@ jobs:
           cp packaging/js/package.json packaging/js/README.md LICENSE "$pkg/"
           wasm-bindgen --target bundler --out-dir "$pkg/bundler" "$wasm"
           wasm-bindgen --target nodejs --out-dir "$pkg/node" "$wasm"
-          npm pkg set --prefix "$pkg" version="${{ needs.version.outputs.sdk }}"
+          npm pkg set --prefix "$pkg" version="$SDK_VERSION"
           npm pack "./$pkg" --pack-destination dist
       - name: Smoke test
         run: |
@@ -393,7 +441,7 @@ jobs:
           cargo run -q --locked -p passbolt-wasm --example typescript_samples > build/types/samples.ts
           cp crates/passbolt-wasm/src/types.d.ts build/types/
           build/smoke/node_modules/.bin/tsc --strict --noEmit --target es2022 --module nodenext build/types/samples.ts
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sdk-js
           path: dist/*.tgz
@@ -402,17 +450,21 @@ jobs:
     name: Java
     needs: [version, bindings]
     runs-on: ubuntu-22.04
+    env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 21
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: native-*
           path: native
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: bindings
           path: bindings
@@ -430,7 +482,7 @@ jobs:
             find "native/native-$target" \( -name '*.so' -o -name '*.dylib' -o -name '*.dll' \) \
               -exec cp {} "build/resources/${prefix[$target]}/" \;
           done
-          name="passbolt-sdk-${{ needs.version.outputs.sdk }}"
+          name="passbolt-sdk-$SDK_VERSION"
           mkdir -p build/classes dist
           javac --release 21 -nowarn -cp jna.jar -d build/classes $(find bindings/java -name '*.java')
           # The hand-written builders of packaging/java, in the same package.
@@ -454,7 +506,7 @@ jobs:
           for example in build/doc-examples/*/; do
             javac --release 21 -Xlint:all -Werror -cp "dist/*" -d "build/doc-classes/$(basename "$example")" "$example"*.java
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sdk-java
           path: dist/*
@@ -463,16 +515,20 @@ jobs:
     name: .NET
     needs: [version, bindings]
     runs-on: ubuntu-22.04
+    env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: 8.0.x
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: native-*
           path: native
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: bindings
           path: bindings
@@ -492,14 +548,14 @@ jobs:
             find "native/native-$target" \( -name '*.so' -o -name '*.dylib' -o -name '*.dll' \) \
               -exec cp {} "$pkg/runtimes/${rid[$target]}/native/" \;
           done
-          dotnet pack "$pkg" -c Release -p:Version="${{ needs.version.outputs.sdk }}" -o dist
+          dotnet pack "$pkg" -c Release -p:Version="$SDK_VERSION" -o dist
       - name: Smoke test
         env:
           PASSBOLT_EXPECTED_ENGINE: gopenpgp
         run: |
           dotnet run --project packaging/smoke/Smoke.csproj \
-            -p:SdkVersion="${{ needs.version.outputs.sdk }}" -p:SdkSource="$PWD/dist"
-      - uses: actions/upload-artifact@v4
+            -p:SdkVersion="$SDK_VERSION" -p:SdkSource="$PWD/dist"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sdk-dotnet
           path: dist/*.nupkg
@@ -508,16 +564,20 @@ jobs:
     name: Go
     needs: [version, bindings]
     runs-on: ubuntu-22.04
+    env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: stable
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: native-*
           path: native
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: bindings
           path: bindings
@@ -558,7 +618,7 @@ jobs:
           # The bindings are generated unformatted: pkg.go.dev shows them as gofmt would.
           gofmt -w "$pkg"
           cp LICENSE "$pkg/"
-          tar czf "dist/passbolt-sdk-go-${{ needs.version.outputs.sdk }}.tar.gz" -C build/go passbolt-sdk-go
+          tar czf "dist/passbolt-sdk-go-$SDK_VERSION.tar.gz" -C build/go passbolt-sdk-go
       # The Go module has no gopenpgp: a Go program cannot link a second Go runtime.
       - name: Smoke test
         env:
@@ -574,7 +634,7 @@ jobs:
           grep -rl github.com/scadra/passbolt-sdk-go docs | xargs sed -i "s|github.com/scadra/passbolt-sdk-go|$module|"
           test -z "$(gofmt -l ../../packaging/go ../../packaging/smoke/smoke.go)"
           go vet ./... && CGO_ENABLED=1 go build -o smoke . && ./smoke
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sdk-go
           path: dist/*
@@ -583,16 +643,20 @@ jobs:
     name: Ruby
     needs: [version, bindings]
     runs-on: ubuntu-22.04
+    env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "3.3"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: native-*
           path: native
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: bindings
           path: bindings
@@ -616,7 +680,7 @@ jobs:
             find "native/native-$target" \( -name '*.so' -o -name '*.dylib' -o -name '*.dll' \) \
               -exec cp {} "$pkg/lib/native/${platform[$target]}/" \;
           done
-          (cd "$pkg" && SDK_VERSION="${{ needs.version.outputs.sdk }}" gem build passbolt-sdk.gemspec)
+          (cd "$pkg" && gem build passbolt-sdk.gemspec)
           mv "$pkg"/*.gem dist/
       - name: Smoke test
         env:
@@ -624,7 +688,7 @@ jobs:
         run: |
           gem install --no-document dist/*.gem
           ruby packaging/smoke/smoke.rb
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sdk-ruby
           path: dist/*.gem
@@ -635,15 +699,19 @@ jobs:
     name: PHP
     needs: [version, native]
     runs-on: ubuntu-22.04
+    env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: "8.3"
           extensions: ffi
           ini-values: ffi.enable=true
           tools: composer
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: native-*
           path: native
@@ -664,7 +732,7 @@ jobs:
             ls "$pkg/lib/native/${platform[$target]}"/*passbolt_php*
           done
           composer validate --strict "$pkg/composer.json"
-          (cd build && tar czf "../dist/passbolt-sdk-php-${{ needs.version.outputs.sdk }}.tar.gz" passbolt-sdk-php)
+          (cd build && tar czf "../dist/passbolt-sdk-php-$SDK_VERSION.tar.gz" passbolt-sdk-php)
       # Installed by Composer from the package, as an application requires it.
       - name: Smoke test
         env:
@@ -678,7 +746,7 @@ jobs:
           composer require --no-interaction "switch-case/passbolt-sdk:*@dev"
           cd ..
           php packaging/smoke/smoke.php smoke-app/vendor/autoload.php
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sdk-php
           path: dist/*
@@ -694,31 +762,35 @@ jobs:
       matrix:
         target: [aarch64-apple-ios, aarch64-apple-ios-sim, x86_64-apple-ios, aarch64-apple-darwin, x86_64-apple-darwin]
     env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
+      TARGET: ${{ matrix.target }}
       # The oldest systems of packaging/swift/Package.swift.
       IPHONEOS_DEPLOYMENT_TARGET: "15.0"
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Version from the tag
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
-        run: bash scripts/set-version.sh "${GITHUB_REF_NAME#v}"
-      - uses: dtolnay/rust-toolchain@stable
+        run: bash scripts/set-version.sh "$SDK_VERSION"
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: ${{ matrix.target }}
       # gopenpgp, the default engine of the framework, is built with Go and the Xcode SDKs.
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: crates/passbolt-sdk/gopenpgp/go.mod
           cache-dependency-path: crates/passbolt-sdk/gopenpgp/go.sum
       - name: Static library
         run: |
           cargo rustc --release --locked -p passbolt-ffi --lib --crate-type staticlib \
-            --target "${{ matrix.target }}" --features gopenpgp
-      - uses: actions/upload-artifact@v4
+            --target "$TARGET" --features gopenpgp
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: apple-${{ matrix.target }}
           path: target/${{ matrix.target }}/release/libpassbolt_ffi.a
@@ -730,16 +802,19 @@ jobs:
     needs: [version, bindings, apple-libraries]
     runs-on: macos-15
     env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
       IPHONEOS_DEPLOYMENT_TARGET: "15.0"
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: bindings
           path: bindings
       # Each library back where cargo writes it: target/<target>/release/.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: apple-*
           path: apple
@@ -771,7 +846,7 @@ jobs:
             -output "$pkg/PassboltSDKFFI.xcframework"
           cp bindings/swift/PassboltSDK.swift packaging/swift/Sources/PassboltSDK/*.swift "$pkg/Sources/PassboltSDK/"
           cp packaging/swift/Package.swift LICENSE "$pkg/"
-          (cd build && zip -qry "../dist/PassboltSDK-${{ needs.version.outputs.sdk }}.zip" PassboltSDK)
+          (cd build && zip -qry "../dist/PassboltSDK-$SDK_VERSION.zip" PassboltSDK)
           # The XCFramework alone, attached to the release: the Swift package repository points at it.
           (cd "$pkg" && zip -qry "../../dist/PassboltSDKFFI.xcframework.zip" PassboltSDKFFI.xcframework)
       - name: Smoke test, iOS
@@ -784,7 +859,7 @@ jobs:
         run: |
           cp -R packaging/smoke/swift build/smoke-swift
           swift run --package-path build/smoke-swift
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sdk-ios
           path: dist/*
@@ -794,20 +869,23 @@ jobs:
     needs: [version, bindings]
     runs-on: ubuntu-22.04
     env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
       # 16 KB pages, required by Android 15 devices.
       CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS: -C link-arg=-Wl,-z,max-page-size=16384
       CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS: -C link-arg=-Wl,-z,max-page-size=16384
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Version from the tag
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
-        run: bash scripts/set-version.sh "${GITHUB_REF_NAME#v}"
-      - uses: dtolnay/rust-toolchain@stable
+        run: bash scripts/set-version.sh "$SDK_VERSION"
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/download-artifact@v4
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: bindings
           path: bindings
@@ -842,11 +920,11 @@ jobs:
               | sed 's/%/%25/g' | awk 'BEGIN { printf "::error title=cargo ndk::" } { printf "%s%%0A", $0 } END { print "" }'
             exit 1
           fi
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
         with:
           gradle-version: ${{ env.GRADLE }}
       # The Kotlin bindings and jni/<abi>/ in one AAR; apps also depend on net.java.dev.jna:jna (aar).
@@ -863,13 +941,12 @@ jobs:
           unzip -l classes.jar > classes.txt
           grep -q 'com/passbolt/sdk/PassboltClient.class' classes.txt || { echo "::error::no PassboltClient class in the AAR"; exit 1; }
           mkdir -p dist
-          cp "$aar" "dist/passbolt-sdk-android-${{ needs.version.outputs.sdk }}.aar"
-      - uses: actions/upload-artifact@v4
+          cp "$aar" "dist/passbolt-sdk-android-$SDK_VERSION.aar"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sdk-android
           path: dist/*
 
-  # Everything in one artifact; a tag also publishes it as a GitHub release.
   # The Windows binaries, built with MinGW on Linux, run on Windows: the tests of the SDK and of
   # the bindings, the CLI, and the Python, Java and .NET packages, each encrypting and
   # decrypting with gopenpgp in its own host.
@@ -881,10 +958,13 @@ jobs:
       run:
         shell: bash
     env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
       PASSBOLT_EXPECTED_ENGINE: gopenpgp
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: windows-tests
           path: windows-tests
@@ -894,7 +974,7 @@ jobs:
             echo "== $test"
             "$test"
           done
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: cli-x86_64-pc-windows-gnu
           path: cli
@@ -902,10 +982,10 @@ jobs:
         run: |
           7z x -ocli cli/*.zip > /dev/null
           cli/passbolt-cli-*/passbolt.exe --version
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sdk-python-ubuntu-22.04-x86_64-pc-windows-gnu
           path: wheels
@@ -913,11 +993,11 @@ jobs:
         run: |
           python -m pip install --no-index --find-links wheels switch-case-passbolt-sdk
           python packaging/smoke/smoke.py
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 21
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sdk-java
           path: java
@@ -925,31 +1005,30 @@ jobs:
         run: |
           javac -cp "java/*" -d build/smoke packaging/smoke/Smoke.java
           java -cp "java/*;build/smoke" Smoke
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: 8.0.x
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sdk-dotnet
           path: dotnet
       - name: .NET
         run: |
           dotnet run --project packaging/smoke/Smoke.csproj \
-            -p:SdkVersion="${{ needs.version.outputs.sdk }}" -p:SdkSource="$(cygpath -w "$PWD/dotnet")"
+            -p:SdkVersion="$SDK_VERSION" -p:SdkSource="$(cygpath -w "$PWD/dotnet")"
 
+  # Everything in one artifact, with its checksums.
   payload:
     name: Payload
     needs: [version, native, python, js, java, dotnet, go, ruby, php, ios, android, windows]
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: cli-*
           path: payload/cli
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: sdk-*
           path: payload/sdk
@@ -957,55 +1036,63 @@ jobs:
       - name: Checksums
         working-directory: payload
         run: find . -type f ! -name SHA256SUMS -printf '%P\n' | sort | xargs sha256sum > SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: passbolt-${{ needs.version.outputs.sdk }}
           path: payload/
-      - name: GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes \
-            payload/SHA256SUMS payload/cli/* payload/sdk/*
+          if-no-files-found: error
 
-  # Publishing: on a `v<sdk version>` tag, the packages built and tested above go to each registry whose
-  # repository variable PUBLISH_<REGISTRY> is `true`; the others are skipped.
-  release-check:
-    name: Release check
-    needs: [version, payload]
+  # On a `v<sdk version>` tag, the payload becomes a GitHub release: the only job that writes to
+  # the repository. It runs no code of the repository, and waits for the CI of the tagged commit.
+  release:
+    name: GitHub release
+    needs: [version, payload, ci-passed]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
     steps:
-      - name: The tag is a version
-        run: '[[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: passbolt-${{ needs.version.outputs.sdk }}
+          path: payload
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$SDK_VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            payload/SHA256SUMS payload/cli/* payload/sdk/*
 
+  # Publishing: once the release exists, the packages built and tested above go to each registry
+  # whose repository variable PUBLISH_<REGISTRY> is `true`; the others are skipped.
+  # Trusted Publishing: npm trusts this workflow and its `npm` environment, no token; the
+  # provenance comes with it. It needs npm 11.5.1 or later: Node.js 24 ships it.
   publish-npm:
     name: Publish npm
-    needs: release-check
+    needs: release
     if: vars.PUBLISH_NPM == 'true'
     runs-on: ubuntu-latest
+    environment: npm
     permissions:
       contents: read
-      id-token: write # npm provenance
+      id-token: write
     steps:
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sdk-js
           path: dist
       # `./`: without it, npm reads `dist/<file>` as the GitHub repository `dist/<file>`.
-      - run: npm publish --access public --provenance ./dist/*.tgz
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: npm publish --access public ./dist/*.tgz
 
   # Trusted Publishing: PyPI trusts this workflow and its `pypi` environment, no token.
   publish-pypi:
     name: Publish PyPI
-    needs: release-check
+    needs: release
     if: vars.PUBLISH_PYPI == 'true'
     runs-on: ubuntu-latest
     environment: pypi
@@ -1013,18 +1100,18 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: sdk-python-*
           path: dist
           merge-multiple: true
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
   # Trusted Publishing: nuget.org trusts this workflow and its `nuget` environment, and gives a
   # short-lived key to the profile of the secret NUGET_USER.
   publish-nuget:
     name: Publish NuGet
-    needs: release-check
+    needs: release
     if: vars.PUBLISH_NUGET == 'true'
     runs-on: ubuntu-latest
     environment: nuget
@@ -1032,15 +1119,15 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: 8.0.x
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sdk-dotnet
           path: dist
       - id: login
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: ${{ secrets.NUGET_USER }}
       - run: dotnet nuget push dist/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
@@ -1050,7 +1137,7 @@ jobs:
   # Trusted Publishing: rubygems.org trusts this workflow and its `rubygems` environment.
   publish-rubygems:
     name: Publish RubyGems
-    needs: release-check
+    needs: release
     if: vars.PUBLISH_RUBYGEMS == 'true'
     runs-on: ubuntu-latest
     environment: rubygems
@@ -1058,35 +1145,38 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "3.3"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sdk-ruby
           path: dist
-      - uses: rubygems/configure-rubygems-credentials@v1.0.0
+      - uses: rubygems/configure-rubygems-credentials@bc6dd217f8a4f919d6835fcfefd470ef821f5c44 # v1.0.0
       - run: for gem in dist/*.gem; do gem push "$gem"; done
 
   # The Java jar and the Android AAR, signed, through the Central Portal API.
   publish-maven:
     name: Publish Maven Central
-    needs: [version, release-check]
+    needs: [version, release]
     if: vars.PUBLISH_MAVEN == 'true'
     runs-on: ubuntu-latest
     env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
       MAVEN_GROUP: ${{ vars.MAVEN_GROUP || 'io.github.scadra' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sdk-java
           path: sdk
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sdk-android
           path: sdk
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: bindings
           path: bindings
@@ -1098,7 +1188,7 @@ jobs:
           gpg --batch --import <<< "$MAVEN_GPG_PRIVATE_KEY"
           export MAVEN_GPG_KEY_ID="$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')"
           test -n "$MAVEN_GPG_KEY_ID"
-          bash scripts/maven-bundle.sh "$MAVEN_GROUP" "${{ needs.version.outputs.sdk }}" sdk bindings/kotlin bundle.zip
+          bash scripts/maven-bundle.sh "$MAVEN_GROUP" "$SDK_VERSION" sdk bindings/kotlin bundle.zip
       - name: Upload
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
@@ -1106,77 +1196,86 @@ jobs:
         run: |
           token="$(printf '%s:%s' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" | base64 -w0)"
           curl --fail-with-body -X POST -H "Authorization: Bearer $token" -F bundle=@bundle.zip \
-            "https://central.sonatype.com/api/v1/publisher/upload?name=passbolt-sdk-${{ needs.version.outputs.sdk }}&publishingType=AUTOMATIC"
+            "https://central.sonatype.com/api/v1/publisher/upload?name=passbolt-sdk-$SDK_VERSION&publishingType=AUTOMATIC"
 
   # Under `<prefix>-passbolt-sdk` and `<prefix>-passbolt-cli`, the code unchanged.
   publish-crates:
     name: Publish crates.io
-    needs: release-check
+    needs: [version, release]
     if: vars.PUBLISH_CRATES == 'true'
     runs-on: ubuntu-latest
+    env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
+      CRATES_PREFIX: ${{ vars.CRATES_PREFIX || 'switch-case' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Version from the tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        run: bash scripts/set-version.sh "${GITHUB_REF_NAME#v}"
-      - uses: dtolnay/rust-toolchain@stable
-      - run: bash scripts/publish-crates.sh "${{ vars.CRATES_PREFIX || 'switch-case' }}"
+        run: bash scripts/set-version.sh "$SDK_VERSION"
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      # Built and checked without the token; the token then uploads the crates, building nothing.
+      - run: bash scripts/publish-crates.sh "$CRATES_PREFIX" --dry-run
+      - run: bash scripts/publish-crates.sh "$CRATES_PREFIX" --no-verify
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
   # Go installs from a Git repository: each release commits the module to GO_REPOSITORY and tags it.
   publish-go:
     name: Publish Go module
-    needs: [version, release-check]
+    needs: [version, release]
     if: vars.PUBLISH_GO == 'true'
     runs-on: ubuntu-latest
+    env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sdk-go
           path: dist
       - name: Commit and tag the module
         env:
           TOKEN: ${{ secrets.SDK_REPOSITORIES_TOKEN }}
-          VERSION: ${{ needs.version.outputs.sdk }}
         run: |
           git clone "https://x-access-token:${TOKEN}@github.com/${GO_REPOSITORY}.git" module
           find module -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          tar xzf "dist/passbolt-sdk-go-${VERSION}.tar.gz" -C module --strip-components=1
+          tar xzf "dist/passbolt-sdk-go-${SDK_VERSION}.tar.gz" -C module --strip-components=1
           cd module
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B main
           git add -A
-          git commit -m "passbolt-sdk-go v${VERSION}, from ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
-          git tag "v${VERSION}"
-          git push origin main "v${VERSION}"
+          git commit -m "passbolt-sdk-go v${SDK_VERSION}, from ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
+          git tag "v${SDK_VERSION}"
+          git push origin main "v${SDK_VERSION}"
 
   # SwiftPM installs from a Git repository with Package.swift at its root: each release commits the
   # bindings and a Package.swift pointing at the XCFramework of the GitHub release, with its
   # checksum, to SWIFT_REPOSITORY and tags it.
   publish-swift:
     name: Publish Swift package
-    needs: [version, release-check]
+    needs: [version, release]
     if: vars.PUBLISH_SWIFT == 'true'
     runs-on: ubuntu-latest
+    env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sdk-ios
           path: dist
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: bindings
           path: bindings
       - name: Commit and tag the package
         env:
           TOKEN: ${{ secrets.SDK_REPOSITORIES_TOKEN }}
-          VERSION: ${{ needs.version.outputs.sdk }}
         run: |
-          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/PassboltSDKFFI.xcframework.zip"
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${SDK_VERSION}/PassboltSDKFFI.xcframework.zip"
           checksum=$(sha256sum dist/PassboltSDKFFI.xcframework.zip | cut -d' ' -f1)
           git clone "https://x-access-token:${TOKEN}@github.com/${SWIFT_REPOSITORY}.git" package
           find package -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
@@ -1191,35 +1290,36 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B main
           git add -A
-          git commit -m "PassboltSDK ${VERSION}, from ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
-          git tag "${VERSION}"
-          git push origin main "${VERSION}"
+          git commit -m "PassboltSDK ${SDK_VERSION}, from ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
+          git tag "${SDK_VERSION}"
+          git push origin main "${SDK_VERSION}"
 
   # Packagist serves a Git repository with composer.json at its root: each release commits the
   # package, native libraries included, to PHP_REPOSITORY and tags it; Packagist follows its tags.
   publish-php:
     name: Publish PHP package
-    needs: [version, release-check]
+    needs: [version, release]
     if: vars.PUBLISH_PHP == 'true'
     runs-on: ubuntu-latest
+    env:
+      SDK_VERSION: ${{ needs.version.outputs.sdk }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sdk-php
           path: dist
       - name: Commit and tag the package
         env:
           TOKEN: ${{ secrets.SDK_REPOSITORIES_TOKEN }}
-          VERSION: ${{ needs.version.outputs.sdk }}
         run: |
           git clone "https://x-access-token:${TOKEN}@github.com/${PHP_REPOSITORY}.git" package
           find package -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          tar xzf "dist/passbolt-sdk-php-${VERSION}.tar.gz" -C package --strip-components=1
+          tar xzf "dist/passbolt-sdk-php-${SDK_VERSION}.tar.gz" -C package --strip-components=1
           cd package
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B main
           git add -A
-          git commit -m "passbolt-sdk-php v${VERSION}, from ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
-          git tag "v${VERSION}"
-          git push origin main "v${VERSION}"
+          git commit -m "passbolt-sdk-php v${SDK_VERSION}, from ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
+          git tag "v${SDK_VERSION}"
+          git push origin main "v${SDK_VERSION}"
