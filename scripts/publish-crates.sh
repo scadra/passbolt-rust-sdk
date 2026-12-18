@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Publish the SDK and the CLI on crates.io as `<prefix>-passbolt-sdk` and `<prefix>-passbolt-cli`;
-# the code keeps `passbolt_sdk` and the binary stays `passbolt`.
+# Publish the SDK, the KeePass library and the CLI on crates.io as `<prefix>-passbolt-sdk`,
+# `<prefix>-passbolt-keepass` and `<prefix>-passbolt-cli`; the code keeps `passbolt_sdk` and
+# `passbolt_keepass`, and the binary stays `passbolt`.
 # Usage: scripts/publish-crates.sh <prefix> [cargo publish option...], e.g. --dry-run.
 # It rewrites the manifests of the checkout: run it in CI or in a throwaway copy.
 # The release runs it twice: with --dry-run and no token, to build and check the crates, then
@@ -15,6 +16,7 @@ fi
 prefix="$1"
 shift
 sdk="$prefix-passbolt-sdk"
+keepass="$prefix-passbolt-keepass"
 cli="$prefix-passbolt-cli"
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' crates/passbolt-sdk/Cargo.toml | head -n 1)
 
@@ -22,19 +24,24 @@ version=$(sed -n 's/^version = "\(.*\)"$/\1/p' crates/passbolt-sdk/Cargo.toml | 
 if ! grep -q "^name = \"$sdk\"$" crates/passbolt-sdk/Cargo.toml; then
   # The repository of the workflow, if any: crates.io links to it.
   repository="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}"
-  for crate in sdk cli; do
+  for crate in sdk keepass cli; do
     name="$prefix-passbolt-$crate"
     line="name = \"$name\""
     [[ -n "${GITHUB_REPOSITORY:-}" ]] && line="$line\nrepository = \"$repository\""
     sed -i "s|^name = \"passbolt-$crate\"$|$line|" "crates/passbolt-$crate/Cargo.toml"
   done
-  printf '\n[lib]\nname = "passbolt_sdk"\n' >> crates/passbolt-sdk/Cargo.toml
-  # The dependents keep their `passbolt-sdk` key, now naming the published package and version.
+  for crate in sdk keepass; do
+    printf '\n[lib]\nname = "passbolt_%s"\n' "$crate" >> "crates/passbolt-$crate/Cargo.toml"
+  done
+  # The dependents keep their `passbolt-sdk` and `passbolt-keepass` keys, now naming the
+  # published packages and version: crates.io refuses a dependency known by its path alone.
   for manifest in crates/*/Cargo.toml; do
-    sed -i "s|^passbolt-sdk = { path = |passbolt-sdk = { package = \"$sdk\", version = \"=$version\", path = |" \
-      "$manifest"
+    for crate in sdk keepass; do
+      sed -i "s|^passbolt-$crate = { path = |passbolt-$crate = { package = \"$prefix-passbolt-$crate\", version = \"=$version\", path = |" \
+        "$manifest"
+    done
   done
 fi
 
-# Both at once: the CLI is checked against the SDK about to be published.
-cargo publish --allow-dirty -p "$sdk" -p "$cli" "$@"
+# All at once: the KeePass library and the CLI are checked against the SDK about to be published.
+cargo publish --allow-dirty -p "$sdk" -p "$keepass" -p "$cli" "$@"

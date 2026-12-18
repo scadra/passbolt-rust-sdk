@@ -430,7 +430,8 @@ message.")`.
 | `auth` | GPGAuth, `fetch_server_key`. |
 | `PassboltSdk` methods | The API calls themselves: `get_resource`, `delete_resource`, `get_folders`, `get_users`, `add_favorite`, `get_tags`… |
 
-KeePass files are read and written by the `passbolt-keepass` crate, which the CLI uses:
+KeePass files are read and written by the `passbolt-keepass` crate, which the CLI uses
+(`switch-case-passbolt-keepass` on crates.io, the code keeping `passbolt_keepass`):
 `kdbx::read(&file, password, keyfile)` then `import::read(&root, v5)` give the resources and
 folders to import; `export::export(&views, &folders, &credentials, KdbxVersion::V4,
 TotpFormat::KeePass, &mut output)` writes decrypted views as a KDBX 3.1 or 4 database to any

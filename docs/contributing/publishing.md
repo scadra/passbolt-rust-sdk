@@ -20,10 +20,11 @@ Secrets and variables > Actions**). A registry without its variable is skipped.
 | `PUBLISH_NUGET` | NuGet `SwitchCase.Passbolt.Sdk` | Trusted Publishing, environment `nuget`, secret `NUGET_USER` |
 | `PUBLISH_RUBYGEMS` | RubyGems `switch-case-passbolt-sdk` | Trusted Publishing, environment `rubygems` |
 | `PUBLISH_MAVEN` | Maven Central `<MAVEN_GROUP>:passbolt-sdk`, `:passbolt-sdk-android` | Secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` (Central Portal token), `MAVEN_GPG_PRIVATE_KEY` (armored), `MAVEN_GPG_PASSPHRASE` |
-| `PUBLISH_CRATES` | crates.io `<CRATES_PREFIX>-passbolt-sdk`, `-passbolt-cli` | Secret `CARGO_REGISTRY_TOKEN` |
+| `PUBLISH_CRATES` | crates.io `<CRATES_PREFIX>-passbolt-sdk`, `-passbolt-keepass`, `-passbolt-cli` | Secret `CARGO_REGISTRY_TOKEN` |
 
 - `MAVEN_GROUP` defaults to `io.github.scadra`, a namespace Central verifies through GitHub.
-- `CRATES_PREFIX` defaults to `switch-case`.
+- `CRATES_PREFIX` defaults to `switch-case`. The CLI is published with the two libraries it is
+  built on: crates.io refuses a crate that depends on one it does not hold.
 - The package names of the other registries are in `packaging/` and
   `crates/passbolt-ffi/pyproject.toml`.
 

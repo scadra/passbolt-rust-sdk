@@ -11,7 +11,7 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 # Perl rather than `sed -i`, which differs on macOS.
-for crate in passbolt-sdk passbolt-cli passbolt-ffi passbolt-wasm; do
+for crate in passbolt-sdk passbolt-keepass passbolt-cli passbolt-ffi passbolt-wasm; do
   VERSION="$version" perl -0pi -e 's/^version = "[^"]*"/version = "$ENV{VERSION}"/m' \
     "crates/$crate/Cargo.toml"
   VERSION="$version" CRATE="$crate" perl -0pi -e \
