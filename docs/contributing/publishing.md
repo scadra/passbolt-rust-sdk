@@ -15,7 +15,7 @@ Secrets and variables > Actions**). A registry without its variable is skipped.
 
 | Variable | Registry, package | Credentials |
 |---|---|---|
-| `PUBLISH_NPM` | npm `@switch-case/passbolt-sdk` | Secret `NPM_TOKEN` |
+| `PUBLISH_NPM` | npm `@switch-case/passbolt-sdk` | Trusted Publishing, environment `npm` |
 | `PUBLISH_PYPI` | PyPI `switch-case-passbolt-sdk` | Trusted Publishing, environment `pypi` |
 | `PUBLISH_NUGET` | NuGet `SwitchCase.Passbolt.Sdk` | Trusted Publishing, environment `nuget`, secret `NUGET_USER` |
 | `PUBLISH_RUBYGEMS` | RubyGems `switch-case-passbolt-sdk` | Trusted Publishing, environment `rubygems` |
@@ -46,7 +46,7 @@ workflow `sdk.yml`, and the environment of the table above.
 
 | Registry | What to set up |
 |---|---|
-| npm | An organization `switch-case` (free plan), and a granular access token with read and write on it. `--provenance` requires the `repository` of `packaging/js/package.json` to name this repository. |
+| npm | An organization `switch-case` (free plan), and a trusted publisher in the settings of the package `@switch-case/passbolt-sdk` (**Settings > Trusted Publisher**, GitHub Actions). The provenance comes with it, and requires the `repository` of `packaging/js/package.json` to name this repository. Once a release has passed, delete the secret `NPM_TOKEN` and revoke its token: the workflow no longer reads it. |
 | PyPI | An account with 2FA, and a pending publisher (**Account > Publishing**) for the project `switch-case-passbolt-sdk`. |
 | NuGet | A trusted publishing policy for the owner `switch-case`, scope "Push new packages and package versions", package `SwitchCase.Passbolt.Sdk`. The secret `NUGET_USER` is the nuget.org profile name. |
 | RubyGems | An account with MFA, and a pending trusted publisher for the gem `switch-case-passbolt-sdk`. |
@@ -62,7 +62,8 @@ A publication is final on most registries: a version can be yanked or unlisted, 
 
 ### 1. Tag the commit
 
-The tag names the version:
+The commit is on `master`, and the `CI` workflow has passed on it, or is running: the release
+waits for it, and publishes nothing if it fails. The tag names the version:
 
 ```bash
 git fetch origin
@@ -78,10 +79,23 @@ in the `Cargo.toml` files only name the builds that are not releases.
 
 `sdk.yml` then:
 
-1. builds and tests the CLI and the packages;
-2. attaches them, with their `SHA256SUMS`, to a GitHub release;
-3. checks the tag has the `vX.Y.Z` form (the `Release check` job);
-4. publishes the packages to each enabled registry and Git repository.
+1. checks the tag has the `vX.Y.Z` form and its commit is on `master` (the `Version` job), before
+   anything is built;
+2. builds and tests the CLI and the packages, with no secret and no right to write;
+3. waits for the `CI` workflow to have passed on `master` for the tagged commit (the `CI passed`
+   job);
+4. attaches the packages, with their `SHA256SUMS`, to a GitHub release (the `GitHub release` job,
+   the only one that may write to the repository);
+5. publishes the packages to each enabled registry and Git repository.
+
+`scripts/release-check.sh` makes the checks of the steps 1 and 3. The workflow cannot check who
+may create a `v*` tag: restrict it with a tag ruleset of the repository (**Settings > Rules**),
+which also forbids moving or deleting a release tag, and give the environments `npm`, `pypi`,
+`nuget` and `rubygems` the same tag rule (**Settings > Environments > Deployment branches and
+tags**).
+
+The actions of the workflows are pinned to a commit, with the version in a comment, and the
+gitleaks image of `ci.yml` to its digest: to update one, change both.
 
 A version a registry already holds is refused there: each release needs a version none of them
 has published.
