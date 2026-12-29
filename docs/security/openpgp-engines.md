@@ -147,7 +147,7 @@ commitments:
   before it ends, so that no reply times it;
 - recommend Curve25519 keys to users who generate a new key.
 
-
+### Keys in memory
 
 Every engine unlocks a private key once per passphrase, and forgets it once its last handle is
 dropped. Unlocking runs the S2K of the key: about 50 ms with the iterated S2K of the test keys,
