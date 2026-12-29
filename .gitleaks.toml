@@ -4,4 +4,8 @@ useDefault = true
 
 [allowlist]
 description = "Test-only fixture keys"
-paths = ['''crates/[^/]+/tests/fixtures/keys/[^/]+\.asc''']
+paths = [
+    '''crates/[^/]+/tests/fixtures/keys/[^/]+\.asc''',
+    '''crates/[^/]+/tests/fixtures/corpus/keys/[^/]+\.asc''',
+    '''crates/[^/]+/tests/fixtures/account_recovery/[^/]+\.asc''',
+]

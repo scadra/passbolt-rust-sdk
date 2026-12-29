@@ -16,3 +16,8 @@ aa2471abb0f323346e41f86b7ee34a01e71fc09e:src/config.rs:private-key:234
 35b870730d7cd9323880a094f2d5da035ad5acb4:bench/agents/tasks/check.py:generic-api-key:415
 35b870730d7cd9323880a094f2d5da035ad5acb4:bench/agents/tasks/hard.yaml:generic-api-key:30
 35b870730d7cd9323880a094f2d5da035ad5acb4:bench/agents/tasks/gen_tasks.py:generic-api-key:89
+# The fingerprints of test keys, not the keys.
+28896ae9b96f457eb884b31b75215bf858397935:crates/passbolt-sdk/src/client/account_recovery.rs:generic-api-key:601
+d44700726cd3129114284156d12df8916514b5e1:crates/passbolt-sdk/src/crypto/rpgp/keys.rs:generic-api-key:698
+# The public AAGUID of Passbolt passkeys.
+7517299bc7769d300af06e46b7c6f5ced19c6d60:crates/passbolt-sdk/src/passkey/authenticator.rs:generic-api-key:33
