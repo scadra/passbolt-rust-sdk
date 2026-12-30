@@ -271,6 +271,59 @@ check its ML-DSA signatures):
 
 See [Post-quantum cryptography](post-quantum.md) for what each mode writes and who reads it.
 
+## OpenPGP.js 6.4.0
+
+[OpenPGP.js 6.4.0](https://github.com/openpgpjs/openpgpjs/releases/tag/v6.4.0) (2026-12-28) is the
+first 6.x to read and write post-quantum keys: ML-KEM-768 + X25519 and ML-DSA-65 + Ed25519. The SDK
+still bundles 6.1.1: [what an upgrade needs](openpgp-engines.md#upgrade-openpgpjs-to-640).
+
+### In the SDK, on QuickJS
+
+Natively, where the SDK embeds OpenPGP.js. For the v4 key with an ML-KEM subkey, 6.1.1 writes for the
+X25519 subkey and 6.4.0 for the ML-KEM one.
+
+```mermaid
+---
+config:
+  xyChart:
+    height: 350
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#d40101"
+---
+xychart-beta horizontal
+  title "OpenPGP.js in QuickJS, decrypt a secret (ms, lower is better)"
+  x-axis ["RSA-2048, 6.1.1 · 11.9 ms", "RSA-2048, 6.4.0 · 15.6 ms", "Ed25519/X25519, 6.1.1 · 30.7 ms", "Ed25519/X25519, 6.4.0 · 32.8 ms", "v4 + ML-KEM, 6.1.1 · 31.2 ms", "v4 + ML-KEM, 6.4.0 · 80.8 ms"]
+  y-axis "Median (ms)" 0 --> 100
+  bar [11.9, 15.6, 30.7, 32.8, 31.2, 80.8]
+```
+
+| Operation | 6.1.1 | 6.4.0 | Change |
+|---|---:|---:|---:|
+| RSA-2048: read the private key | 0.861 | 0.908 | +5% |
+| RSA-2048: encrypt | 0.990 | 1.21 | +22% |
+| RSA-2048: sign and encrypt | 34.4 | 46.1 | +34% |
+| RSA-2048: decrypt | 11.9 | 15.6 | +31% |
+| RSA-2048: decrypt and verify | 13.4 | 17.2 | +28% |
+| Ed25519/X25519: read the private key | 0.857 | 0.850 | -1% |
+| Ed25519/X25519: encrypt | 59.8 | 62.5 | +4% |
+| Ed25519/X25519: sign and encrypt | 113.0 | 119.4 | +6% |
+| Ed25519/X25519: decrypt | 30.7 | 32.8 | +7% |
+| Ed25519/X25519: decrypt and verify | 138.2 | 142.8 | +3% |
+| v4 Ed25519, X25519 + ML-KEM-768: read the private key | 1.59 | 1.56 | -2% |
+| v4 Ed25519, X25519 + ML-KEM-768: encrypt | 62.3 | 110.6 | +78% |
+| v4 Ed25519, X25519 + ML-KEM-768: sign and encrypt | 112.1 | 168.3 | +50% |
+| v4 Ed25519, X25519 + ML-KEM-768: decrypt | 31.2 | 80.8 | +159% |
+| v4 Ed25519, X25519 + ML-KEM-768: decrypt and verify | 137.0 | 196.5 | +43% |
+| Share: encrypt for 5 users | 63.1 | 65.9 | +4% |
+
+- **RSA is about 30% slower** to decrypt and to sign. It is not the post-quantum code: 6.3.2, which
+  has none, already decrypts more slowly in V8, below.
+- **ML-KEM works**, in 81 ms to decrypt against 0.12 ms for rPGP in the post-quantum mode, in the
+  same run: its arithmetic runs in QuickJS, without a JIT.
+- **The v6 key is not usable natively.** OpenPGP.js 6.4.0 reads it, but unlocks it with Argon2, which
+  it runs in WebAssembly: QuickJS has none.
+
 ## rPGP keeps the unlocked key
 
 In 0.1.1 and before, rPGP unlocked the private key again for every operation: about 50 ms of S2K each
