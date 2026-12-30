@@ -55,9 +55,15 @@ fn openpgp_js(script: &str, input: &Value) -> Value {
 
 /// Decrypt `message` with `key` in OpenPGP.js, checking it is signed by exactly `signers`.
 fn read_with_openpgp_js(message: &str, key: &TestKey, signers: &[&TestKey]) -> String {
+    read_with("openpgp", message, key, signers)
+}
+
+/// `read_with_openpgp_js`, with the OpenPGP.js of `package` in `tests/interop/package.json`.
+fn read_with(package: &str, message: &str, key: &TestKey, signers: &[&TestKey]) -> String {
     let read = openpgp_js(
         "verify.mjs",
         &json!({
+            "openpgp": package,
             "message": message,
             "decryption_key": key.private,
             "passphrase": key.passphrase,
@@ -243,4 +249,88 @@ fn a_seipd_v2_message_is_read_by_openpgp_js() {
         read_with_openpgp_js(&message, &ERIN, &[&ADA]),
         "line one\nline two"
     );
+}
+
+/// The OpenPGP.js that reads post-quantum keys (6.4.0), and every engine that does.
+#[cfg(feature = "pqc")]
+mod post_quantum {
+    use super::*;
+    use crate::common::keys::{FRANK, GRACE};
+
+    const OPENPGP_JS: &str = "openpgp-pqc";
+    const TEXT: &str = "line one\nline two é";
+
+    fn engines() -> Vec<OpenPgp> {
+        vec![
+            OpenPgp::rpgp(),
+            OpenPgp::rpgp_post_quantum(),
+            #[cfg(feature = "gopenpgp")]
+            OpenPgp::gopenpgp(),
+        ]
+    }
+
+    /// `TEXT` signed by `key` and encrypted for it, by OpenPGP.js.
+    fn written_by_openpgp_js(key: &TestKey) -> String {
+        let written = openpgp_js(
+            "sign-encrypt.mjs",
+            &json!({
+                "text": TEXT,
+                "private_key": key.private,
+                "passphrase": key.passphrase,
+            }),
+        );
+        written["message"].as_str().unwrap().to_string()
+    }
+
+    #[rstest]
+    #[case::v4_with_a_post_quantum_subkey(&FRANK)]
+    #[case::v6(&GRACE)]
+    fn what_openpgp_js_writes_is_read_and_checked_by_every_engine(#[case] key: &TestKey) {
+        let message = written_by_openpgp_js(key);
+
+        for openpgp in engines() {
+            let private = openpgp.parse_private_key(key.private).unwrap();
+            let public = openpgp.parse_public_key(key.public).unwrap();
+            let plaintext = block_on(crypto::decrypt_and_verify(
+                &message,
+                &private,
+                key.passphrase,
+                &[&public],
+            ));
+
+            assert_eq!(plaintext.unwrap(), TEXT.as_bytes(), "{openpgp:?}");
+        }
+    }
+
+    #[rstest]
+    #[case::v4_with_a_post_quantum_subkey(&FRANK)]
+    #[case::v6(&GRACE)]
+    fn what_every_engine_writes_is_read_and_checked_by_openpgp_js(#[case] key: &TestKey) {
+        for openpgp in engines() {
+            let private = openpgp.parse_private_key(key.private).unwrap();
+            let public = openpgp.parse_public_key(key.public).unwrap();
+            let signer = crypto::Signer {
+                key: &private,
+                passphrase: key.passphrase,
+            };
+            let message = block_on(crypto::sign_and_encrypt(TEXT, &[signer], &[&public])).unwrap();
+
+            assert_eq!(
+                read_with(OPENPGP_JS, &message, key, &[key]),
+                TEXT,
+                "{openpgp:?}"
+            );
+        }
+    }
+
+    /// OpenPGP.js 6.4 writes for the ML-KEM subkey of a key with both, without being asked to.
+    #[cfg(feature = "openpgpjs")]
+    #[test]
+    fn what_openpgp_js_writes_for_a_key_with_both_subkeys_is_not_read_by_the_bundled_one() {
+        let message = written_by_openpgp_js(&FRANK);
+        let openpgp = OpenPgp::openpgpjs().unwrap();
+        let frank = openpgp.parse_private_key(FRANK.private).unwrap();
+
+        assert!(block_on(crypto::decrypt_message(&message, &frank, FRANK.passphrase)).is_err());
+    }
 }

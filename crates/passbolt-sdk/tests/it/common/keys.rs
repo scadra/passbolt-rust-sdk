@@ -38,6 +38,12 @@ pub const ADA: TestKey = key!("ada", "ada-passphrase");
 pub const BETTY: TestKey = key!("betty", "betty-passphrase");
 pub const CAROL: TestKey = key!("carol", "carol-passphrase");
 pub const ERIN: TestKey = key!("erin", "erin-passphrase");
+/// v4 Ed25519, with an X25519 and an ML-KEM-768 + X25519 subkey.
+#[cfg(all(feature = "interop", feature = "pqc"))]
+pub const FRANK: TestKey = key!("frank", "frank-passphrase");
+/// v6 ML-DSA-65 + Ed25519, with an ML-KEM-768 + X25519 subkey.
+#[cfg(all(feature = "interop", feature = "pqc"))]
+pub const GRACE: TestKey = key!("grace", "grace-passphrase");
 pub const SERVER: TestKey = key!("server", "");
 pub const METADATA: TestKey = key!("metadata", "");
 
