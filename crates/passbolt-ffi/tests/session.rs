@@ -211,7 +211,10 @@ impl Respond for DecryptingServer {
         let token = body
             .pointer("/gpg_auth/server_verify_token")
             .and_then(Value::as_str)
-            .and_then(|token| block_on(crypto::decrypt_message(token, &server_key, "")).ok());
+            .and_then(|token| {
+                let allow = crypto::LoginChallenge::Allow;
+                block_on(crypto::decrypt_message_with(token, &server_key, "", allow)).ok()
+            });
         token.map_or_else(
             || ResponseTemplate::new(400).set_body_json(envelope(&Value::Null)),
             |token| {

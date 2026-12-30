@@ -41,11 +41,13 @@ fn sent_tokens(fake: &FakePassbolt) -> Vec<String> {
     fake.requests_to("POST", VERIFY_PATH)
         .iter()
         .map(|request| {
-            SERVER.decrypt(
-                request.json_body()["gpg_auth"]["server_verify_token"]
-                    .as_str()
-                    .unwrap(),
-            )
+            SERVER
+                .try_decrypt(
+                    request.json_body()["gpg_auth"]["server_verify_token"]
+                        .as_str()
+                        .unwrap(),
+                )
+                .unwrap()
         })
         .collect()
 }

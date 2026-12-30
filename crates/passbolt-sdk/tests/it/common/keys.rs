@@ -13,7 +13,7 @@
 //! Test-only PGP keys from `tests/fixtures/keys`.
 
 use futures_executor::block_on;
-use passbolt_sdk::crypto;
+use passbolt_sdk::crypto::{self, LoginChallenge};
 use serde_json::Value;
 
 pub struct TestKey {
@@ -100,13 +100,15 @@ impl TestKey {
         .unwrap()
     }
 
-    /// Like `decrypt`, `None` when the message is not for this key.
+    /// Like `decrypt`, `None` when the message is not for this key. Login challenges are allowed:
+    /// the fake server reads the one of the client with it.
     pub fn try_decrypt(&self, armored_message: &str) -> Option<String> {
         let private_key = crypto::parse_private_key(self.private).unwrap();
-        let plaintext = block_on(crypto::decrypt_message(
+        let plaintext = block_on(crypto::decrypt_message_with(
             armored_message,
             &private_key,
             self.passphrase,
+            LoginChallenge::Allow,
         ))
         .ok()?;
         String::from_utf8(plaintext).ok()
