@@ -94,6 +94,11 @@ pub enum CryptoError {
     #[error("PGP signature verification failed: {0}")]
     Verify(String),
 
+    /// A login challenge of the server where a secret was expected: whoever put it there could log
+    /// in as the user, once it is decrypted and sent back.
+    #[error("The decrypted message is a login challenge of the server: refused")]
+    LoginChallenge,
+
     /// An operation the `OpenPGP` engine in use does not have.
     #[error("Not supported by this OpenPGP engine: {0}")]
     Unsupported(String),

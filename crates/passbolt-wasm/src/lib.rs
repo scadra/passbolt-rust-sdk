@@ -85,7 +85,7 @@ const fn error_code(error: &PassboltError) -> &'static str {
         PassboltError::Crypto(crypto) => match crypto {
             CryptoError::KeyParse(_) => "INVALID_KEY",
             CryptoError::WrongPassphrase(_) => "WRONG_PASSPHRASE",
-            CryptoError::Decrypt(_) => "DECRYPTION_FAILED",
+            CryptoError::Decrypt(_) | CryptoError::LoginChallenge => "DECRYPTION_FAILED",
             CryptoError::Encrypt(_) => "ENCRYPTION_FAILED",
             CryptoError::Verify(_) => "SIGNATURE_INVALID",
             CryptoError::UntrustedMetadataKey { .. } => "UNTRUSTED_METADATA_KEY",
