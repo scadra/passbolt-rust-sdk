@@ -34,6 +34,7 @@ use super::{
     parse_message, parse_private_key, parse_public_key, read, run, signed_by, FastPublic,
     SigningKey,
 };
+use crate::crypto::login_challenge::refuse_login_challenge;
 use crate::crypto::CryptoFuture;
 use crate::error::CryptoError;
 
@@ -461,6 +462,7 @@ pub fn decrypt_with_password(
             .decrypt_with_password(&Password::from(password.as_str()))
             .map_err(|error| CryptoError::Decrypt(format!("password: {error}")))?;
         let (message, data) = read(message)?;
+        let data = refuse_login_challenge(data)?;
         if keys.is_empty() {
             return Ok(data);
         }
