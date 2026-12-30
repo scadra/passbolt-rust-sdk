@@ -123,6 +123,24 @@ jobs:
           CI_WAIT_MINUTES: 90
         run: bash scripts/release-check.sh ci master ci.yml
 
+  # The tagged commit was pushed to master too: its run there builds the same packages, and takes
+  # the few macOS runners the release waits for.
+  cancel-master:
+    name: Cancel the run of master
+    needs: version
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # cancel a run
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/sdk.yml/runs?branch=master&event=push&head_sha=$GITHUB_SHA"
+          gh api "$runs" --jq '.workflow_runs[] | select(.status != "completed") | .id' | while read -r id; do
+            gh run cancel "$id" --repo "$GITHUB_REPOSITORY" || echo "run $id has already ended"
+          done
+
   # The CLI, and the native library the SDK bindings load, for each desktop platform.
   native:
     name: Native (${{ matrix.target }})
