@@ -16,6 +16,7 @@ use passbolt_sdk::group::{create as group_create, update as group_update};
 use passbolt_sdk::resource::share;
 use passbolt_sdk::user::{create as user_create, update as user_update};
 use passbolt_sdk::PassboltError;
+use rstest::rstest;
 use serde_json::{json, Value};
 
 use crate::common::*;
@@ -259,6 +260,44 @@ async fn adding_a_group_member_sends_the_needed_secrets() {
         CAROL.decrypt(secret_of(&fake.body_of("PUT", &group_path()), CAROL_ID)),
         "p"
     );
+}
+
+#[rstest]
+#[case::gpgauth(data::GPGAUTH_LOGIN_CHALLENGE)]
+#[case::jwt(data::JWT_LOGIN_CHALLENGE)]
+#[tokio::test]
+async fn share_refuses_a_login_challenge_in_place_of_the_secret(#[case] challenge: &str) {
+    let fake = fake_serving_resource("password-string", challenge, ada_owner_permissions());
+    fake.on("PUT", &share_path(), Value::Null);
+    let client = login_ada(&fake).await;
+
+    let error = share_with(&client, &[BETTY_ID], &[], 1).await.unwrap_err();
+
+    assert!(error.to_string().contains("login challenge"), "{error}");
+    assert!(fake.requests_to("PUT", &share_path()).is_empty());
+}
+
+#[rstest]
+#[case::gpgauth(data::GPGAUTH_LOGIN_CHALLENGE)]
+#[case::jwt(data::JWT_LOGIN_CHALLENGE)]
+#[tokio::test]
+async fn adding_a_group_member_refuses_a_login_challenge_in_place_of_a_secret(
+    #[case] challenge: &str,
+) {
+    let fake = fake_serving_group();
+    fake.on(
+        "PUT",
+        &format!("/groups/{GROUP_ID}/dry-run.json"),
+        data::group_dry_run(challenge),
+    );
+    let client = login_ada(&fake).await;
+
+    let error = group_update::update_group(&client, GROUP_ID, None, &[CAROL_ID.into()], &[], false)
+        .await
+        .unwrap_err();
+
+    assert!(error.to_string().contains("login challenge"), "{error}");
+    assert!(fake.requests_to("PUT", &group_path()).is_empty());
 }
 
 #[tokio::test]
