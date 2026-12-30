@@ -14,7 +14,7 @@ use percent_encoding::percent_decode_str;
 use serde_json::Value;
 use zeroize::Zeroize;
 
-use crate::crypto::{decrypt_message, encrypt_message, OpenPgp, PrivateKey};
+use crate::crypto::{decrypt_message_with, encrypt_message, LoginChallenge, OpenPgp, PrivateKey};
 use crate::error::{AuthError, CryptoError, PassboltError};
 use crate::http::{HttpClient, HttpResponse};
 
@@ -85,12 +85,17 @@ pub async fn login<H: HttpClient>(
     let encrypted_challenge = decode_auth_token_header(&challenge_encoded)?;
 
     // Step 2: decrypt the challenge
-    let decrypted = decrypt_message(&encrypted_challenge, private_key, passphrase)
-        .await
-        .map_err(|error| match error {
-            CryptoError::WrongPassphrase(_) => AuthError::WrongPassphrase,
-            error => AuthError::LoginFailed(format!("Failed to decrypt server challenge: {error}")),
-        })?;
+    let decrypted = decrypt_message_with(
+        &encrypted_challenge,
+        private_key,
+        passphrase,
+        LoginChallenge::Allow,
+    )
+    .await
+    .map_err(|error| match error {
+        CryptoError::WrongPassphrase(_) => AuthError::WrongPassphrase,
+        error => AuthError::LoginFailed(format!("Failed to decrypt server challenge: {error}")),
+    })?;
     let token = String::from_utf8(decrypted)
         .map_err(|error| {
             AuthError::LoginFailed(format!("Decrypted challenge is not valid UTF-8: {error}"))

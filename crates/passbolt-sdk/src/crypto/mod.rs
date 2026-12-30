@@ -15,6 +15,7 @@
 
 #[cfg(all(feature = "gopenpgp", not(target_arch = "wasm32")))]
 mod gopenpgp;
+mod login_challenge;
 #[cfg(feature = "openpgpjs")]
 mod openpgpjs;
 #[cfg(not(target_arch = "wasm32"))]
@@ -44,6 +45,8 @@ use zeroize::{Zeroize, Zeroizing};
 
 #[cfg(all(feature = "gopenpgp", not(target_arch = "wasm32")))]
 pub use self::gopenpgp::Gopenpgp;
+use self::login_challenge::refuse_login_challenge;
+pub use self::login_challenge::LoginChallenge;
 #[cfg(feature = "openpgpjs")]
 pub use self::openpgpjs::OpenPgpJs;
 pub use self::rpgp::Rpgp;
@@ -334,6 +337,7 @@ impl OpenPgp {
         self.0
             .decrypt_with_session_key(armored_message, session_key)
             .await
+            .and_then(refuse_login_challenge)
     }
 }
 
@@ -416,16 +420,39 @@ pub fn public_key_fingerprint(armored: &str) -> Result<String, CryptoError> {
     OpenPgp::default().public_key_fingerprint(armored)
 }
 
+/// Decrypt with `private_key`; a login challenge of the server is refused with
+/// [`CryptoError::LoginChallenge`], as by every decryption but [`decrypt_message_with`].
 pub async fn decrypt_message(
     armored_message: &str,
     private_key: &PrivateKey,
     passphrase: &str,
 ) -> Result<Vec<u8>, CryptoError> {
-    private_key
+    decrypt_message_with(
+        armored_message,
+        private_key,
+        passphrase,
+        LoginChallenge::Refuse,
+    )
+    .await
+}
+
+/// Decrypt with `private_key`; `login_challenge` tells whether the message may be a login
+/// challenge of the server, which only a login should allow.
+pub async fn decrypt_message_with(
+    armored_message: &str,
+    private_key: &PrivateKey,
+    passphrase: &str,
+    login_challenge: LoginChallenge,
+) -> Result<Vec<u8>, CryptoError> {
+    let plaintext = private_key
         .openpgp
         .0
         .decrypt(armored_message, &private_key.handle, passphrase)
-        .await
+        .await?;
+    match login_challenge {
+        LoginChallenge::Refuse => refuse_login_challenge(plaintext),
+        LoginChallenge::Allow => Ok(plaintext),
+    }
 }
 
 /// Decrypt with `private_key`, and give the session key of the message, to decrypt it again
@@ -435,11 +462,12 @@ pub async fn decrypt_message_keeping_session_key(
     private_key: &PrivateKey,
     passphrase: &str,
 ) -> Result<(Vec<u8>, SessionKey), CryptoError> {
-    private_key
+    let (plaintext, session_key) = private_key
         .openpgp
         .0
         .decrypt_keeping_session_key(armored_message, &private_key.handle, passphrase)
-        .await
+        .await?;
+    Ok((refuse_login_challenge(plaintext)?, session_key))
 }
 
 /// Decrypt with `private_key`, and check that the message is signed by one of `signers`.
@@ -463,6 +491,7 @@ pub async fn decrypt_and_verify(
         .0
         .decrypt_and_verify(armored_message, &private_key.handle, passphrase, &handles)
         .await
+        .and_then(refuse_login_challenge)
 }
 
 /// Decrypt with `private_key`, and check each signature of the message against `signers`.
@@ -476,11 +505,12 @@ pub async fn decrypt_with_signatures(
     signers: &[&PublicKey],
 ) -> Result<(Vec<u8>, Vec<SignatureCheck>), CryptoError> {
     let handles: Vec<&KeyHandle> = signers.iter().map(|key| &key.handle).collect();
-    private_key
+    let (plaintext, checks) = private_key
         .openpgp
         .0
         .decrypt_with_signatures(armored_message, &private_key.handle, passphrase, &handles)
-        .await
+        .await?;
+    Ok((refuse_login_challenge(plaintext)?, checks))
 }
 
 /// The engine of `recipients`, which all keys of a message must share.
