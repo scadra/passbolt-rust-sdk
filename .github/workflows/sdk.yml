@@ -126,8 +126,9 @@ jobs:
           - { target: x86_64-apple-darwin, os: macos-15, ffi: true }
           - { target: aarch64-apple-darwin, os: macos-15, ffi: true }
           # Built with MinGW, which links the Go archive of gopenpgp (MSVC does not); run on Windows
-          # by the windows job.
-          - { target: x86_64-pc-windows-gnu, os: ubuntu-22.04, ffi: true }
+          # by the windows job. Ubuntu 26.04 for its binutils: before 2.44, the binaries of Rust 1.101
+          # crash at start (rust-lang/rust#168217).
+          - { target: x86_64-pc-windows-gnu, os: ubuntu-26.04, ffi: true }
     defaults:
       run:
         shell: bash
@@ -311,7 +312,7 @@ jobs:
           - { os: macos-15, target: x86_64, smoke: false }
           - { os: macos-15, target: aarch64, smoke: true }
           # Built with MinGW (see the native job); smoke-tested on Windows by the windows job.
-          - { os: ubuntu-22.04, target: x86_64-pc-windows-gnu, smoke: false }
+          - { os: ubuntu-26.04, target: x86_64-pc-windows-gnu, smoke: false }
     env:
       SDK_VERSION: ${{ needs.version.outputs.sdk }}
     steps:
@@ -987,7 +988,7 @@ jobs:
           python-version: "3.12"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: sdk-python-ubuntu-22.04-x86_64-pc-windows-gnu
+          name: sdk-python-ubuntu-26.04-x86_64-pc-windows-gnu
           path: wheels
       - name: Python
         run: |
