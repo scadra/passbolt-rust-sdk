@@ -66,6 +66,25 @@ package and Android run on it, and every engine is checked against what it write
 gains an ML-KEM subkey stays readable by it: OpenPGP.js before 6.4 and Sequoia on Nettle skip the
 subkey, and by default every engine writes for the classical one.
 
+### OpenPGP.js 6.4 writes for the ML-KEM subkey
+
+:::warning
+OpenPGP.js 6.4.0 encrypts for the ML-KEM subkey of a v4 key that has both, without being asked to
+and without an option to choose: it takes the newest encryption subkey, then the highest algorithm
+id. No other subkey gets the message.
+:::
+
+For a user with such a key, a secret shared by a client on OpenPGP.js 6.4 is read by:
+
+| Reader | Reads it |
+|---|---|
+| OpenPGP.js 6.4.0, GopenPGP, rPGP with `pqc` | Yes |
+| OpenPGP.js 6.1.1 (bundled in the SDK) and 6.3.2 (browser extension 5.19) | No: "No public key encrypted session key packet found" |
+
+So no user should get an ML-KEM subkey before every client they use reads it, and one that moves to
+6.4 has to choose the classical subkey itself, as GopenPGP does in the SDK. The keys of Passbolt
+users today have no ML-KEM subkey: nothing changes for them.
+
 ### GnuPG and the Passbolt server
 
 The server runs OpenPGP through `php-gnupg`, a binding of GnuPG.
