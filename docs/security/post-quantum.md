@@ -9,7 +9,7 @@ See where post-quantum OpenPGP stands, what each engine of the SDK and the Passb
 support, and how to turn it on in the client.
 
 :::note
-State as of 2026-12-07. With the `pqc` feature, rPGP reads and writes post-quantum keys, and
+State as of 2026-12-30. With the `pqc` feature, rPGP reads and writes post-quantum keys, and
 `--pqc` (`OpenPgp::rpgp_post_quantum()`) writes messages for their ML-KEM subkeys. Without
 it, messages are written as Passbolt writes them today, readable by the browser extension.
 :::
@@ -59,12 +59,12 @@ What it means for Passbolt keys:
 | rPGP | 0.21.0 | All of RFC 9980 (ids 30 to 36), since 0.21.0, on RustCrypto's `ml-kem`, `ml-dsa`, `slh-dsa` | **On, with the `pqc` feature**: reads, writes, signs and checks both test keys; the post-quantum mode (`--pqc`). Pure Rust: builds on every target, WebAssembly included |
 | GopenPGP | 3.5.2 (go-crypto 1.5.2) | ML-KEM, ML-DSA, SLH-DSA since go-crypto 1.5.0; `profile.PQC()` since GopenPGP 3.5.1, on Cloudflare CIRCL | Reads, writes, signs and checks both test keys, without a flag. Writes for the classical subkey of a key with both, as the other engines |
 | Sequoia | 2.4.2 on Nettle | All of RFC 9980 since 2.4.0, **but not on Nettle**: only on OpenSSL ≥ 3.5 or the RustCrypto backend | Ignores the ML-KEM subkey of the v4 key. Reads the v6 key, but refuses it: it cannot check its ML-DSA signatures |
-| OpenPGP.js | 6.1.1 | **None in 6.x** (6.3.3 is the latest). The unreleased v7 has ML-KEM-768 + X25519 and ML-DSA-65 + Ed25519 | Ignores the ML-KEM subkey of the v4 key; does not read the v6 key |
+| OpenPGP.js | 6.1.1 | **None in 6.1.1.** ML-KEM-768 + X25519 and ML-DSA-65 + Ed25519 since 6.4.0 (2026-12-28), [measured](benchmark.md#openpgpjs-640) but not bundled yet | Ignores the ML-KEM subkey of the v4 key; does not read the v6 key |
 
-The constraint is OpenPGP.js: the browser extension, the JavaScript package and Android run on
-it, and every engine is checked against what it writes. A v4 key that gains an ML-KEM subkey
-stays readable by it: OpenPGP.js 6 and Sequoia on Nettle skip the subkey, and by default every
-engine writes for the classical one.
+The constraint is OpenPGP.js: the browser extension (6.3.2 in its version 5.19), the JavaScript
+package and Android run on it, and every engine is checked against what it writes. A v4 key that
+gains an ML-KEM subkey stays readable by it: OpenPGP.js before 6.4 and Sequoia on Nettle skip the
+subkey, and by default every engine writes for the classical one.
 
 ### GnuPG and the Passbolt server
 
@@ -95,7 +95,7 @@ The SDK generates no key: it reads keys, encrypts, decrypts, signs and checks si
 | Mode | How | A message for a key with both subkeys | Who reads it |
 |---|---|---|---|
 | Classical (default) | Nothing to do | For its X25519 (or RSA) subkey | Every engine and the browser extension |
-| Post-quantum | `--features pqc`, then `--pqc`, `PASSBOLT_PQC` or `OpenPgp::rpgp_post_quantum()` | For its ML-KEM-768 subkey | rPGP with `pqc`, GopenPGP; not OpenPGP.js 6 |
+| Post-quantum | `--features pqc`, then `--pqc`, `PASSBOLT_PQC` or `OpenPgp::rpgp_post_quantum()` | For its ML-KEM-768 subkey | rPGP with `pqc`, GopenPGP, OpenPGP.js 6.4; not OpenPGP.js before 6.4 |
 
 A v6 key (ML-DSA and ML-KEM only) gets the message for its ML-KEM subkey in either mode: there
 is no other.
@@ -108,7 +108,7 @@ is no other.
    stay classical.
 2. **A new v6 key** (`grace`): ML-DSA-65 signatures and ML-KEM-768 encryption, the target of
    RFC 9980. A new fingerprint, keys and signed secrets about 12 to 30 times larger, and no
-   reader in the browser extension until OpenPGP.js 7.
+   reader in the browser extension until it runs OpenPGP.js 6.4.
 
 ### Checking signatures
 
@@ -121,7 +121,7 @@ included on rPGP and GopenPGP. See [OpenPGP engines](openpgp-engines.md#check-wh
 - The CLI and the SDK reads of resources do not check signatures yet.
 - The keys of the users come from the server: the server has to store, serve and check v6 keys,
   which GnuPG cannot do for ML-DSA.
-- The browser extension needs OpenPGP.js 7 to read what the post-quantum mode writes.
+- The browser extension needs OpenPGP.js 6.4 to read what the post-quantum mode writes.
 - The SDK does not generate keys: the post-quantum test keys were generated once with rPGP.
 
 ## Measured
