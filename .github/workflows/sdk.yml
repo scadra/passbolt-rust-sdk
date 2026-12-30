@@ -792,6 +792,8 @@ jobs:
     runs-on: macos-15
     strategy:
       fail-fast: false
+      # GitHub runs five macOS jobs at once, and cancels one that waits too long for its runner.
+      max-parallel: 2
       matrix:
         target: [aarch64-apple-ios, aarch64-apple-ios-sim, x86_64-apple-ios, aarch64-apple-darwin, x86_64-apple-darwin]
     env:
