@@ -97,6 +97,24 @@ What keeping each engine up to date costs the project:
   - Releases before 1.0 break the API often (0.14 to 0.21 in two years).
   - Its post-quantum crates (`ml-kem`, `ml-dsa`, `slh-dsa`) are pre-1.0 too.
 
+### Upgrade OpenPGP.js to 6.4.0
+
+With the files of 6.4.0 in `vendor/openpgpjs`, 663 of the 667 unit tests of the SDK pass. What the
+other 4 need, and what they do not show:
+
+- **Compressed messages** (3 tests): 6.4.0 reads them through `ReadableStream`, which QuickJS does
+  not have. `webcrypto.js` has to provide it, or the secrets GnuPG compresses are no longer read.
+- **Keys with both subkeys** (1 test): 6.4.0 writes for the ML-KEM one, which
+  [the other clients do not read](post-quantum.md#openpgpjs-64-writes-for-the-ml-kem-subkey).
+  `engine.js` has to choose the classical one.
+- **Post-quantum v6 keys**: they stay locked natively, since OpenPGP.js runs Argon2 in WebAssembly.
+  They work in a browser.
+- **RSA**: about 30% slower natively ([benchmark](benchmark.md#openpgpjs-640)).
+
+A JavaScript application can already pass its own OpenPGP.js 6.4.0 to `PassboltSession.login`. For
+post-quantum keys, the SDK has to be built with the `pqc` feature too: rPGP reads every key first,
+and without it refuses the private key of a user with an ML-KEM subkey.
+
 ## Security of each engine
 
 | | GopenPGP | OpenPGP.js | Sequoia | rPGP |
