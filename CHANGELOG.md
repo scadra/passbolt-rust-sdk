@@ -36,6 +36,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - `PassboltServer::public_settings`: an error that is not JSON (a proxy) is told with its status
 
 ### Added
+- Benchmark: OpenPGP.js 6.4.0, the first 6.x with post-quantum keys, against the 6.1.1 the SDK
+  bundles and the 6.3.2 of the browser extension, natively and in V8 (`bench/openpgpjs`)
 - `decrypt_secret_revisions` (`decryptSecretRevisions` in JavaScript): a history of secrets
   decrypted reading each of its writers from the server once, rather than once per revision
 - WebAssembly: the RSA encryption of a session key on the BigInts of the JavaScript engine too
