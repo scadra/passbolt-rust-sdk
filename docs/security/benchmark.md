@@ -250,8 +250,8 @@ xychart-beta horizontal
   bar [628, 2464, 18548]
 ```
 
-The v6 key on the two engines that read it (OpenPGP.js 6 does not; Sequoia on Nettle cannot
-check its ML-DSA signatures):
+The v6 key on the two engines of the SDK that read it (the bundled OpenPGP.js 6.1.1 does not, see
+[OpenPGP.js 6.4.0](#openpgpjs-640); Sequoia on Nettle cannot check its ML-DSA signatures):
 
 | v6 ML-DSA-65, ML-KEM-768 | GopenPGP | rPGP |
 |---|---:|---:|
@@ -387,6 +387,18 @@ xychart-beta horizontal
 | Decrypt and verify | 0.568 | 0.280 | 5.12 |
 
 The messages have the size the other engines give them: 1,902 bytes for a secret, 6,700 once signed.
+
+### How it was measured
+
+- **Machine**: 2026-12-30, Linux x86_64 (WSL 2) on an AMD Ryzen 9 3950X, 8 threads given to the
+  benchmark, Rust 1.100.1, Go 1.25.14. Not the machine of the other sections: compare within this
+  one only.
+- **Runs**: the median of three passes. A pass is 50 runs per operation natively, 500 in V8, after a
+  warm-up run; the versions take turns natively. The machine was in use: passes of one operation
+  differ by up to 30% in V8, so read nothing into smaller gaps there.
+- **Natively**: `examples/engine_bench.rs`, once with the bundled 6.1.1 and once with the
+  `openpgp.min.js` of 6.4.0 in `crates/passbolt-sdk/vendor/openpgpjs`.
+- **In V8**: Node.js 26.13.1, `bench/openpgpjs`, with `BENCH_ITERATIONS=500`.
 
 ## rPGP keeps the unlocked key
 
@@ -577,6 +589,9 @@ and starting the QuickJS runtime of OpenPGP.js.
    |---|---|---:|---:|
    | rpgp | RSA-2048: read the private key | 0.197 | 0.211 |
    ```
+
+To time OpenPGP.js in a JavaScript engine, on several of its versions, see
+[`bench/openpgpjs`](https://github.com/scadra/passbolt-rust-sdk/blob/master/bench/openpgpjs/README.md).
 
 ## Related
 
