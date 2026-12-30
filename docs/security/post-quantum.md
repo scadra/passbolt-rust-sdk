@@ -165,6 +165,16 @@ Post-quantum costs time in fractions of a millisecond: about twice the time of X
 and decrypt, and an ML-DSA signature near 1 ms. The cost is in size: each secret grows by about
 1.5 KB per ML-KEM recipient, and an ML-DSA signature adds about 4.7 KB.
 
+On OpenPGP.js 6.4.0 in V8, as a browser runs it, in another run
+([details](benchmark.md#openpgpjs-640)):
+
+| Operation | Ed25519/X25519 (today) | v4 + ML-KEM-768 | v6 ML-DSA-65, ML-KEM-768 |
+|---|---:|---:|---:|
+| Encrypt | 1.15 | 1.47 | 1.64 |
+| Decrypt | 0.962 | 1.42 | 1.73 |
+| Sign and encrypt | 1.87 | 2.08 | 9.97 |
+| Decrypt and verify | 1.45 | 1.96 | 5.12 |
+
 ## Sources
 
 - RFC 9980 drafts and status: [draft-ietf-openpgp-pqc](https://datatracker.ietf.org/doc/draft-ietf-openpgp-pqc/)
