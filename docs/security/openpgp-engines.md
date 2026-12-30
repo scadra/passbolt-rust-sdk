@@ -26,7 +26,7 @@ Every engine writes and reads messages as the browser extension does:
 | Role | The default when built: the library of go-passbolt | The library of the browser extension; the default without `gopenpgp`, and always in JavaScript | Alternative, opt-in | Fallback; reads key fingerprints in WebAssembly |
 | License | MIT (go-crypto: BSD-3-Clause) | LGPL-3.0-or-later | LGPL-2.0-or-later | MIT OR Apache-2.0 |
 | Speed ([benchmark](benchmark.md)) | Fastest | Slowest natively | Close to GopenPGP | Close to GopenPGP |
-| Post-quantum ([details](post-quantum.md)) | Yes, `profile.PQC()` | Not in 6.x | Not on Nettle | Yes, `pqc` feature |
+| Post-quantum ([details](post-quantum.md)) | Yes, `profile.PQC()` | Not in 6.1.1; since 6.4.0 | Not on Nettle | Yes, `pqc` feature |
 
 The default engines come from maintainers of trust: GopenPGP and OpenPGP.js are both maintained
 by Proton.
@@ -84,7 +84,8 @@ What keeping each engine up to date costs the project:
     in `crates/passbolt-sdk/vendor/openpgpjs/README.md`.
   - The project maintains the WebCrypto that OpenPGP.js runs on in QuickJS (digests, AES-GCM,
     CBC, CTR, HKDF, in Rust). A new OpenPGP.js that calls more WebCrypto needs more of it.
-  - The version must follow the browser extension, which the interop tests pin.
+  - The version should follow the browser extension: 6.1.1 is behind it, which runs 6.3.2 in its
+    version 5.19.
 - **Sequoia**
   - Needs system C libraries on every build machine, and a Nettle and GMP per cross target.
     That is why no package ships it.
@@ -202,7 +203,7 @@ OpenPGP.js reads and writes the messages.
 
 With the `pqc` feature, `OpenPgp::rpgp_post_quantum()` is rPGP in the post-quantum mode: a
 message is written for the ML-KEM subkey of each recipient that has one, which the browser
-extension (OpenPGP.js 6) cannot read. Without it, every engine writes for the classical subkey
+extension (OpenPGP.js before 6.4) cannot read. Without it, every engine writes for the classical subkey
 of a key that has both, as Passbolt does today. Either way, a key with a single kind of
 encryption subkey gets the message for it. In the CLI: `--pqc`. See
 [Post-quantum cryptography](post-quantum.md).
