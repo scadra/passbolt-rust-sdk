@@ -1,0 +1,14 @@
+{
+  "name": "passbolt-rust-bench-openpgpjs",
+  "private": true,
+  "description": "Times the OpenPGP.js engine of the SDK in a JavaScript engine, on several versions of OpenPGP.js",
+  "type": "module",
+  "scripts": {
+    "bench": "node bench.mjs"
+  },
+  "dependencies": {
+    "openpgp-6.1.1": "npm:openpgp@6.1.1",
+    "openpgp-6.3.2": "npm:openpgp@6.3.2",
+    "openpgp-6.4.0": "npm:openpgp@6.4.0"
+  }
+}
