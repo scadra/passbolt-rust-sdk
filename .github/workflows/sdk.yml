@@ -14,6 +14,20 @@ name: SDK and CLI builds
 on:
   push:
     branches: [master]
+    # Nothing to build when no package changes. GitHub does not read these paths for a tag: a
+    # release always builds everything.
+    paths:
+      - "**"
+      - "!*.md"
+      - "!.claude/**"
+      - "!.github/**"
+      - "!bench/**"
+      - "!docs/**"
+      - "!tests/interop/**"
+      - "!website/**"
+      - .github/workflows/sdk.yml
+      # Their examples are compiled against the packages.
+      - docs/sdk/**
     tags: ["v*"]
   pull_request:
     paths:
