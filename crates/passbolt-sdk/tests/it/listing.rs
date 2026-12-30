@@ -10,11 +10,13 @@
 // @link          https://www.passbolt.com Passbolt(tm)
 // @since         0.1.0
 
+use passbolt_sdk::exchange::{export, formats};
 use passbolt_sdk::filter::Filter;
 use passbolt_sdk::resource::get::get_resource_view;
 use passbolt_sdk::resource::list::list_resources;
 use passbolt_sdk::resource::view::ResourceView;
 use passbolt_sdk::ResourceQuery;
+use rstest::rstest;
 use serde_json::json;
 
 use crate::common::*;
@@ -181,6 +183,55 @@ async fn a_resource_that_does_not_decrypt_is_listed_with_its_error() {
         "{:?}",
         views[1].error
     );
+}
+
+#[rstest]
+#[case::gpgauth(data::GPGAUTH_LOGIN_CHALLENGE)]
+#[case::jwt(data::JWT_LOGIN_CHALLENGE)]
+#[tokio::test]
+async fn get_refuses_a_login_challenge_in_place_of_the_secret(#[case] challenge: &str) {
+    let fake = fake_serving_resource("password-string", challenge, ada_owner_permissions());
+    let client = login_ada(&fake).await;
+
+    let error = get_resource_view(&client, RESOURCE_ID).await.unwrap_err();
+
+    assert!(error.to_string().contains("login challenge"), "{error}");
+}
+
+#[rstest]
+#[case::gpgauth(data::GPGAUTH_LOGIN_CHALLENGE)]
+#[case::jwt(data::JWT_LOGIN_CHALLENGE)]
+#[tokio::test]
+async fn list_and_export_leave_out_a_login_challenge_in_place_of_a_secret(#[case] challenge: &str) {
+    let fake = FakePassbolt::new();
+    fake.on(
+        "GET",
+        "/resources.json",
+        json!([data::resource_v4("password-string", challenge)]),
+    );
+
+    let views = list(&fake, ResourceQuery::default(), &[], Some(1)).await;
+
+    assert_eq!(views.len(), 1);
+    assert_eq!(views[0].password, None);
+    let error = views[0].error.as_deref().unwrap();
+    assert!(error.contains("login challenge"), "{error}");
+    let csv = export::write_csv(
+        formats::named("csv-kdbx").unwrap(),
+        &export::external_resources(&views, &[]),
+    );
+    assert!(!csv.contains("8f1c2d3e"), "{csv}");
+}
+
+#[tokio::test]
+async fn a_secret_that_only_quotes_a_login_challenge_is_read() {
+    let secret = format!("the token was {}", data::GPGAUTH_LOGIN_CHALLENGE);
+    let fake = fake_serving_resource("password-string", &secret, ada_owner_permissions());
+    let client = login_ada(&fake).await;
+
+    let view = get_resource_view(&client, RESOURCE_ID).await.unwrap();
+
+    assert_eq!(view.password, Some(secret));
 }
 
 #[tokio::test]

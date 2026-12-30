@@ -226,6 +226,13 @@ pub fn group_membership_id(user_id: &str) -> String {
         .to_string()
 }
 
+/// What `/auth/login.json` encrypts for the user who logs in.
+pub const GPGAUTH_LOGIN_CHALLENGE: &str =
+    "gpgauthv1.3.0|36|8f1c2d3e-0000-4000-8000-0000000000c1|gpgauthv1.3.0";
+
+/// What `/auth/jwt/login.json` encrypts for the user who logs in.
+pub const JWT_LOGIN_CHALLENGE: &str = r#"{"version":"1.0.0","domain":"https:\/\/passbolt.test\/","access_token":"header.payload.signature","refresh_token":"8f1c2d3e-0000-4000-8000-0000000000c2","verify_token":"8f1c2d3e-0000-4000-8000-0000000000c3"}"#;
+
 /// `PUT /groups/{id}/dry-run.json`: the group secret for ada, `secret` encrypted.
 pub fn group_dry_run(secret: &str) -> Value {
     let mut dry_run = fixture!("group_dry_run.json");
