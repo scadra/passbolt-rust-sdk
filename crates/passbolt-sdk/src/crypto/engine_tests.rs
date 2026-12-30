@@ -649,6 +649,92 @@ async fn test_a_message_is_not_verified_without_keys() {
     }
 }
 
+#[tokio::test]
+async fn test_a_login_challenge_is_decrypted_only_when_allowed() {
+    let challenge = "gpgauthv1.3.0|36|8f1c2d3e-0000-4000-8000-0000000000c1|gpgauthv1.3.0";
+    for openpgp in ENGINES.iter() {
+        let (erin, erin_public) = keypair(openpgp, ERIN_PRIVATE, ERIN_PUBLIC);
+        let (server, server_public) = keypair(openpgp, SERVER_PRIVATE, SERVER_PUBLIC);
+        let signer = Signer {
+            key: &server,
+            passphrase: "",
+        };
+        let armored = sign_and_encrypt(challenge, &[signer], &[&erin_public])
+            .await
+            .unwrap();
+        let signers = [&server_public];
+
+        let allowed =
+            decrypt_message_with(&armored, &erin, ERIN_PASSPHRASE, LoginChallenge::Allow).await;
+        let refused = [
+            decrypt_message(&armored, &erin, ERIN_PASSPHRASE)
+                .await
+                .err(),
+            decrypt_message_keeping_session_key(&armored, &erin, ERIN_PASSPHRASE)
+                .await
+                .err(),
+            decrypt_and_verify(&armored, &erin, ERIN_PASSPHRASE, &signers)
+                .await
+                .err(),
+        ];
+
+        assert_eq!(allowed.unwrap(), challenge.as_bytes(), "{openpgp:?}");
+        for error in refused {
+            assert!(
+                matches!(error, Some(CryptoError::LoginChallenge)),
+                "{openpgp:?}: {error:?}"
+            );
+        }
+    }
+}
+
+/// With rPGP, the only engine the SDK has these two operations for.
+#[tokio::test]
+async fn test_a_login_challenge_is_refused_with_signature_details_or_a_password() {
+    let challenge = "gpgauthv1.3.0|36|8f1c2d3e-0000-4000-8000-0000000000c1|gpgauthv1.3.0";
+    let (erin, erin_public) = keypair(&OpenPgp::rpgp(), ERIN_PRIVATE, ERIN_PUBLIC);
+    let for_erin = encrypt_message(challenge.as_bytes(), &[&erin_public])
+        .await
+        .unwrap();
+    let with_password = encrypt_with_password(challenge, "s3cr3t", &[])
+        .await
+        .unwrap();
+
+    let with_signatures = decrypt_with_signatures(&for_erin, &erin, ERIN_PASSPHRASE, &[]).await;
+    let by_password = decrypt_with_password(&with_password, "s3cr3t", &[]).await;
+
+    assert!(matches!(
+        with_signatures.err(),
+        Some(CryptoError::LoginChallenge)
+    ));
+    assert!(matches!(by_password, Err(CryptoError::LoginChallenge)));
+}
+
+#[tokio::test]
+async fn test_a_login_challenge_is_refused_with_its_session_key() {
+    let challenge = b"gpgauthv1.3.0|36|8f1c2d3e-0000-4000-8000-0000000000c1|gpgauthv1.3.0";
+    for openpgp in ENGINES.iter() {
+        let (erin, erin_public) = keypair(openpgp, ERIN_PRIVATE, ERIN_PUBLIC);
+        let armored = encrypt_message(challenge, &[&erin_public]).await.unwrap();
+        // Asked to the engine itself, which refuses nothing.
+        let (_, session_key) = openpgp
+            .0
+            .decrypt_keeping_session_key(&armored, &erin.handle, ERIN_PASSPHRASE)
+            .await
+            .unwrap();
+
+        let error = openpgp
+            .decrypt_with_session_key(&armored, &session_key)
+            .await
+            .unwrap_err();
+
+        assert!(
+            matches!(error, CryptoError::LoginChallenge),
+            "{openpgp:?}: {error}"
+        );
+    }
+}
+
 /// The public key algorithm of each session key packet of `armored`.
 fn recipient_algorithms(armored: &str) -> Vec<pgp::crypto::public_key::PublicKeyAlgorithm> {
     use pgp::composed::{Esk, Message};
