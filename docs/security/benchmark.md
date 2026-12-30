@@ -324,6 +324,70 @@ xychart-beta horizontal
 - **The v6 key is not usable natively.** OpenPGP.js 6.4.0 reads it, but unlocks it with Argon2, which
   it runs in WebAssembly: QuickJS has none.
 
+### In a JavaScript engine, as the browser extension
+
+The same engine code, on the browser build of OpenPGP.js in V8: what the SDK does in JavaScript, and close
+to what the extension pays. 6.3.2 is the version of the browser extension 5.19.
+
+```mermaid
+---
+config:
+  xyChart:
+    height: 420
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#d40101"
+---
+xychart-beta horizontal
+  title "OpenPGP.js in V8, decrypt a secret (ms, lower is better)"
+  x-axis ["RSA-2048, 6.1.1 · 5.14 ms", "RSA-2048, 6.3.2 · 6.38 ms", "RSA-2048, 6.4.0 · 6.52 ms", "Ed25519/X25519, 6.1.1 · 1.89 ms", "Ed25519/X25519, 6.3.2 · 1.00 ms", "Ed25519/X25519, 6.4.0 · 0.962 ms", "v4 + ML-KEM, 6.4.0 · 1.42 ms", "v6 ML-DSA, ML-KEM, 6.4.0 · 1.73 ms"]
+  y-axis "Median (ms)" 0 --> 8
+  bar [5.14, 6.38, 6.52, 1.89, 1.00, 0.962, 1.42, 1.73]
+```
+
+| Operation | 6.1.1 | 6.3.2 | 6.4.0 |
+|---|---:|---:|---:|
+| RSA-2048: read the private key | 0.295 | 0.291 | 0.269 |
+| RSA-2048: encrypt | 0.587 | 0.694 | 0.620 |
+| RSA-2048: sign and encrypt | 2.11 | 2.31 | 2.10 |
+| RSA-2048: decrypt | 5.14 | 6.38 | 6.52 |
+| RSA-2048: decrypt and verify | 5.52 | 7.22 | 7.30 |
+| Ed25519/X25519: read the private key | 0.414 | 0.425 | 0.423 |
+| Ed25519/X25519: encrypt | 2.35 | 1.04 | 1.15 |
+| Ed25519/X25519: sign and encrypt | 3.21 | 1.71 | 1.87 |
+| Ed25519/X25519: decrypt | 1.89 | 1.00 | 0.962 |
+| Ed25519/X25519: decrypt and verify | 2.42 | 1.63 | 1.45 |
+| v4 Ed25519, X25519 + ML-KEM-768: read the private key | 0.480 | 0.482 | 0.560 |
+| v4 Ed25519, X25519 + ML-KEM-768: encrypt | 2.42 | 1.09 | 1.47 |
+| v4 Ed25519, X25519 + ML-KEM-768: sign and encrypt | 3.39 | 1.72 | 2.08 |
+| v4 Ed25519, X25519 + ML-KEM-768: decrypt | 1.64 | 0.959 | 1.42 |
+| v4 Ed25519, X25519 + ML-KEM-768: decrypt and verify | 2.14 | 1.55 | 1.96 |
+| v6 ML-DSA-65, ML-KEM-768: read the private key | not read | not read | 0.478 |
+| v6 ML-DSA-65, ML-KEM-768: encrypt | not read | not read | 1.64 |
+| v6 ML-DSA-65, ML-KEM-768: sign and encrypt | not read | not read | 9.97 |
+| v6 ML-DSA-65, ML-KEM-768: decrypt | not read | not read | 1.73 |
+| v6 ML-DSA-65, ML-KEM-768: decrypt and verify | not read | not read | 5.12 |
+| Share: encrypt for 5 users | 3.19 | 1.83 | 1.85 |
+
+- **X25519 is twice as fast** since 6.2, which runs it on WebCrypto. Sharing a secret with 5 users
+  drops from 3.2 to 1.9 ms.
+- **RSA decryption is about 25% slower** than in 6.1.1, in 6.3.2 as in 6.4.0.
+- **ML-KEM adds 0.5 to 0.8 ms** to a decryption, depending on the post-quantum key.
+- **ML-DSA is the slow part**: 10 ms to sign and encrypt, and about 3.4 ms more to check a signature.
+  It is paid once per secret: a thousand secrets take seconds.
+
+### Post-quantum, against the native engines
+
+| v6 ML-DSA-65, ML-KEM-768 | GopenPGP | rPGP | OpenPGP.js 6.4.0 in V8 |
+|---|---:|---:|---:|
+| Read the private key | 0.254 | 0.586 | 0.478 |
+| Encrypt | 0.239 | 0.137 | 1.64 |
+| Sign and encrypt | 0.615 | 0.653 | 9.97 |
+| Decrypt | 0.226 | 0.123 | 1.73 |
+| Decrypt and verify | 0.568 | 0.280 | 5.12 |
+
+The messages have the size the other engines give them: 1,902 bytes for a secret, 6,700 once signed.
+
 ## rPGP keeps the unlocked key
 
 In 0.1.1 and before, rPGP unlocked the private key again for every operation: about 50 ms of S2K each
