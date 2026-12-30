@@ -117,6 +117,12 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo clippy --workspace --all-targets --features passbolt-cli/pqc -- -D warnings
       - run: cargo test --workspace --features passbolt-cli/pqc
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      # What the SDK writes for post-quantum keys, read by OpenPGP.js 6.4, and the other way round.
+      - run: npm ci --prefix tests/interop --no-audit --no-fund
+      - run: cargo test -p passbolt-sdk --features interop,pqc --test it interop
       - run: cargo check -p passbolt-wasm --target wasm32-unknown-unknown --features passbolt-sdk/pqc
 
   wasm:
