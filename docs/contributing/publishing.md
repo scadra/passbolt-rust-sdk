@@ -82,14 +82,16 @@ in the `Cargo.toml` files only name the builds that are not releases.
 
 1. checks the tag has the `vX.Y.Z` form and its commit is on `master` (the `Version` job), before
    anything is built;
-2. builds and tests the CLI and the packages, with no secret and no right to write;
-3. waits for the `CI` workflow to have passed on `master` for the tagged commit (the `CI passed`
+2. cancels the run of `master` for the same commit, if it has not ended: it builds the same
+   packages, on the same few macOS runners;
+3. builds and tests the CLI and the packages, with no secret and no right to write;
+4. waits for the `CI` workflow to have passed on `master` for the tagged commit (the `CI passed`
    job);
-4. attaches the packages, with their `SHA256SUMS`, to a GitHub release (the `GitHub release` job,
+5. attaches the packages, with their `SHA256SUMS`, to a GitHub release (the `GitHub release` job,
    the only one that may write to the repository);
-5. publishes the packages to each enabled registry and Git repository.
+6. publishes the packages to each enabled registry and Git repository.
 
-`scripts/release-check.sh` makes the checks of the steps 1 and 3. The workflow cannot check who
+`scripts/release-check.sh` makes the checks of the steps 1 and 4. The workflow cannot check who
 may create a `v*` tag: restrict it with a tag ruleset of the repository (**Settings > Rules**),
 which also forbids moving or deleting a release tag, and give the environments `npm`, `pypi`,
 `nuget` and `rubygems` the same tag rule (**Settings > Environments > Deployment branches and

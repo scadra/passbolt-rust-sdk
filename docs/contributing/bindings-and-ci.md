@@ -12,8 +12,12 @@ Generate the language bindings, build and test the packages, and know what each 
 | Workflow | Runs on | What it does |
 |---|---|---|
 | `.github/workflows/ci.yml` | Each push to `master` and each pull request | Formatting, clippy, tests (workspace, wasm32, OpenPGP.js interop), a build with the minimum Rust version, and a gitleaks scan. |
-| `.github/workflows/sdk.yml` | Each push to `master`, each `v*` tag, a manual run, and the pull requests that change it (see below) | The CLI for each platform and the SDK packages (JS/TS, Python, Java, Go, .NET, Ruby, PHP, iOS, Android), each with a smoke test, in one `passbolt-<version>` artifact with a `SHA256SUMS`. |
+| `.github/workflows/sdk.yml` | Each push to `master` that changes a package (see below), each `v*` tag, a manual run, and the pull requests that change it (see below) | The CLI for each platform and the SDK packages (JS/TS, Python, Java, Go, .NET, Ruby, PHP, iOS, Android), each with a smoke test, in one `passbolt-<version>` artifact with a `SHA256SUMS`. |
 | `.github/workflows/docs.yml` | Each push to `master` and each pull request that changes `docs/`, `website/` or the workflow, and a manual run | Builds the documentation site and publishes it from `master`. See [development](development.md#preview-the-documentation). |
+
+On `master`, `sdk.yml` does not run for a push that only changes `bench/`, `tests/interop/`,
+`website/`, `docs/` outside `docs/sdk/`, the other workflows or the Markdown files of the root. A
+tag always runs it: run it by hand (**Run workflow**) to build such a commit without a release.
 
 On a pull request, `sdk.yml` runs when it changes `passbolt-ffi`, `passbolt-wasm`, `packaging/`,
 `scripts/sdk-bindings.sh`, `docs/sdk/go.md`, `docs/sdk/java.md`, `docs/sdk/javascript.md` or the
