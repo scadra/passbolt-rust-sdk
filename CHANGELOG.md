@@ -6,6 +6,12 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 ### Security
 - gopenpgp: a message signed by its own recipient no longer passes `crypto::decrypt_and_verify`
   when another signer is expected
+- PB-57582: every decryption refuses a login challenge of the server, of GPGAuth or JWT
+  (`CryptoError::LoginChallenge`; `DECRYPTION_FAILED` in JavaScript and PHP). Stored by another
+  user as a secret shared with the victim, it was decrypted as any secret, and sent back to the
+  attacker by a share or a group update. Only the login asks for it, with
+  `crypto::decrypt_message_with` and `LoginChallenge::Allow`: a program that answers GPGAuth
+  itself with `decryptMessage` must use the login of the SDK
 - rPGP: the expiry, the key flags and the preferences of a key are read from the signatures the
   key made on itself only. The certification of another key on a user id, which anyone can add
   to a public key and which is not verified when the key is read, could make a key read as
