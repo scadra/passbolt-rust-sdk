@@ -155,7 +155,7 @@ Some crates come with a feature or a target only:
 
 | Component | Version | License | Where |
 |---|---|---|---|
-| [OpenPGP.js](https://github.com/openpgpjs/openpgpjs) | 6.1.1 | LGPL-3.0-or-later | `crates/passbolt-sdk/vendor/openpgpjs`, the `openpgpjs` engine (default without `gopenpgp`, and in JavaScript); `tests/interop` checks what the SDK writes with it |
+| [OpenPGP.js](https://github.com/openpgpjs/openpgpjs) | 6.1.1 | LGPL-3.0-or-later | `crates/passbolt-sdk/vendor/openpgpjs`, the `openpgpjs` engine (default without `gopenpgp`, and in JavaScript); `tests/interop` checks what the SDK writes with it, and with 6.4.0 for post-quantum keys |
 | [EFF large wordlist](https://www.eff.org/dice) | 2016 | CC BY 3.0 US | `crates/passbolt-sdk/src/generator/words.txt`, the passphrases, as in the browser extension |
 | [GopenPGP](https://github.com/ProtonMail/gopenpgp) | 3.5.2 | MIT | `crates/passbolt-sdk/gopenpgp`, the `gopenpgp` engine, default of the released binaries (needs Go) |
 | [JNA](https://github.com/java-native-access/jna) | 5.14.0 | Apache-2.0 OR LGPL-2.1 | Java and Android bindings: calls the native library |
