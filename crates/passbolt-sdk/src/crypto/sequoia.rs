@@ -24,7 +24,8 @@ use sequoia_openpgp::packet::key::{SecretParts, UnspecifiedRole};
 use sequoia_openpgp::packet::signature::SignatureBuilder;
 use sequoia_openpgp::packet::{Key, PKESK, SKESK};
 use sequoia_openpgp::parse::stream::{
-    DecryptionHelper, DecryptorBuilder, MessageLayer, MessageStructure, VerificationHelper,
+    DecryptionHelper, DecryptorBuilder, MessageLayer, MessageStructure, VerificationError,
+    VerificationHelper, VerificationResult,
 };
 use sequoia_openpgp::parse::{PacketParser, Parse};
 use sequoia_openpgp::policy::StandardPolicy;
@@ -37,7 +38,7 @@ use sequoia_openpgp::types::{
 use sequoia_openpgp::{Cert, Packet};
 use sha2::{Digest, Sha256};
 
-use super::{key_of, ready, CryptoFuture, Engine, KeyHandle, SessionKey};
+use super::{key_of, ready, CryptoFuture, Engine, KeyHandle, SessionKey, SignatureCheck};
 use crate::error::CryptoError;
 
 /// What keys are checked against: Sequoia's standard policy.
@@ -177,20 +178,11 @@ impl Engine for Sequoia {
     ) -> CryptoFuture<'a, Vec<u8>> {
         ready(key_of(private_key).and_then(|key: &PrivateKey| {
             let helper = Helper {
-                signers: Some(
-                    public_keys(verification_keys)?
-                        .into_iter()
-                        .cloned()
-                        .collect(),
-                ),
-                ..Helper::with_keys(key.unlock(passphrase)?)
+                keys: key.unlock(passphrase)?,
+                ..Helper::with_signers(verification_keys)?
             };
             let (plaintext, helper) = decrypt(armored_message, helper)?;
-            if !helper.verified {
-                return Err(CryptoError::Verify(
-                    "no valid signature of the expected keys".into(),
-                ));
-            }
+            helper.require_valid()?;
             Ok(plaintext)
         }))
     }
@@ -231,6 +223,23 @@ impl Engine for Sequoia {
         };
         ready(signed())
     }
+
+    fn decrypt_with_signatures<'a>(
+        &'a self,
+        armored_message: &'a str,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+        verification_keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, (Vec<u8>, Vec<SignatureCheck>)> {
+        ready(key_of(private_key).and_then(|key: &PrivateKey| {
+            let helper = Helper {
+                keys: key.unlock(passphrase)?,
+                ..Helper::with_signers(verification_keys)?
+            };
+            let (plaintext, helper) = decrypt(armored_message, helper)?;
+            Ok((plaintext, helper.checks))
+        }))
+    }
 }
 
 fn public_keys<'a>(handles: &[&'a KeyHandle]) -> Result<Vec<&'a Cert>, CryptoError> {
@@ -266,8 +275,8 @@ struct Helper {
     is_text: bool,
     /// The keys a signature must come from, when signatures are checked.
     signers: Option<Vec<Cert>>,
-    /// Whether a valid signature of one of `signers` covers the message.
-    verified: bool,
+    /// The signatures of the message, each checked against `signers`.
+    checks: Vec<SignatureCheck>,
 }
 
 impl Helper {
@@ -276,6 +285,23 @@ impl Helper {
             keys,
             ..Self::default()
         }
+    }
+
+    fn with_signers(signers: &[&KeyHandle]) -> Result<Self, CryptoError> {
+        Ok(Self {
+            signers: Some(public_keys(signers)?.into_iter().cloned().collect()),
+            ..Self::default()
+        })
+    }
+
+    /// Refused unless a valid signature of one of `signers` covers the message.
+    fn require_valid(&self) -> Result<(), CryptoError> {
+        if self.checks.iter().any(|check| check.valid) {
+            return Ok(());
+        }
+        Err(CryptoError::Verify(
+            "no valid signature of the expected keys".into(),
+        ))
     }
 }
 
@@ -296,13 +322,18 @@ impl VerificationHelper for Helper {
         Ok(self.signers.clone().unwrap_or_default())
     }
 
-    /// Notes whether a valid signature of the expected keys covers the message; the caller
-    /// refuses it otherwise. Without expected keys, signatures are not checked.
+    /// Notes the signatures of the message and whether the expected keys verify them; the caller
+    /// refuses what they do not.
     fn check(&mut self, structure: MessageStructure) -> sequoia_openpgp::Result<()> {
-        self.verified = structure.into_iter().any(|layer| match layer {
-            MessageLayer::SignatureGroup { results } => results.iter().any(Result::is_ok),
-            _ => false,
-        });
+        self.checks = structure
+            .into_iter()
+            .filter_map(|layer| match layer {
+                MessageLayer::SignatureGroup { results } => Some(results),
+                _ => None,
+            })
+            .flatten()
+            .map(|result| signature_check(&result))
+            .collect();
         Ok(())
     }
 }
@@ -350,6 +381,29 @@ impl DecryptionHelper for Helper {
             }
         }
         Err(refused("no session key for this key"))
+    }
+}
+
+fn signature_check(result: &VerificationResult<'_>) -> SignatureCheck {
+    let signature = match result {
+        Ok(good) => Some(good.sig),
+        Err(
+            VerificationError::MissingKey { sig }
+            | VerificationError::UnboundKey { sig, .. }
+            | VerificationError::BadKey { sig, .. }
+            | VerificationError::BadSignature { sig, .. }
+            | VerificationError::MalformedSignature { sig, .. },
+        ) => Some(*sig),
+        Err(_) => None,
+    };
+    SignatureCheck {
+        issuer_fingerprint: signature
+            .and_then(|signature| signature.issuer_fingerprints().next())
+            .map(sequoia_openpgp::Fingerprint::to_hex),
+        created: signature
+            .and_then(|signature| signature.signature_creation_time())
+            .map(Into::into),
+        valid: result.is_ok(),
     }
 }
 
