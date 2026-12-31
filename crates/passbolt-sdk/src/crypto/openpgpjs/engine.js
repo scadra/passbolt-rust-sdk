@@ -93,6 +93,13 @@ export function createEngine(openpgp) {
       });
   }
 
+  /** Throws unless one of `signatures`, as OpenPGP.js verifies them, is valid. */
+  async function requireValid(signatures) {
+    await Promise.any(signatures.map(({ verified }) => verified)).catch(() => {
+      throw new Error("no valid signature of the expected keys");
+    });
+  }
+
   const hexOf = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
 
   /** What a signature of a message says, and whether one of the keys given verifies it. */
@@ -189,6 +196,18 @@ export function createEngine(openpgp) {
     async changePassphrase(armoredKey, passphrase, newPassphrase) {
       const key = await decryptedKey(await openpgp.readPrivateKey({ armoredKey }), passphrase);
       return (await openpgp.encryptKey({ privateKey: key, passphrase: newPassphrase })).armor();
+    },
+
+    async signCleartext(text, armoredKey, passphrase) {
+      const message = await openpgp.createCleartextMessage({ text });
+      return openpgp.sign({ message, signingKeys: await unlock(armoredKey, passphrase) });
+    },
+
+    /** The text of a cleartext message; throws unless one of `armoredVerifiers` signed it. */
+    async verifyCleartext(cleartextMessage, armoredVerifiers) {
+      const message = await openpgp.readCleartextMessage({ cleartextMessage });
+      await requireValid(await message.verify(await recipientKeys(armoredVerifiers)));
+      return message.getText();
     },
   };
 }

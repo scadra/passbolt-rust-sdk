@@ -107,6 +107,21 @@ extern "C" {
         passphrase: &str,
         new_passphrase: &str,
     ) -> Result<Promise, JsValue>;
+
+    #[wasm_bindgen(method, catch, js_name = signCleartext)]
+    fn sign_cleartext(
+        this: &JsEngine,
+        text: &str,
+        armored_key: &str,
+        passphrase: &str,
+    ) -> Result<Promise, JsValue>;
+
+    #[wasm_bindgen(method, catch, js_name = verifyCleartext)]
+    fn verify_cleartext(
+        this: &JsEngine,
+        armored_message: &str,
+        verifiers: &Array,
+    ) -> Result<Promise, JsValue>;
 }
 
 /// The OpenPGP.js the SDK bundles, for pages that give none.
@@ -116,6 +131,8 @@ extern "C" {
     static CONFIG: JsValue;
     #[wasm_bindgen(thread_local_v2, js_name = enums)]
     static ENUMS: JsValue;
+    #[wasm_bindgen(thread_local_v2, js_name = createCleartextMessage)]
+    static CREATE_CLEARTEXT_MESSAGE: JsValue;
     #[wasm_bindgen(thread_local_v2, js_name = createMessage)]
     static CREATE_MESSAGE: JsValue;
     #[wasm_bindgen(thread_local_v2, js_name = decryptKey)]
@@ -126,12 +143,16 @@ extern "C" {
     static ENCRYPT: JsValue;
     #[wasm_bindgen(thread_local_v2, js_name = encryptKey)]
     static ENCRYPT_KEY: JsValue;
+    #[wasm_bindgen(thread_local_v2, js_name = readCleartextMessage)]
+    static READ_CLEARTEXT_MESSAGE: JsValue;
     #[wasm_bindgen(thread_local_v2, js_name = readKey)]
     static READ_KEY: JsValue;
     #[wasm_bindgen(thread_local_v2, js_name = readMessage)]
     static READ_MESSAGE: JsValue;
     #[wasm_bindgen(thread_local_v2, js_name = readPrivateKey)]
     static READ_PRIVATE_KEY: JsValue;
+    #[wasm_bindgen(thread_local_v2, js_name = sign)]
+    static SIGN: JsValue;
 }
 
 /// The bundled OpenPGP.js, as a module of the names `engine.js` uses.
@@ -140,14 +161,17 @@ pub fn bundled() -> JsValue {
     for (name, value) in [
         ("config", &CONFIG),
         ("enums", &ENUMS),
+        ("createCleartextMessage", &CREATE_CLEARTEXT_MESSAGE),
         ("createMessage", &CREATE_MESSAGE),
         ("decryptKey", &DECRYPT_KEY),
         ("decryptSessionKeys", &DECRYPT_SESSION_KEYS),
         ("encrypt", &ENCRYPT),
         ("encryptKey", &ENCRYPT_KEY),
+        ("readCleartextMessage", &READ_CLEARTEXT_MESSAGE),
         ("readKey", &READ_KEY),
         ("readMessage", &READ_MESSAGE),
         ("readPrivateKey", &READ_PRIVATE_KEY),
+        ("sign", &SIGN),
     ] {
         // Setting a property of a plain object does not fail.
         let _ = value.with(|value| Reflect::set(&module, &name.into(), value));
@@ -446,5 +470,29 @@ impl Engine for OpenPgpJs {
             self.engine
                 .change_passphrase(armored_private_key, passphrase, new_passphrase);
         settle(promise, CryptoError::Encrypt, |value| text(&value))
+    }
+
+    fn sign_cleartext<'a>(
+        &'a self,
+        cleartext: &'a str,
+        (key, passphrase): (&'a KeyHandle, &'a str),
+    ) -> CryptoFuture<'a, String> {
+        let promise = match self.armored(key) {
+            Ok(key) => self.engine.sign_cleartext(cleartext, key, passphrase),
+            Err(error) => return crate::crypto::ready(Err(error)),
+        };
+        settle(promise, CryptoError::Encrypt, |value| text(&value))
+    }
+
+    fn verify_cleartext<'a>(
+        &'a self,
+        armored_message: &'a str,
+        keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, String> {
+        let promise = match self.armored_all(keys) {
+            Ok(keys) => self.engine.verify_cleartext(armored_message, &keys),
+            Err(error) => return crate::crypto::ready(Err(error)),
+        };
+        settle(promise, CryptoError::Verify, |value| text(&value))
     }
 }
