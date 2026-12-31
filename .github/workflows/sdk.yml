@@ -5,6 +5,9 @@ name: SDK and CLI builds
 # a `v*` tag also attaches it to a GitHub release and publishes the packages on the enabled
 # registries (docs/contributing/publishing.md).
 #
+# A push to master builds neither the macOS and iOS packages nor the payload: the weekly run, a
+# manual one, a pull request and a tag do.
+#
 # A release is checked before anything is built: `version` refuses a tag that is not a version,
 # or not on master. The builds only read the repository and hold no secret; the version reaches
 # their scripts through SDK_VERSION and CLI_VERSION. `release`, the one job that writes to the
@@ -82,6 +85,9 @@ jobs:
     outputs:
       sdk: ${{ steps.version.outputs.sdk }}
       cli: ${{ steps.version.outputs.cli }}
+      macos: ${{ steps.platforms.outputs.macos }}
+      native: ${{ steps.platforms.outputs.native }}
+      python: ${{ steps.platforms.outputs.python }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -107,6 +113,44 @@ jobs:
             echo "sdk=$(version passbolt-ffi)" >> "$GITHUB_OUTPUT"
             echo "cli=$(version passbolt-cli)" >> "$GITHUB_OUTPUT"
           fi
+      # The platforms of the native and python jobs. GitHub has few macOS runners, and cancels a job
+      # that waits too long for one: a push to master builds the other platforms only.
+      #
+      # native:
+      # - musl: a static binary for any Linux; no SDK library (musl cdylibs are not portable).
+      #   OpenPGP.js: a Go archive crashes at start under musl (golang/go#13492).
+      # - Windows: built with MinGW, which links the Go archive of gopenpgp (MSVC does not); run on
+      #   Windows by the windows job. Ubuntu 26.04 for its binutils: before 2.44, the binaries of
+      #   Rust 1.101 crash at start (rust-lang/rust#168217).
+      - id: platforms
+        env:
+          MACOS: ${{ github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v') }}
+          NATIVE: |
+            [
+              { "target": "x86_64-unknown-linux-gnu", "os": "ubuntu-22.04", "ffi": true },
+              { "target": "aarch64-unknown-linux-gnu", "os": "ubuntu-22.04-arm", "ffi": true },
+              { "target": "x86_64-unknown-linux-musl", "os": "ubuntu-22.04", "ffi": false, "gopenpgp": false },
+              { "target": "x86_64-apple-darwin", "os": "macos-15", "ffi": true },
+              { "target": "aarch64-apple-darwin", "os": "macos-15", "ffi": true },
+              { "target": "x86_64-pc-windows-gnu", "os": "ubuntu-26.04", "ffi": true }
+            ]
+          PYTHON: |
+            [
+              { "os": "ubuntu-22.04", "target": "x86_64", "smoke": true },
+              { "os": "ubuntu-22.04-arm", "target": "aarch64", "smoke": true },
+              { "os": "macos-15", "target": "x86_64", "smoke": false },
+              { "os": "macos-15", "target": "aarch64", "smoke": true },
+              { "os": "ubuntu-26.04", "target": "x86_64-pc-windows-gnu", "smoke": false }
+            ]
+        run: |
+          platforms() {
+            jq -c --argjson macos "$MACOS" 'map(select($macos or (.os | startswith("macos") | not)))' <<< "$1"
+          }
+          {
+            echo "macos=$MACOS"
+            echo "native=$(platforms "$NATIVE")"
+            echo "python=$(platforms "$PYTHON")"
+          } >> "$GITHUB_OUTPUT"
 
   # A release publishes nothing before the CI workflow has passed on master for the tagged
   # commit. The builds do not wait for it: they publish nothing.
@@ -153,18 +197,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04, ffi: true }
-          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm, ffi: true }
-          # Static binary for any Linux; no SDK library (musl cdylibs are not portable). OpenPGP.js:
-          # a Go archive crashes at start under musl (golang/go#13492).
-          - { target: x86_64-unknown-linux-musl, os: ubuntu-22.04, ffi: false, gopenpgp: false }
-          - { target: x86_64-apple-darwin, os: macos-15, ffi: true }
-          - { target: aarch64-apple-darwin, os: macos-15, ffi: true }
-          # Built with MinGW, which links the Go archive of gopenpgp (MSVC does not); run on Windows
-          # by the windows job. Ubuntu 26.04 for its binutils: before 2.44, the binaries of Rust 1.101
-          # crash at start (rust-lang/rust#168217).
-          - { target: x86_64-pc-windows-gnu, os: ubuntu-26.04, ffi: true }
+        include: ${{ fromJSON(needs.version.outputs.native) }}
     defaults:
       run:
         shell: bash
@@ -340,13 +373,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-22.04, target: x86_64, smoke: true }
-          - { os: ubuntu-22.04-arm, target: aarch64, smoke: true }
-          - { os: macos-15, target: x86_64, smoke: false }
-          - { os: macos-15, target: aarch64, smoke: true }
-          # Built with MinGW (see the native job); smoke-tested on Windows by the windows job.
-          - { os: ubuntu-26.04, target: x86_64-pc-windows-gnu, smoke: false }
+        include: ${{ fromJSON(needs.version.outputs.python) }}
     env:
       SDK_VERSION: ${{ needs.version.outputs.sdk }}
     steps:
@@ -487,6 +514,7 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       SDK_VERSION: ${{ needs.version.outputs.sdk }}
+      MACOS: ${{ needs.version.outputs.macos }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -513,6 +541,7 @@ jobs:
             [x86_64-pc-windows-gnu]=win32-x86-64
           )
           for target in "${!prefix[@]}"; do
+            [[ "$MACOS" == false && "$target" == *-apple-* ]] && continue
             mkdir -p "build/resources/${prefix[$target]}"
             find "native/native-$target" \( -name '*.so' -o -name '*.dylib' -o -name '*.dll' \) \
               -exec cp {} "build/resources/${prefix[$target]}/" \;
@@ -552,6 +581,7 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       SDK_VERSION: ${{ needs.version.outputs.sdk }}
+      MACOS: ${{ needs.version.outputs.macos }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -579,6 +609,7 @@ jobs:
             [x86_64-pc-windows-gnu]=win-x64
           )
           for target in "${!rid[@]}"; do
+            [[ "$MACOS" == false && "$target" == *-apple-* ]] && continue
             mkdir -p "$pkg/runtimes/${rid[$target]}/native"
             find "native/native-$target" \( -name '*.so' -o -name '*.dylib' -o -name '*.dll' \) \
               -exec cp {} "$pkg/runtimes/${rid[$target]}/native/" \;
@@ -601,6 +632,7 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       SDK_VERSION: ${{ needs.version.outputs.sdk }}
+      MACOS: ${{ needs.version.outputs.macos }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -638,6 +670,7 @@ jobs:
             [x86_64-apple-darwin]=darwin_amd64 [aarch64-apple-darwin]=darwin_arm64
           )
           for target in "${!platform[@]}"; do
+            [[ "$MACOS" == false && "$target" == *-apple-* ]] && continue
             p="${platform[$target]}"
             mkdir -p "$pkg/lib/$p"
             cp "native/native-$target/libpassbolt_ffi.a" "$pkg/lib/$p/"
@@ -680,6 +713,7 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       SDK_VERSION: ${{ needs.version.outputs.sdk }}
+      MACOS: ${{ needs.version.outputs.macos }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -711,6 +745,7 @@ jobs:
             [x86_64-pc-windows-gnu]=windows-x86_64
           )
           for target in "${!platform[@]}"; do
+            [[ "$MACOS" == false && "$target" == *-apple-* ]] && continue
             mkdir -p "$pkg/lib/native/${platform[$target]}"
             find "native/native-$target" \( -name '*.so' -o -name '*.dylib' -o -name '*.dll' \) \
               -exec cp {} "$pkg/lib/native/${platform[$target]}/" \;
@@ -736,6 +771,7 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       SDK_VERSION: ${{ needs.version.outputs.sdk }}
+      MACOS: ${{ needs.version.outputs.macos }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -761,6 +797,7 @@ jobs:
             [x86_64-pc-windows-gnu]=windows-x86_64
           )
           for target in "${!platform[@]}"; do
+            [[ "$MACOS" == false && "$target" == *-apple-* ]] && continue
             mkdir -p "$pkg/lib/native/${platform[$target]}"
             find "native/native-$target" -name '*passbolt_php*' ! -name '*.a' \
               -exec cp {} "$pkg/lib/native/${platform[$target]}/" \;
@@ -791,6 +828,7 @@ jobs:
   apple-libraries:
     name: Apple library (${{ matrix.target }})
     needs: version
+    if: needs.version.outputs.macos == 'true'
     runs-on: macos-15
     strategy:
       fail-fast: false
