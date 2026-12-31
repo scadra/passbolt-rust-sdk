@@ -260,13 +260,12 @@ encrypts it for the user, signed when the administrator trusts it.
 ## Keys and signatures
 
 The `crypto` module holds the key and signature operations a client needs, so that it does not
-depend on an OpenPGP crate itself. rPGP has them; another engine answers
-`CryptoError::Unsupported`.
+depend on an OpenPGP crate itself. Every engine has them (rPGP, OpenPGP.js, gopenpgp, Sequoia).
 
 ```rust
 use passbolt_sdk::crypto::{self, OpenPgp, Signer};
 
-let openpgp = OpenPgp::rpgp();
+let openpgp = OpenPgp::default();
 let key = openpgp.parse_private_key(&armored_private_key)?;
 let signer = Signer { key: &key, passphrase: &passphrase };
 
