@@ -181,5 +181,9 @@ export function createEngine(openpgp) {
       const message = await openpgp.createMessage({ text, format: "utf8" });
       return openpgp.encrypt({ message, encryptionKeys: await recipientKeys(armoredRecipients), signingKeys });
     },
+
+    async checkPassphrase(armoredKey, passphrase) {
+      await unlock(armoredKey, passphrase);
+    },
   };
 }

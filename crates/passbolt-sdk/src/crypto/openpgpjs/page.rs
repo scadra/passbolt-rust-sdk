@@ -92,6 +92,13 @@ extern "C" {
         passphrase: &str,
         verifiers: &Array,
     ) -> Result<Promise, JsValue>;
+
+    #[wasm_bindgen(method, catch, js_name = checkPassphrase)]
+    fn check_passphrase(
+        this: &JsEngine,
+        armored_key: &str,
+        passphrase: &str,
+    ) -> Result<Promise, JsValue>;
 }
 
 /// The OpenPGP.js the SDK bundles, for pages that give none.
@@ -404,5 +411,17 @@ impl Engine for OpenPgpJs {
 
     fn key_info(&self, armored: &str) -> Result<KeyInfo, CryptoError> {
         Rpgp::default().key_info(armored)
+    }
+
+    fn check_passphrase<'a>(
+        &'a self,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+    ) -> CryptoFuture<'a, ()> {
+        let promise = match self.armored(private_key) {
+            Ok(key) => self.engine.check_passphrase(key, passphrase),
+            Err(error) => return crate::crypto::ready(Err(error)),
+        };
+        settle(promise, CryptoError::WrongPassphrase, |_| Ok(()))
     }
 }
