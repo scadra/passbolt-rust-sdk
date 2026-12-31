@@ -19,6 +19,7 @@ package main
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -62,6 +63,14 @@ type response struct {
 	VerifyError string `json:"verify_error,omitempty"`
 	// The passphrase given does not unlock the private key.
 	WrongPassphrase bool `json:"wrong_passphrase,omitempty"`
+	// The signatures of a decrypted message.
+	Signatures []signatureCheck `json:"signatures,omitempty"`
+}
+
+type signatureCheck struct {
+	Issuer  string `json:"issuer"`
+	Created int64  `json:"created"`
+	Valid   bool   `json:"valid"`
 }
 
 type unlockedKey struct {
@@ -131,6 +140,9 @@ func run(req *request) (response, error) {
 			return response{VerifyError: refused.Error()}, nil
 		}
 		return response{Data: data}, err
+	case "decryptWithSignatures":
+		data, signatures, err := decryptWithSignatures(req.Message, req.Key, req.Passphrase, req.Verifiers)
+		return response{Data: data, Signatures: signatures}, err
 	case "decryptWithSessionKey":
 		data, err := decryptWithSessionKey(req.Message, req.Algorithm, req.SessionKey)
 		return response{Data: data}, err
@@ -326,6 +338,28 @@ func isValid(verified *crypto.VerifiedSignature, verifiers *crypto.KeyRing) bool
 		}
 	}
 	return false
+}
+
+// decryptWithSignatures decrypts `message`, and tells which of its signatures the keys
+// `armoredVerifiers` verify.
+func decryptWithSignatures(message, armored, passphrase string, armoredVerifiers []string) ([]byte, []signatureCheck, error) {
+	result, ring, err := decryptCheckingSignatures(message, armored, passphrase, armoredVerifiers)
+	if err != nil {
+		return nil, nil, err
+	}
+	checks := make([]signatureCheck, 0, len(result.Signatures))
+	for _, verified := range result.Signatures {
+		// Announced by the message, but missing.
+		if verified.Signature == nil {
+			continue
+		}
+		checks = append(checks, signatureCheck{
+			Issuer:  strings.ToUpper(hex.EncodeToString(verified.Signature.IssuerFingerprint)),
+			Created: verified.Signature.CreationTime.Unix(),
+			Valid:   isValid(verified, ring),
+		})
+	}
+	return content(result), checks, nil
 }
 
 func decryptCheckingSignatures(message, armored, passphrase string, armoredVerifiers []string) (*crypto.VerifiedDataResult, *crypto.KeyRing, error) {

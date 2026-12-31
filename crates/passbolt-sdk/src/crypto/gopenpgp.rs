@@ -19,7 +19,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
-use super::{key_of, ready, CryptoFuture, Engine, KeyHandle, SessionKey};
+use super::{key_of, ready, CryptoFuture, Engine, KeyHandle, SessionKey, SignatureCheck};
 use crate::error::CryptoError;
 
 extern "C" {
@@ -96,6 +96,15 @@ struct Response {
     session_key: Zeroizing<Vec<u8>>,
     verify_error: String,
     wrong_passphrase: bool,
+    signatures: Vec<Signature>,
+}
+
+/// A signature of a decrypted message.
+#[derive(Deserialize)]
+struct Signature {
+    issuer: String,
+    created: i64,
+    valid: bool,
 }
 
 /// The bytes of the response to `input`, copied out of Go.
@@ -325,5 +334,35 @@ impl Engine for Gopenpgp {
             })
         };
         ready(signed())
+    }
+    fn decrypt_with_signatures<'a>(
+        &'a self,
+        armored_message: &'a str,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+        verification_keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, (Vec<u8>, Vec<SignatureCheck>)> {
+        let decrypted = || {
+            let request = Request {
+                op: "decryptWithSignatures",
+                message: armored_message,
+                key: armored(private_key)?,
+                passphrase,
+                verifiers: armored_all(verification_keys)?,
+                ..Request::default()
+            };
+            let mut response = call(&request, CryptoError::Decrypt)?;
+            let checks = response
+                .signatures
+                .drain(..)
+                .map(|signature| SignatureCheck {
+                    issuer_fingerprint: Some(signature.issuer).filter(|issuer| !issuer.is_empty()),
+                    created: chrono::DateTime::from_timestamp(signature.created, 0),
+                    valid: signature.valid,
+                })
+                .collect();
+            Ok((std::mem::take(&mut *response.data), checks))
+        };
+        ready(decrypted())
     }
 }
