@@ -38,7 +38,9 @@ use sequoia_openpgp::types::{
 use sequoia_openpgp::{Cert, Packet};
 use sha2::{Digest, Sha256};
 
-use super::{key_of, ready, CryptoFuture, Engine, KeyHandle, SessionKey, SignatureCheck};
+use super::{
+    key_of, ready, CryptoFuture, Engine, KeyHandle, KeyInfo, Rpgp, SessionKey, SignatureCheck,
+};
 use crate::error::CryptoError;
 
 /// What keys are checked against: Sequoia's standard policy.
@@ -239,6 +241,11 @@ impl Engine for Sequoia {
             let (plaintext, helper) = decrypt(armored_message, helper)?;
             Ok((plaintext, helper.checks))
         }))
+    }
+
+    /// Read with rPGP, so that every engine names algorithms and curves the same.
+    fn key_info(&self, armored: &str) -> Result<KeyInfo, CryptoError> {
+        Rpgp::default().key_info(armored)
     }
 }
 
