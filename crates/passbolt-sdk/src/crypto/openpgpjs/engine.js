@@ -185,5 +185,10 @@ export function createEngine(openpgp) {
     async checkPassphrase(armoredKey, passphrase) {
       await unlock(armoredKey, passphrase);
     },
+
+    async changePassphrase(armoredKey, passphrase, newPassphrase) {
+      const key = await decryptedKey(await openpgp.readPrivateKey({ armoredKey }), passphrase);
+      return (await openpgp.encryptKey({ privateKey: key, passphrase: newPassphrase })).armor();
+    },
   };
 }
