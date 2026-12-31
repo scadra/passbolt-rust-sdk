@@ -290,3 +290,24 @@ async fn test_every_engine_verifies_what_every_engine_signs() {
         }
     }
 }
+
+#[tokio::test]
+async fn test_every_engine_reads_a_key_whose_passphrase_any_engine_changed() {
+    for writer in ENGINES.iter() {
+        let armored = writer
+            .change_passphrase(ERIN_PRIVATE, ERIN_PASSPHRASE, "a new passphrase")
+            .await
+            .unwrap();
+
+        for reader in ENGINES.iter() {
+            let changed = reader.parse_private_key(&armored).unwrap();
+
+            let checked = check_passphrase(&changed, "a new passphrase").await;
+
+            assert!(
+                checked.is_ok(),
+                "{writer:?} read by {reader:?}: {checked:?}"
+            );
+        }
+    }
+}
