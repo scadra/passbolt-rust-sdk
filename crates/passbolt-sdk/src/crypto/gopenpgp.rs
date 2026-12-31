@@ -77,6 +77,8 @@ struct Request<'a> {
     signers: Vec<Signer<'a>>,
     recipients: Vec<&'a str>,
     verifiers: Vec<&'a str>,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    new_passphrase: &'a str,
 }
 
 #[derive(Serialize)]
@@ -386,6 +388,21 @@ impl Engine for Gopenpgp {
                 ..Request::default()
             };
             call(&request, CryptoError::WrongPassphrase).map(drop)
+        }))
+    }
+
+    fn change_passphrase<'a>(
+        &'a self,
+        armored_private_key: &'a str,
+        passphrase: &'a str,
+        new_passphrase: &'a str,
+    ) -> CryptoFuture<'a, String> {
+        ready(Self::encrypted(&Request {
+            op: "changePassphrase",
+            armored: armored_private_key,
+            passphrase,
+            new_passphrase,
+            ..Request::default()
         }))
     }
 }

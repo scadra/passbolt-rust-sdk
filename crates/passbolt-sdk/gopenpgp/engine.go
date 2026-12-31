@@ -45,6 +45,8 @@ type request struct {
 	Signers    []signer `json:"signers"`
 	Recipients []string `json:"recipients"`
 	Verifiers  []string `json:"verifiers"`
+	// The passphrase that replaces the one of a key.
+	NewPassphrase string `json:"new_passphrase"`
 }
 
 type signer struct {
@@ -155,6 +157,9 @@ func run(req *request) (response, error) {
 	case "checkPassphrase":
 		_, err := unlock(req.Key, req.Passphrase)
 		return response{}, err
+	case "changePassphrase":
+		armored, err := changePassphrase(req.Armored, req.Passphrase, req.NewPassphrase)
+		return response{Message: armored}, err
 	}
 	return response{}, fmt.Errorf("unknown operation %q", req.Op)
 }
@@ -392,6 +397,32 @@ func publicKeyRing(armoredKeys []string) (*crypto.KeyRing, error) {
 		keys = append(keys, key)
 	}
 	return keyRing(keys...)
+}
+
+// changePassphrase gives the private key `armored` locked with `newPassphrase`; neither is held.
+func changePassphrase(armored, passphrase, newPassphrase string) (string, error) {
+	key, err := crypto.NewKeyFromArmored(armored)
+	if err != nil {
+		return "", err
+	}
+	if !key.IsPrivate() {
+		return "", errors.New("a public key, not a private key")
+	}
+	locked, err := key.IsLocked()
+	if err != nil {
+		return "", err
+	}
+	if locked {
+		if key, err = key.Unlock([]byte(passphrase)); err != nil {
+			return "", passphraseError{err}
+		}
+	}
+	defer key.ClearPrivateParams()
+	relocked, err := pgp.LockKey(key, []byte(newPassphrase))
+	if err != nil {
+		return "", err
+	}
+	return relocked.Armor()
 }
 
 // The OpenPGP id of the symmetric algorithm of `sessionKey`, that of the SEIPD v2 container of
