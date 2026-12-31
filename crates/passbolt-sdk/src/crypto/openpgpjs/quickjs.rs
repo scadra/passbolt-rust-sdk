@@ -409,4 +409,16 @@ impl Engine for OpenPgpJs {
     fn key_info(&self, armored: &str) -> Result<KeyInfo, CryptoError> {
         Rpgp::default().key_info(armored)
     }
+
+    fn check_passphrase<'a>(
+        &'a self,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+    ) -> CryptoFuture<'a, ()> {
+        ready(self.armored(private_key).and_then(|key| {
+            self.run(CryptoError::WrongPassphrase, |ctx| {
+                call(ctx, "checkPassphrase", (key, passphrase))
+            })
+        }))
+    }
 }
