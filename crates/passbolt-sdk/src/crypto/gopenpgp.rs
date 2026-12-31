@@ -405,4 +405,36 @@ impl Engine for Gopenpgp {
             ..Request::default()
         }))
     }
+
+    fn sign_cleartext<'a>(
+        &'a self,
+        text: &'a str,
+        (key, passphrase): (&'a KeyHandle, &'a str),
+    ) -> CryptoFuture<'a, String> {
+        ready(armored(key).and_then(|key| {
+            Self::encrypted(&Request {
+                op: "signCleartext",
+                text,
+                key,
+                passphrase,
+                ..Request::default()
+            })
+        }))
+    }
+
+    fn verify_cleartext<'a>(
+        &'a self,
+        armored_message: &'a str,
+        keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, String> {
+        ready(armored_all(keys).and_then(|verifiers| {
+            let request = Request {
+                op: "verifyCleartext",
+                message: armored_message,
+                verifiers,
+                ..Request::default()
+            };
+            Ok(call(&request, CryptoError::Verify)?.message)
+        }))
+    }
 }
