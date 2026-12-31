@@ -609,6 +609,30 @@ async fn test_an_unsigned_message_is_refused() {
 }
 
 #[tokio::test]
+async fn test_a_message_signed_by_its_recipient_is_not_signed_by_another() {
+    for openpgp in ENGINES.iter() {
+        let (erin, erin_public) = keypair(openpgp, ERIN_PRIVATE, ERIN_PUBLIC);
+        let server = openpgp.parse_public_key(SERVER_PUBLIC).unwrap();
+        let signer = Signer {
+            key: &erin,
+            passphrase: ERIN_PASSPHRASE,
+        };
+        let armored = sign_and_encrypt("secret", &[signer], &[&erin_public])
+            .await
+            .unwrap();
+
+        let error = decrypt_and_verify(&armored, &erin, ERIN_PASSPHRASE, &[&server])
+            .await
+            .unwrap_err();
+
+        assert!(
+            matches!(error, CryptoError::Verify(_)),
+            "{openpgp:?}: {error}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn test_a_message_is_not_verified_without_keys() {
     for openpgp in ENGINES.iter() {
         let armored = signed_by_server(openpgp).await;

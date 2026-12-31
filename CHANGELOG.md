@@ -4,6 +4,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Security
+- gopenpgp: a message signed by its own recipient no longer passes `crypto::decrypt_and_verify`
+  when another signer is expected
 - rPGP: the expiry, the key flags and the preferences of a key are read from the signatures the
   key made on itself only. The certification of another key on a user id, which anyone can add
   to a public key and which is not verified when the key is read, could make a key read as

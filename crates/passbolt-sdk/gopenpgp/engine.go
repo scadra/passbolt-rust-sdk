@@ -302,34 +302,59 @@ type signatureError struct{ error }
 // decryptAndVerify decrypts `message`, refused with a signatureError unless a valid signature of
 // one of the keys `armoredVerifiers` covers it.
 func decryptAndVerify(message, armored, passphrase string, armoredVerifiers []string) ([]byte, error) {
+	result, ring, err := decryptCheckingSignatures(message, armored, passphrase, armoredVerifiers)
+	if err != nil {
+		return nil, err
+	}
+	for _, verified := range result.Signatures {
+		if isValid(verified, ring) {
+			return content(result), nil
+		}
+	}
+	return nil, signatureError{errors.New("no valid signature of the expected keys")}
+}
+
+// isValid tells whether a key of `verifiers` made the signature `verified`. gopenpgp also accepts
+// a signature of the key the message is decrypted with, whoever is expected.
+func isValid(verified *crypto.VerifiedSignature, verifiers *crypto.KeyRing) bool {
+	if verified.SignatureError != nil || verified.SignedBy == nil {
+		return false
+	}
+	for _, verifier := range verifiers.GetKeys() {
+		if verifier.GetFingerprint() == verified.SignedBy.GetFingerprint() {
+			return true
+		}
+	}
+	return false
+}
+
+func decryptCheckingSignatures(message, armored, passphrase string, armoredVerifiers []string) (*crypto.VerifiedDataResult, *crypto.KeyRing, error) {
 	key, err := unlock(armored, passphrase)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	verifiers := make([]*crypto.Key, 0, len(armoredVerifiers))
-	for _, armoredVerifier := range armoredVerifiers {
-		verifier, err := publicKey(armoredVerifier)
-		if err != nil {
-			return nil, err
-		}
-		verifiers = append(verifiers, verifier)
-	}
-	ring, err := keyRing(verifiers...)
+	ring, err := publicKeyRing(armoredVerifiers)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	handle, err := decryption().DecryptionKey(key).VerificationKeys(ring).New()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	result, err := handle.Decrypt([]byte(message), crypto.Armor)
-	if err != nil {
-		return nil, err
+	return result, ring, err
+}
+
+func publicKeyRing(armoredKeys []string) (*crypto.KeyRing, error) {
+	keys := make([]*crypto.Key, 0, len(armoredKeys))
+	for _, armored := range armoredKeys {
+		key, err := publicKey(armored)
+		if err != nil {
+			return nil, err
+		}
+		keys = append(keys, key)
 	}
-	if err := result.SignatureError(); err != nil {
-		return nil, signatureError{err}
-	}
-	return content(result), nil
+	return keyRing(keys...)
 }
 
 // The OpenPGP id of the symmetric algorithm of `sessionKey`, that of the SEIPD v2 container of
