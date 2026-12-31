@@ -21,7 +21,9 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
 use zeroize::Zeroizing;
 
-use crate::crypto::{key_of, CryptoFuture, Engine, KeyHandle, Rpgp, SessionKey, SignatureCheck};
+use crate::crypto::{
+    key_of, CryptoFuture, Engine, KeyHandle, KeyInfo, Rpgp, SessionKey, SignatureCheck,
+};
 use crate::error::CryptoError;
 
 #[wasm_bindgen(module = "/src/crypto/openpgpjs/engine.js")]
@@ -398,5 +400,9 @@ impl Engine for OpenPgpJs {
                 .collect::<Result<_, String>>()?;
             Ok((bytes(&field(&value, "data")?), checks))
         })
+    }
+
+    fn key_info(&self, armored: &str) -> Result<KeyInfo, CryptoError> {
+        Rpgp::default().key_info(armored)
     }
 }
