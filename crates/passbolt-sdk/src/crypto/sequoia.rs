@@ -247,6 +247,14 @@ impl Engine for Sequoia {
     fn key_info(&self, armored: &str) -> Result<KeyInfo, CryptoError> {
         Rpgp::default().key_info(armored)
     }
+
+    fn check_passphrase<'a>(
+        &'a self,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+    ) -> CryptoFuture<'a, ()> {
+        ready(key_of(private_key).and_then(|key: &PrivateKey| key.unlock(passphrase).map(drop)))
+    }
 }
 
 fn public_keys<'a>(handles: &[&'a KeyHandle]) -> Result<Vec<&'a Cert>, CryptoError> {
