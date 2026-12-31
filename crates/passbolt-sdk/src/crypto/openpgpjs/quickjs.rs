@@ -21,7 +21,7 @@ use rquickjs::{
 use zeroize::Zeroizing;
 
 use super::{webcrypto, ENGINE_JS};
-use crate::crypto::{key_of, ready, CryptoFuture, Engine, KeyHandle, SessionKey};
+use crate::crypto::{key_of, ready, CryptoFuture, Engine, KeyHandle, SessionKey, SignatureCheck};
 use crate::error::CryptoError;
 
 const OPENPGP_JS: &str = include_str!("../../../vendor/openpgpjs/openpgp.min.js");
@@ -230,6 +230,40 @@ impl OpenPgpJs {
         verify_error.map_or(Ok(data), |reason| Err(CryptoError::Verify(reason)))
     }
 
+    fn decrypted_with_signatures(
+        &self,
+        armored_message: &str,
+        private_key: &KeyHandle,
+        passphrase: &str,
+        verification_keys: &[&KeyHandle],
+    ) -> Result<(Vec<u8>, Vec<SignatureCheck>), CryptoError> {
+        let key = self.armored(private_key)?;
+        let verifiers = self.armored_all(verification_keys)?;
+        self.run(CryptoError::Decrypt, |ctx| {
+            let decrypted: Object = call(
+                ctx,
+                "decryptWithSignatures",
+                (armored_message, key, passphrase, verifiers),
+            )?;
+            let read = || -> rquickjs::Result<(Vec<u8>, Vec<SignatureCheck>)> {
+                let data: TypedArray<u8> = decrypted.get("data")?;
+                let checks = decrypted
+                    .get::<_, Vec<Object>>("signatures")?
+                    .iter()
+                    .map(|signature| {
+                        Ok(SignatureCheck {
+                            issuer_fingerprint: signature.get("issuer")?,
+                            created: super::date_of(signature.get("created")?),
+                            valid: signature.get("valid")?,
+                        })
+                    })
+                    .collect::<rquickjs::Result<_>>()?;
+                Ok((webcrypto::bytes(&data), checks))
+            };
+            read().map_err(|error| error.to_string())
+        })
+    }
+
     fn decrypted_with_session_key(
         &self,
         armored_message: &str,
@@ -353,5 +387,19 @@ impl Engine for OpenPgpJs {
         recipients: &'a [&'a KeyHandle],
     ) -> CryptoFuture<'a, String> {
         ready(self.signed_and_encrypted(plaintext, signers, recipients))
+    }
+    fn decrypt_with_signatures<'a>(
+        &'a self,
+        armored_message: &'a str,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+        verification_keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, (Vec<u8>, Vec<SignatureCheck>)> {
+        ready(self.decrypted_with_signatures(
+            armored_message,
+            private_key,
+            passphrase,
+            verification_keys,
+        ))
     }
 }

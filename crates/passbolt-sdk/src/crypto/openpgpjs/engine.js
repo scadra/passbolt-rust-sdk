@@ -61,11 +61,7 @@ export function createEngine(openpgp) {
       return unlocked.key;
     }
     const key = await privateKey(armoredKey);
-    const decrypted = key.isDecrypted()
-      ? key
-      : await openpgp.decryptKey({ privateKey: key, passphrase }).catch((error) => {
-        throw new Error(WRONG_PASSPHRASE + error.message);
-      });
+    const decrypted = await decryptedKey(key, passphrase);
     unlockedKeys.set(armoredKey, { digest, key: decrypted });
     return decrypted;
   }
@@ -86,6 +82,28 @@ export function createEngine(openpgp) {
     const encrypted = message.packets.findPacket(openpgp.enums.packet.symEncryptedIntegrityProtectedData)
       ?? message.packets.findPacket(openpgp.enums.packet.aeadEncryptedData);
     return encrypted?.cipherAlgorithm;
+  }
+
+  /** `key`, unlocked with `passphrase`. */
+  async function decryptedKey(key, passphrase) {
+    return key.isDecrypted()
+      ? key
+      : openpgp.decryptKey({ privateKey: key, passphrase }).catch((error) => {
+        throw new Error(WRONG_PASSPHRASE + error.message);
+      });
+  }
+
+  const hexOf = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+
+  /** What a signature of a message says, and whether one of the keys given verifies it. */
+  async function check({ signature, verified }) {
+    const { packets: [packet] } = await signature;
+    const issuer = packet.issuerFingerprint;
+    return {
+      issuer: issuer ? hexOf(issuer) : null,
+      created: packet.created.getTime() / 1000,
+      valid: await verified.catch(() => false),
+    };
   }
 
   const fingerprintOf = (key) => key.getFingerprint().toUpperCase();
@@ -134,6 +152,14 @@ export function createEngine(openpgp) {
       return verified
         ? { data }
         : { data: new Uint8Array(), verifyError: "no valid signature of the expected keys" };
+    },
+
+    /** Decrypt, and tell the signatures of the message: `{ data, signatures }`. */
+    async decryptWithSignatures(armoredMessage, armoredKey, passphrase, armoredVerifiers) {
+      const message = await openpgp.readMessage({ armoredMessage });
+      const decrypted = await message.decrypt([await unlock(armoredKey, passphrase)]);
+      const signatures = await decrypted.verify(await recipientKeys(armoredVerifiers));
+      return { data: content(decrypted), signatures: await Promise.all(signatures.map(check)) };
     },
 
     async decryptWithSessionKey(armoredMessage, algorithm, key) {

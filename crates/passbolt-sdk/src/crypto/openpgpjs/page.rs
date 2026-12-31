@@ -21,7 +21,7 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
 use zeroize::Zeroizing;
 
-use crate::crypto::{key_of, CryptoFuture, Engine, KeyHandle, Rpgp, SessionKey};
+use crate::crypto::{key_of, CryptoFuture, Engine, KeyHandle, Rpgp, SessionKey, SignatureCheck};
 use crate::error::CryptoError;
 
 #[wasm_bindgen(module = "/src/crypto/openpgpjs/engine.js")]
@@ -80,6 +80,15 @@ extern "C" {
         text: &str,
         signers: &Array,
         recipients: &Array,
+    ) -> Result<Promise, JsValue>;
+
+    #[wasm_bindgen(method, catch, js_name = decryptWithSignatures)]
+    fn decrypt_with_signatures(
+        this: &JsEngine,
+        armored_message: &str,
+        armored_key: &str,
+        passphrase: &str,
+        verifiers: &Array,
     ) -> Result<Promise, JsValue>;
 }
 
@@ -356,5 +365,38 @@ impl Engine for OpenPgpJs {
             (Err(error), _) | (_, Err(error)) => return crate::crypto::ready(Err(error)),
         };
         settle(promise, CryptoError::Encrypt, |value| text(&value))
+    }
+    fn decrypt_with_signatures<'a>(
+        &'a self,
+        armored_message: &'a str,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+        verification_keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, (Vec<u8>, Vec<SignatureCheck>)> {
+        let promise = match (
+            self.armored(private_key),
+            self.armored_all(verification_keys),
+        ) {
+            (Ok(key), Ok(verifiers)) => {
+                self.engine
+                    .decrypt_with_signatures(armored_message, key, passphrase, &verifiers)
+            }
+            (Err(error), _) | (_, Err(error)) => return crate::crypto::ready(Err(error)),
+        };
+        settle(promise, CryptoError::Decrypt, |value| {
+            let checks = Array::from(&field(&value, "signatures")?)
+                .iter()
+                .map(|signature| {
+                    Ok(SignatureCheck {
+                        issuer_fingerprint: field(&signature, "issuer")?.as_string(),
+                        created: field(&signature, "created")?
+                            .as_f64()
+                            .and_then(super::date_of),
+                        valid: field(&signature, "valid")?.is_truthy(),
+                    })
+                })
+                .collect::<Result<_, String>>()?;
+            Ok((bytes(&field(&value, "data")?), checks))
+        })
     }
 }

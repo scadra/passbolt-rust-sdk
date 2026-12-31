@@ -54,6 +54,12 @@ fn failure(
     error(reason)
 }
 
+/// The date `seconds` after 1970, a JavaScript number.
+#[allow(clippy::cast_possible_truncation)] // whole seconds of a 32-bit OpenPGP date
+const fn date_of(seconds: f64) -> Option<chrono::DateTime<chrono::Utc>> {
+    chrono::DateTime::from_timestamp(seconds as i64, 0)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 const ENGINE_JS: &str = include_str!("engine.js");
 
