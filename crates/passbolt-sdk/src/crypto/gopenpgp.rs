@@ -372,4 +372,20 @@ impl Engine for Gopenpgp {
     fn key_info(&self, armored: &str) -> Result<KeyInfo, CryptoError> {
         Rpgp::default().key_info(armored)
     }
+
+    fn check_passphrase<'a>(
+        &'a self,
+        private_key: &'a KeyHandle,
+        passphrase: &'a str,
+    ) -> CryptoFuture<'a, ()> {
+        ready(armored(private_key).and_then(|key| {
+            let request = Request {
+                op: "checkPassphrase",
+                key,
+                passphrase,
+                ..Request::default()
+            };
+            call(&request, CryptoError::WrongPassphrase).map(drop)
+        }))
+    }
 }

@@ -152,6 +152,9 @@ func run(req *request) (response, error) {
 	case "signAndEncrypt":
 		message, err := encrypt([]byte(req.Text), true, req.Signers, req.Recipients)
 		return response{Message: message}, err
+	case "checkPassphrase":
+		_, err := unlock(req.Key, req.Passphrase)
+		return response{}, err
 	}
 	return response{}, fmt.Errorf("unknown operation %q", req.Op)
 }
