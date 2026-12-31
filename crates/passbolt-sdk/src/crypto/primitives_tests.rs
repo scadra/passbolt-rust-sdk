@@ -311,3 +311,47 @@ async fn test_every_engine_reads_a_key_whose_passphrase_any_engine_changed() {
         }
     }
 }
+
+#[tokio::test]
+async fn test_every_engine_tells_who_signed_a_message() {
+    for openpgp in ENGINES.iter() {
+        let (private, public) = erin(openpgp);
+        let betty = openpgp.parse_public_key(BETTY_PUBLIC).unwrap();
+        let signer = Signer {
+            key: &private,
+            passphrase: ERIN_PASSPHRASE,
+        };
+        let signed = sign_and_encrypt("secret", &[signer], &[&public])
+            .await
+            .unwrap();
+        let unsigned = encrypt_message(b"secret", &[&public]).await.unwrap();
+
+        for (message, signers, valid) in [
+            (&signed, vec![&public], Some(true)),
+            (&signed, vec![&betty], Some(false)),
+            (&signed, vec![], Some(false)),
+            (&unsigned, vec![&public], None),
+        ] {
+            let (plaintext, checks) =
+                decrypt_with_signatures(message, &private, ERIN_PASSPHRASE, &signers)
+                    .await
+                    .unwrap();
+
+            assert_eq!(plaintext, b"secret", "{openpgp:?}");
+            assert_eq!(
+                checks.iter().map(|check| check.valid).collect::<Vec<_>>(),
+                valid.into_iter().collect::<Vec<_>>(),
+                "{openpgp:?}"
+            );
+            for check in checks {
+                assert_eq!(
+                    check.issuer_fingerprint.as_deref(),
+                    Some(public.fingerprint.as_str()),
+                    "{openpgp:?}"
+                );
+                let age = chrono::Utc::now() - check.created.unwrap();
+                assert!(age.num_minutes().abs() < 5, "{openpgp:?}: {age}");
+            }
+        }
+    }
+}
