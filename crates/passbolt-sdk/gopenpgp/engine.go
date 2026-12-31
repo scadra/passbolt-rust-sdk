@@ -160,6 +160,12 @@ func run(req *request) (response, error) {
 	case "changePassphrase":
 		armored, err := changePassphrase(req.Armored, req.Passphrase, req.NewPassphrase)
 		return response{Message: armored}, err
+	case "signCleartext":
+		message, err := signCleartext(req.Text, req.Key, req.Passphrase)
+		return response{Message: message}, err
+	case "verifyCleartext":
+		text, err := verifyCleartext(req.Message, req.Verifiers)
+		return response{Message: text}, err
 	}
 	return response{}, fmt.Errorf("unknown operation %q", req.Op)
 }
@@ -423,6 +429,39 @@ func changePassphrase(armored, passphrase, newPassphrase string) (string, error)
 		return "", err
 	}
 	return relocked.Armor()
+}
+
+func signCleartext(text, armored, passphrase string) (string, error) {
+	key, err := unlock(armored, passphrase)
+	if err != nil {
+		return "", err
+	}
+	handle, err := pgp.Sign().SigningKey(key).New()
+	if err != nil {
+		return "", err
+	}
+	message, err := handle.SignCleartext([]byte(text))
+	return string(message), err
+}
+
+// verifyCleartext gives the text of `message`, once one of the keys `armoredVerifiers` signed it.
+func verifyCleartext(message string, armoredVerifiers []string) (string, error) {
+	ring, err := publicKeyRing(armoredVerifiers)
+	if err != nil {
+		return "", err
+	}
+	handle, err := pgp.Verify().VerificationKeys(ring).New()
+	if err != nil {
+		return "", err
+	}
+	result, err := handle.VerifyCleartext([]byte(message))
+	if err != nil {
+		return "", err
+	}
+	if err := result.SignatureError(); err != nil {
+		return "", err
+	}
+	return strings.ReplaceAll(string(result.Cleartext()), "\r\n", "\n"), nil
 }
 
 // The OpenPGP id of the symmetric algorithm of `sessionKey`, that of the SEIPD v2 container of
