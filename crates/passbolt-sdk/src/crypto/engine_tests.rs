@@ -688,7 +688,7 @@ async fn test_a_login_challenge_is_decrypted_only_when_allowed() {
     }
 }
 
-/// With rPGP, the only engine the SDK has these two operations for.
+/// With rPGP, the only engine that decrypts with a password.
 #[tokio::test]
 async fn test_a_login_challenge_is_refused_with_signature_details_or_a_password() {
     let challenge = "gpgauthv1.3.0|36|8f1c2d3e-0000-4000-8000-0000000000c1|gpgauthv1.3.0";
