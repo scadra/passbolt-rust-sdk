@@ -39,6 +39,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - `PassboltServer::public_settings`: an error that is not JSON (a proxy) is told with its status
 
 ### Added
+- OpenPGP.js, gopenpgp and Sequoia have the operations only rPGP had:
+  `crypto::decrypt_with_signatures`, `sign_cleartext`, `verify_cleartext`, `sign_detached`,
+  `verify_detached`, `check_passphrase`, `OpenPgp::key_info` and `OpenPgp::change_passphrase`,
+  which answered `CryptoError::Unsupported`
 - Benchmark: OpenPGP.js 6.4.0, the first 6.x with post-quantum keys, against the 6.1.1 the SDK
   bundles and the 6.3.2 of the browser extension, natively and in V8 (`bench/openpgpjs`)
 - `decrypt_secret_revisions` (`decryptSecretRevisions` in JavaScript): a history of secrets
