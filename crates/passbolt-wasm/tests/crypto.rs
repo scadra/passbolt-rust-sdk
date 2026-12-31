@@ -304,3 +304,62 @@ async fn rsa_private_operations_use_the_big_integer_helper_of_the_service_worker
     js_sys::Reflect::delete_property(&js_sys::global(), &"passboltModPow".into()).unwrap();
     assert_eq!(text, b"with the helper");
 }
+
+/// The engine sessions use, on the OpenPGP.js the SDK bundles.
+#[wasm_bindgen_test]
+async fn the_openpgp_js_engine_signs_verifies_and_changes_a_passphrase() {
+    use passbolt_sdk::crypto::{self, OpenPgp, Signer};
+
+    let openpgp = OpenPgp::default();
+    assert_eq!(openpgp.name(), "openpgpjs");
+    let key = openpgp.parse_private_key(ADA_PRIVATE).unwrap();
+    let public = openpgp.parse_public_key(ADA_PUBLIC).unwrap();
+    let signer = || Signer {
+        key: &key,
+        passphrase: ADA_PASSPHRASE,
+    };
+
+    let encrypted = crypto::sign_and_encrypt("secret", &[signer()], &[&public])
+        .await
+        .unwrap();
+    let (plaintext, checks) =
+        crypto::decrypt_with_signatures(&encrypted, &key, ADA_PASSPHRASE, &[&public])
+            .await
+            .unwrap();
+    assert_eq!(plaintext, b"secret");
+    assert_eq!(checks.len(), 1);
+    assert!(checks[0].valid && checks[0].created.is_some());
+    assert_eq!(
+        checks[0].issuer_fingerprint.as_deref(),
+        Some(key.fingerprint.as_str())
+    );
+
+    let cleartext = crypto::sign_cleartext("line one\nline two", &signer())
+        .await
+        .unwrap();
+    let text = crypto::verify_cleartext(&cleartext, &[&public]).await;
+    assert_eq!(text.unwrap(), "line one\nline two");
+
+    let signature = crypto::sign_detached(b"data", &signer()).await.unwrap();
+    let verified = crypto::verify_detached(b"data", &signature, &[&public]).await;
+    let altered = crypto::verify_detached(b"other", &signature, &[&public]).await;
+    assert!(verified.is_ok());
+    assert!(matches!(altered, Err(passbolt_sdk::CryptoError::Verify(_))));
+
+    let armored = openpgp
+        .change_passphrase(ADA_PRIVATE, ADA_PASSPHRASE, "a new passphrase")
+        .await
+        .unwrap();
+    let changed = openpgp.parse_private_key(&armored).unwrap();
+    let new = crypto::check_passphrase(&changed, "a new passphrase").await;
+    let old = crypto::check_passphrase(&changed, ADA_PASSPHRASE).await;
+    assert!(new.is_ok());
+    assert!(matches!(
+        old,
+        Err(passbolt_sdk::CryptoError::WrongPassphrase(_))
+    ));
+    assert_eq!(
+        openpgp.key_info(ADA_PUBLIC).unwrap().fingerprint,
+        key.fingerprint
+    );
+}
