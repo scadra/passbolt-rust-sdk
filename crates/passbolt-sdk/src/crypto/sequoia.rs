@@ -32,6 +32,7 @@ use sequoia_openpgp::policy::StandardPolicy;
 use sequoia_openpgp::serialize::stream::{
     Armorer, Encryptor, LiteralWriter, Message, Recipient, Signer as MessageSigner,
 };
+use sequoia_openpgp::serialize::SerializeInto;
 use sequoia_openpgp::types::{
     DataFormat, HashAlgorithm, KeyFlags, RevocationStatus, SignatureType, SymmetricAlgorithm,
 };
@@ -255,6 +256,19 @@ impl Engine for Sequoia {
     ) -> CryptoFuture<'a, ()> {
         ready(key_of(private_key).and_then(|key: &PrivateKey| key.unlock(passphrase).map(drop)))
     }
+
+    fn change_passphrase<'a>(
+        &'a self,
+        armored_private_key: &'a str,
+        passphrase: &'a str,
+        new_passphrase: &'a str,
+    ) -> CryptoFuture<'a, String> {
+        ready(change_passphrase(
+            armored_private_key,
+            passphrase,
+            new_passphrase,
+        ))
+    }
 }
 
 fn public_keys<'a>(handles: &[&'a KeyHandle]) -> Result<Vec<&'a Cert>, CryptoError> {
@@ -474,6 +488,40 @@ fn recipient(cert: &Cert) -> Result<Recipient<'_>, CryptoError> {
         .or_else(|| primary.into_iter().next())
         .map(Recipient::from)
         .ok_or_else(|| failure("has no valid encryption key"))
+}
+
+/// `armored`, its primary key and subkeys locked with `new_passphrase`.
+fn change_passphrase(
+    armored: &str,
+    passphrase: &str,
+    new_passphrase: &str,
+) -> Result<String, CryptoError> {
+    let failure = |error: sequoia_openpgp::anyhow::Error| CryptoError::Encrypt(error.to_string());
+    let key = PrivateKey {
+        cert: parse_cert(armored, "private key")?,
+        unlocked: Mutex::new(None),
+    };
+    if !key.cert.is_tsk() {
+        return Err(CryptoError::KeyParse("private key: no secret key".into()));
+    }
+    let new_password = Password::from(new_passphrase);
+    let primary = key.cert.fingerprint();
+    let packets = key
+        .unlock(passphrase)?
+        .into_iter()
+        .map(|unlocked| {
+            let locked = unlocked.encrypt_secret(&new_password)?;
+            Ok(if locked.fingerprint() == primary {
+                Packet::from(locked.role_into_primary())
+            } else {
+                Packet::from(locked.role_into_subordinate())
+            })
+        })
+        .collect::<sequoia_openpgp::Result<Vec<_>>>()
+        .map_err(failure)?;
+    let (cert, _) = key.cert.insert_packets(packets).map_err(failure)?;
+    let armored = cert.as_tsk().armored().to_vec().map_err(failure)?;
+    String::from_utf8(armored).map_err(|error| CryptoError::Encrypt(error.to_string()))
 }
 
 fn encrypt(
