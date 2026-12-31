@@ -21,7 +21,9 @@ use rquickjs::{
 use zeroize::Zeroizing;
 
 use super::{webcrypto, ENGINE_JS};
-use crate::crypto::{key_of, ready, CryptoFuture, Engine, KeyHandle, SessionKey, SignatureCheck};
+use crate::crypto::{
+    key_of, ready, CryptoFuture, Engine, KeyHandle, KeyInfo, Rpgp, SessionKey, SignatureCheck,
+};
 use crate::error::CryptoError;
 
 const OPENPGP_JS: &str = include_str!("../../../vendor/openpgpjs/openpgp.min.js");
@@ -401,5 +403,10 @@ impl Engine for OpenPgpJs {
             passphrase,
             verification_keys,
         ))
+    }
+
+    /// Read with rPGP, so that every engine names algorithms and curves the same.
+    fn key_info(&self, armored: &str) -> Result<KeyInfo, CryptoError> {
+        Rpgp::default().key_info(armored)
     }
 }
