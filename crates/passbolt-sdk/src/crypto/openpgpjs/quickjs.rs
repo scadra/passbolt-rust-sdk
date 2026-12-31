@@ -460,4 +460,29 @@ impl Engine for OpenPgpJs {
             })
         }))
     }
+
+    fn sign_detached<'a>(
+        &'a self,
+        data: &'a [u8],
+        (key, passphrase): (&'a KeyHandle, &'a str),
+    ) -> CryptoFuture<'a, String> {
+        ready(self.armored(key).and_then(|key| {
+            self.run(CryptoError::Encrypt, |ctx| {
+                call(ctx, "signDetached", (bytes(ctx, data)?, key, passphrase))
+            })
+        }))
+    }
+
+    fn verify_detached<'a>(
+        &'a self,
+        data: &'a [u8],
+        signature: &'a str,
+        keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, ()> {
+        ready(self.armored_all(keys).and_then(|keys| {
+            self.run(CryptoError::Verify, |ctx| {
+                call(ctx, "verifyDetached", (bytes(ctx, data)?, signature, keys))
+            })
+        }))
+    }
 }
