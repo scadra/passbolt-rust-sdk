@@ -29,6 +29,9 @@ on:
       # Their examples are compiled against the packages.
       - docs/sdk/**
     tags: ["v*"]
+  # At night, when the macOS runners are less busy.
+  schedule:
+    - cron: "17 2 * * 1"
   pull_request:
     paths:
       - .github/workflows/sdk.yml
@@ -54,7 +57,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: sdk-${{ github.ref }}
+  # The event too: a push does not cancel the weekly run.
+  group: sdk-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
