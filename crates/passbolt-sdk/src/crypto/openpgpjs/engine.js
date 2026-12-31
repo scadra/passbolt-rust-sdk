@@ -209,5 +209,17 @@ export function createEngine(openpgp) {
       await requireValid(await message.verify(await recipientKeys(armoredVerifiers)));
       return message.getText();
     },
+
+    async signDetached(binary, armoredKey, passphrase) {
+      const message = await openpgp.createMessage({ binary });
+      return openpgp.sign({ message, signingKeys: await unlock(armoredKey, passphrase), detached: true });
+    },
+
+    /** Throws unless `armoredSignature` is a signature of `binary` by one of `armoredVerifiers`. */
+    async verifyDetached(binary, armoredSignature, armoredVerifiers) {
+      const signature = await openpgp.readSignature({ armoredSignature });
+      const message = await openpgp.createMessage({ binary });
+      await requireValid(await message.verifyDetached(signature, await recipientKeys(armoredVerifiers)));
+    },
   };
 }

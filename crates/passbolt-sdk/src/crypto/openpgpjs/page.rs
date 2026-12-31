@@ -122,6 +122,22 @@ extern "C" {
         armored_message: &str,
         verifiers: &Array,
     ) -> Result<Promise, JsValue>;
+
+    #[wasm_bindgen(method, catch, js_name = signDetached)]
+    fn sign_detached(
+        this: &JsEngine,
+        binary: &Uint8Array,
+        armored_key: &str,
+        passphrase: &str,
+    ) -> Result<Promise, JsValue>;
+
+    #[wasm_bindgen(method, catch, js_name = verifyDetached)]
+    fn verify_detached(
+        this: &JsEngine,
+        binary: &Uint8Array,
+        armored_signature: &str,
+        verifiers: &Array,
+    ) -> Result<Promise, JsValue>;
 }
 
 /// The OpenPGP.js the SDK bundles, for pages that give none.
@@ -151,6 +167,8 @@ extern "C" {
     static READ_MESSAGE: JsValue;
     #[wasm_bindgen(thread_local_v2, js_name = readPrivateKey)]
     static READ_PRIVATE_KEY: JsValue;
+    #[wasm_bindgen(thread_local_v2, js_name = readSignature)]
+    static READ_SIGNATURE: JsValue;
     #[wasm_bindgen(thread_local_v2, js_name = sign)]
     static SIGN: JsValue;
 }
@@ -171,6 +189,7 @@ pub fn bundled() -> JsValue {
         ("readKey", &READ_KEY),
         ("readMessage", &READ_MESSAGE),
         ("readPrivateKey", &READ_PRIVATE_KEY),
+        ("readSignature", &READ_SIGNATURE),
         ("sign", &SIGN),
     ] {
         // Setting a property of a plain object does not fail.
@@ -494,5 +513,34 @@ impl Engine for OpenPgpJs {
             Err(error) => return crate::crypto::ready(Err(error)),
         };
         settle(promise, CryptoError::Verify, |value| text(&value))
+    }
+
+    fn sign_detached<'a>(
+        &'a self,
+        data: &'a [u8],
+        (key, passphrase): (&'a KeyHandle, &'a str),
+    ) -> CryptoFuture<'a, String> {
+        let promise = match self.armored(key) {
+            Ok(key) => self
+                .engine
+                .sign_detached(&Uint8Array::from(data), key, passphrase),
+            Err(error) => return crate::crypto::ready(Err(error)),
+        };
+        settle(promise, CryptoError::Encrypt, |value| text(&value))
+    }
+
+    fn verify_detached<'a>(
+        &'a self,
+        data: &'a [u8],
+        signature: &'a str,
+        keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, ()> {
+        let promise = match self.armored_all(keys) {
+            Ok(keys) => self
+                .engine
+                .verify_detached(&Uint8Array::from(data), signature, &keys),
+            Err(error) => return crate::crypto::ready(Err(error)),
+        };
+        settle(promise, CryptoError::Verify, |_| Ok(()))
     }
 }
