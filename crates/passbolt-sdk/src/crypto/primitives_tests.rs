@@ -259,3 +259,34 @@ async fn test_a_passphrase_is_not_changed_without_the_current_one() {
         );
     }
 }
+
+// ── Between engines ─────────────────────────────────────────────────────────
+
+#[tokio::test]
+async fn test_every_engine_verifies_what_every_engine_signs() {
+    for writer in ENGINES.iter() {
+        let (private, _) = erin(writer);
+        let signer = Signer {
+            key: &private,
+            passphrase: ERIN_PASSPHRASE,
+        };
+        let cleartext = sign_cleartext("line one\nline two é", &signer)
+            .await
+            .unwrap();
+        let detached = sign_detached(b"\x00data\r\n", &signer).await.unwrap();
+
+        for reader in ENGINES.iter() {
+            let (_, public) = erin(reader);
+
+            let text = verify_cleartext(&cleartext, &[&public]).await;
+            let data = verify_detached(b"\x00data\r\n", &detached, &[&public]).await;
+
+            assert_eq!(
+                text.unwrap(),
+                "line one\nline two é",
+                "{writer:?} read by {reader:?}"
+            );
+            assert!(data.is_ok(), "{writer:?} read by {reader:?}: {data:?}");
+        }
+    }
+}
