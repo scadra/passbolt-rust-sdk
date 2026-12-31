@@ -47,6 +47,8 @@ type request struct {
 	Verifiers  []string `json:"verifiers"`
 	// The passphrase that replaces the one of a key.
 	NewPassphrase string `json:"new_passphrase"`
+	// An armored detached signature.
+	Signature string `json:"signature"`
 }
 
 type signer struct {
@@ -166,6 +168,11 @@ func run(req *request) (response, error) {
 	case "verifyCleartext":
 		text, err := verifyCleartext(req.Message, req.Verifiers)
 		return response{Message: text}, err
+	case "signDetached":
+		signature, err := signDetached(req.Data, req.Key, req.Passphrase)
+		return response{Message: signature}, err
+	case "verifyDetached":
+		return response{}, verifyDetached(req.Data, req.Signature, req.Verifiers)
 	}
 	return response{}, fmt.Errorf("unknown operation %q", req.Op)
 }
@@ -462,6 +469,35 @@ func verifyCleartext(message string, armoredVerifiers []string) (string, error) 
 		return "", err
 	}
 	return strings.ReplaceAll(string(result.Cleartext()), "\r\n", "\n"), nil
+}
+
+func signDetached(data []byte, armored, passphrase string) (string, error) {
+	key, err := unlock(armored, passphrase)
+	if err != nil {
+		return "", err
+	}
+	handle, err := pgp.Sign().SigningKey(key).Detached().New()
+	if err != nil {
+		return "", err
+	}
+	signature, err := handle.Sign(data, crypto.Armor)
+	return string(signature), err
+}
+
+func verifyDetached(data []byte, signature string, armoredVerifiers []string) error {
+	ring, err := publicKeyRing(armoredVerifiers)
+	if err != nil {
+		return err
+	}
+	handle, err := pgp.Verify().VerificationKeys(ring).New()
+	if err != nil {
+		return err
+	}
+	result, err := handle.VerifyDetached(data, []byte(signature), crypto.Armor)
+	if err != nil {
+		return err
+	}
+	return result.SignatureError()
 }
 
 // The OpenPGP id of the symmetric algorithm of `sessionKey`, that of the SEIPD v2 container of
