@@ -423,7 +423,7 @@ impl Engine for Rpgp {
                 |key| message.verify(&FastPublic(key)).ok(),
                 |key| message.verify(&FastPublic(key)).ok(),
             ) {
-                return Ok(message.text().to_owned());
+                return Ok(message.text().replace("\r\n", "\n"));
             }
             Err(CryptoError::Verify(
                 "no valid signature of the expected keys".into(),

@@ -22,6 +22,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - WebAssembly: the hexadecimal text of the RSA secrets handed to the BigInts is wiped
 
 ### Fixed
+- rPGP: `crypto::verify_cleartext` gives the text with LF line endings, whichever engine signed it
 - crates.io: `passbolt-keepass` is published with the SDK and the CLI, as
   `<prefix>-passbolt-keepass`, at the version of the release. The CLI depended on it by its path
   alone, which crates.io refuses: the CLI could not be published
