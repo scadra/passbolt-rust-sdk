@@ -79,6 +79,8 @@ struct Request<'a> {
     verifiers: Vec<&'a str>,
     #[serde(skip_serializing_if = "str::is_empty")]
     new_passphrase: &'a str,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    signature: &'a str,
 }
 
 #[derive(Serialize)]
@@ -435,6 +437,40 @@ impl Engine for Gopenpgp {
                 ..Request::default()
             };
             Ok(call(&request, CryptoError::Verify)?.message)
+        }))
+    }
+
+    fn sign_detached<'a>(
+        &'a self,
+        data: &'a [u8],
+        (key, passphrase): (&'a KeyHandle, &'a str),
+    ) -> CryptoFuture<'a, String> {
+        ready(armored(key).and_then(|key| {
+            Self::encrypted(&Request {
+                op: "signDetached",
+                data,
+                key,
+                passphrase,
+                ..Request::default()
+            })
+        }))
+    }
+
+    fn verify_detached<'a>(
+        &'a self,
+        data: &'a [u8],
+        signature: &'a str,
+        keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, ()> {
+        ready(armored_all(keys).and_then(|verifiers| {
+            let request = Request {
+                op: "verifyDetached",
+                data,
+                signature,
+                verifiers,
+                ..Request::default()
+            };
+            call(&request, CryptoError::Verify).map(drop)
         }))
     }
 }
