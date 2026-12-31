@@ -436,4 +436,28 @@ impl Engine for OpenPgpJs {
             )
         }))
     }
+
+    fn sign_cleartext<'a>(
+        &'a self,
+        text: &'a str,
+        (key, passphrase): (&'a KeyHandle, &'a str),
+    ) -> CryptoFuture<'a, String> {
+        ready(self.armored(key).and_then(|key| {
+            self.run(CryptoError::Encrypt, |ctx| {
+                call(ctx, "signCleartext", (text, key, passphrase))
+            })
+        }))
+    }
+
+    fn verify_cleartext<'a>(
+        &'a self,
+        armored_message: &'a str,
+        keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, String> {
+        ready(self.armored_all(keys).and_then(|keys| {
+            self.run(CryptoError::Verify, |ctx| {
+                call(ctx, "verifyCleartext", (armored_message, keys))
+            })
+        }))
+    }
 }
