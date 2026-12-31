@@ -421,4 +421,19 @@ impl Engine for OpenPgpJs {
             })
         }))
     }
+
+    fn change_passphrase<'a>(
+        &'a self,
+        armored_private_key: &'a str,
+        passphrase: &'a str,
+        new_passphrase: &'a str,
+    ) -> CryptoFuture<'a, String> {
+        ready(self.run(CryptoError::Encrypt, |ctx| {
+            call(
+                ctx,
+                "changePassphrase",
+                (armored_private_key, passphrase, new_passphrase),
+            )
+        }))
+    }
 }

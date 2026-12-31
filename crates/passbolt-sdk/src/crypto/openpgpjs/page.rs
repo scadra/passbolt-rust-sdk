@@ -99,6 +99,14 @@ extern "C" {
         armored_key: &str,
         passphrase: &str,
     ) -> Result<Promise, JsValue>;
+
+    #[wasm_bindgen(method, catch, js_name = changePassphrase)]
+    fn change_passphrase(
+        this: &JsEngine,
+        armored_key: &str,
+        passphrase: &str,
+        new_passphrase: &str,
+    ) -> Result<Promise, JsValue>;
 }
 
 /// The OpenPGP.js the SDK bundles, for pages that give none.
@@ -116,6 +124,8 @@ extern "C" {
     static DECRYPT_SESSION_KEYS: JsValue;
     #[wasm_bindgen(thread_local_v2, js_name = encrypt)]
     static ENCRYPT: JsValue;
+    #[wasm_bindgen(thread_local_v2, js_name = encryptKey)]
+    static ENCRYPT_KEY: JsValue;
     #[wasm_bindgen(thread_local_v2, js_name = readKey)]
     static READ_KEY: JsValue;
     #[wasm_bindgen(thread_local_v2, js_name = readMessage)]
@@ -134,6 +144,7 @@ pub fn bundled() -> JsValue {
         ("decryptKey", &DECRYPT_KEY),
         ("decryptSessionKeys", &DECRYPT_SESSION_KEYS),
         ("encrypt", &ENCRYPT),
+        ("encryptKey", &ENCRYPT_KEY),
         ("readKey", &READ_KEY),
         ("readMessage", &READ_MESSAGE),
         ("readPrivateKey", &READ_PRIVATE_KEY),
@@ -423,5 +434,17 @@ impl Engine for OpenPgpJs {
             Err(error) => return crate::crypto::ready(Err(error)),
         };
         settle(promise, CryptoError::WrongPassphrase, |_| Ok(()))
+    }
+
+    fn change_passphrase<'a>(
+        &'a self,
+        armored_private_key: &'a str,
+        passphrase: &'a str,
+        new_passphrase: &'a str,
+    ) -> CryptoFuture<'a, String> {
+        let promise =
+            self.engine
+                .change_passphrase(armored_private_key, passphrase, new_passphrase);
+        settle(promise, CryptoError::Encrypt, |value| text(&value))
     }
 }
