@@ -45,7 +45,7 @@ const GNUPG_BZIP2_MESSAGE: &str =
     include_str!("../../tests/fixtures/messages/erin_gnupg_bzip2.asc");
 
 /// Every engine built in, started once for all tests.
-static ENGINES: LazyLock<Vec<OpenPgp>> = LazyLock::new(|| {
+pub(super) static ENGINES: LazyLock<Vec<OpenPgp>> = LazyLock::new(|| {
     vec![
         OpenPgp::rpgp(),
         #[cfg(all(feature = "openpgpjs", not(target_arch = "wasm32")))]
