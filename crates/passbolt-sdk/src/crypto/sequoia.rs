@@ -25,7 +25,7 @@ use sequoia_openpgp::packet::signature::SignatureBuilder;
 use sequoia_openpgp::packet::{Key, PKESK, SKESK};
 use sequoia_openpgp::parse::stream::{
     DecryptionHelper, DecryptorBuilder, MessageLayer, MessageStructure, VerificationError,
-    VerificationHelper, VerificationResult,
+    VerificationHelper, VerificationResult, VerifierBuilder,
 };
 use sequoia_openpgp::parse::{PacketParser, Parse};
 use sequoia_openpgp::policy::StandardPolicy;
@@ -269,6 +269,36 @@ impl Engine for Sequoia {
             new_passphrase,
         ))
     }
+
+    fn sign_cleartext<'a>(
+        &'a self,
+        text: &'a str,
+        (key, passphrase): (&'a KeyHandle, &'a str),
+    ) -> CryptoFuture<'a, String> {
+        ready(key_of(key).and_then(|key: &PrivateKey| {
+            signed_text(sign_cleartext(text, signing_key(key, passphrase)?))
+        }))
+    }
+
+    fn verify_cleartext<'a>(
+        &'a self,
+        armored_message: &'a str,
+        keys: &'a [&'a KeyHandle],
+    ) -> CryptoFuture<'a, String> {
+        ready(Helper::with_signers(keys).and_then(|helper| {
+            let (text, helper) = read_cleartext(armored_message, helper)
+                .map_err(|error| CryptoError::Verify(format!("cleartext message: {error}")))?;
+            helper.require_valid()?;
+            Ok(text)
+        }))
+    }
+}
+
+/// What was signed, as armored text.
+fn signed_text(signed: sequoia_openpgp::Result<Vec<u8>>) -> Result<String, CryptoError> {
+    signed
+        .and_then(|signed| Ok(String::from_utf8(signed)?))
+        .map_err(|error| CryptoError::Encrypt(error.to_string()))
 }
 
 fn public_keys<'a>(handles: &[&'a KeyHandle]) -> Result<Vec<&'a Cert>, CryptoError> {
@@ -522,6 +552,28 @@ fn change_passphrase(
     let (cert, _) = key.cert.insert_packets(packets).map_err(failure)?;
     let armored = cert.as_tsk().armored().to_vec().map_err(failure)?;
     String::from_utf8(armored).map_err(|error| CryptoError::Encrypt(error.to_string()))
+}
+
+fn sign_cleartext(text: &str, key: sq_crypto::KeyPair) -> sequoia_openpgp::Result<Vec<u8>> {
+    let mut sink = Vec::new();
+    let template = SignatureBuilder::new(SignatureType::Text);
+    let mut signer = MessageSigner::with_template(Message::new(&mut sink), key, template)?
+        .hash_algo(HashAlgorithm::SHA256)?
+        .cleartext()
+        .build()?;
+    signer.write_all(text.as_bytes())?;
+    signer.finalize()?;
+    Ok(sink)
+}
+
+/// The text of a cleartext message, and the checks of its signatures.
+fn read_cleartext(armored: &str, helper: Helper) -> sequoia_openpgp::Result<(String, Helper)> {
+    let mut verifier =
+        VerifierBuilder::from_bytes(armored.as_bytes())?.with_policy(&POLICY, None, helper)?;
+    let mut text = Vec::new();
+    std::io::copy(&mut verifier, &mut text)?;
+    let text = String::from_utf8(text)?.replace("\r\n", "\n");
+    Ok((text, verifier.into_helper()))
 }
 
 fn encrypt(
