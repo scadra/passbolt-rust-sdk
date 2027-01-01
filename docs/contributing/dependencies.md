@@ -102,7 +102,7 @@ Some crates come with a feature or a target only:
 | Crate | Version | License | Role |
 |---|---|---|---|
 | [`aes`](https://github.com/RustCrypto/block-ciphers) | 0.8.4 | MIT OR Apache-2.0 | AES for the OpenPGP.js engine (WebCrypto) / KDBX 3.1 |
-| [`anyhow`](https://github.com/dtolnay/anyhow) | 1.0.102 | MIT OR Apache-2.0 | Errors of the CLI |
+| [`anyhow`](https://github.com/dtolnay/anyhow) | 1.0.106 | MIT OR Apache-2.0 | Errors of the CLI |
 | [`arboard`](https://github.com/1Password/arboard) | 3.7.0 | MIT OR Apache-2.0 | System clipboard (`tui`) |
 | [`argon2`](https://github.com/RustCrypto/password-hashes/tree/master/argon2) | 0.5.3 | MIT OR Apache-2.0 | Argon2 KDF (KDBX 4 import) |
 | [`base64`](https://github.com/marshallpierce/rust-base64) | 0.22.1 | MIT OR Apache-2.0 | Base64 |
