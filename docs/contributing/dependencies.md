@@ -63,7 +63,7 @@ Some crates come with a feature or a target only:
 | [`tokio`](https://github.com/tokio-rs/tokio) | 1.53.3 | MIT | Async runtime |
 | [`totp-rs`](https://github.com/constantoine/totp-rs) | 5.7.0 | MIT | TOTP codes |
 | [`unicode-segmentation`](https://github.com/unicode-rs/unicode-segmentation) | 1.12.0 | MIT OR Apache-2.0 | Characters as users see them (secret entropy) |
-| [`url`](https://github.com/servo/rust-url) | 2.5.8 | MIT OR Apache-2.0 | URLs |
+| [`url`](https://github.com/servo/rust-url) | 2.5.9 | MIT OR Apache-2.0 | URLs |
 | [`uuid`](https://github.com/uuid-rs/uuid) | 1.26.1 | Apache-2.0 OR MIT | UUIDs |
 | [`wasm-bindgen`](https://github.com/wasm-bindgen/wasm-bindgen) | 0.2.114 | MIT OR Apache-2.0 | Rust ↔ JavaScript |
 | [`wasm-bindgen-futures`](https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/futures) | 0.4.64 | MIT OR Apache-2.0 | Promises ↔ futures |
