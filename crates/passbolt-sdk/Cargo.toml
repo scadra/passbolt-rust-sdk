@@ -83,7 +83,7 @@ sequoia-openpgp = { version = "2.4", default-features = false, features = ["cryp
 # OpenPGP.js engine (gated behind openpgpjs feature): QuickJS and the WebCrypto it needs.
 # In the browser, the engine runs on the OpenPGP.js of the page instead.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-rquickjs = { version = "0.14", features = ["parallel"], optional = true }
+rquickjs = { version = "0.15", features = ["parallel"], optional = true }
 aes = { version = "0.8", optional = true }
 aes-gcm = { version = "0.10", optional = true }
 cbc = { version = "0.1", features = ["alloc"], optional = true }
@@ -92,7 +92,7 @@ hkdf = { version = "0.12", optional = true }
 
 # rquickjs ships no bindings for Android and iOS: bindgen writes them, with the libclang of the host.
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
-rquickjs = { version = "0.14", features = ["parallel", "bindgen"], optional = true }
+rquickjs = { version = "0.15", features = ["parallel", "bindgen"], optional = true }
 
 # In the browser, rPGP reads the clock and the randomness through the Web APIs.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
