@@ -60,7 +60,7 @@ Some crates come with a feature or a target only:
 | [`sha1`](https://github.com/RustCrypto/hashes) | 0.10.6 | MIT OR Apache-2.0 | Have I Been Pwned (k-anonymity) |
 | [`sha2`](https://github.com/RustCrypto/hashes) | 0.10.9 | MIT OR Apache-2.0 | SHA-256: OpenPGP.js engine, KDBX |
 | [`thiserror`](https://github.com/dtolnay/thiserror) | 2.0.18 | MIT OR Apache-2.0 | Error types |
-| [`tokio`](https://github.com/tokio-rs/tokio) | 1.50.0 | MIT | Async runtime |
+| [`tokio`](https://github.com/tokio-rs/tokio) | 1.53.3 | MIT | Async runtime |
 | [`totp-rs`](https://github.com/constantoine/totp-rs) | 5.7.0 | MIT | TOTP codes |
 | [`unicode-segmentation`](https://github.com/unicode-rs/unicode-segmentation) | 1.12.0 | MIT OR Apache-2.0 | Characters as users see them (secret entropy) |
 | [`url`](https://github.com/servo/rust-url) | 2.5.8 | MIT OR Apache-2.0 | URLs |
@@ -77,7 +77,7 @@ Some crates come with a feature or a target only:
 | [`secrecy`](https://github.com/iqlusioninc/crates/tree/main/secrecy) | 0.10.3 | Apache-2.0 OR MIT | Secrets that do not print |
 | [`serde`](https://github.com/serde-rs/serde) | 1.0.228 | MIT OR Apache-2.0 | Serialization |
 | [`serde_json`](https://github.com/serde-rs/json) | 1.0.158 | MIT OR Apache-2.0 | JSON |
-| [`tokio`](https://github.com/tokio-rs/tokio) | 1.50.0 | MIT | Async runtime |
+| [`tokio`](https://github.com/tokio-rs/tokio) | 1.53.3 | MIT | Async runtime |
 | [`uniffi`](https://github.com/mozilla/uniffi-rs) | 0.29.5 | MPL-2.0 | FFI bindings generator (Mozilla) |
 
 ### passbolt-wasm
@@ -128,7 +128,7 @@ Some crates come with a feature or a target only:
 | [`serde`](https://github.com/serde-rs/serde) | 1.0.228 | MIT OR Apache-2.0 | Serialization |
 | [`serde_json`](https://github.com/serde-rs/json) | 1.0.158 | MIT OR Apache-2.0 | JSON |
 | [`sha2`](https://github.com/RustCrypto/hashes) | 0.10.9 | MIT OR Apache-2.0 | SHA-256: OpenPGP.js engine, KDBX |
-| [`tokio`](https://github.com/tokio-rs/tokio) | 1.50.0 | MIT | Async runtime |
+| [`tokio`](https://github.com/tokio-rs/tokio) | 1.53.3 | MIT | Async runtime |
 | [`toml`](https://github.com/toml-rs/toml) | 0.8.23 | MIT OR Apache-2.0 | TOML |
 | [`unicode-width`](https://github.com/unicode-rs/unicode-width) | 0.2.0 | MIT OR Apache-2.0 | Column widths of tables |
 | [`xml-rs`](https://github.com/kornelski/xml-rs) | 0.8.28 | MIT | KDBX XML |
