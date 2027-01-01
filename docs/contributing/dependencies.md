@@ -56,7 +56,7 @@ Some crates come with a feature or a target only:
 | [`secrecy`](https://github.com/iqlusioninc/crates/tree/main/secrecy) | 0.10.3 | Apache-2.0 OR MIT | Secrets that do not print |
 | [`send_wrapper`](https://github.com/thk1/send_wrapper) | 0.6.0 | MIT OR Apache-2.0 | OpenPGP.js engine in WebAssembly |
 | [`serde`](https://github.com/serde-rs/serde) | 1.0.228 | MIT OR Apache-2.0 | Serialization |
-| [`serde_json`](https://github.com/serde-rs/json) | 1.0.149 | MIT OR Apache-2.0 | JSON |
+| [`serde_json`](https://github.com/serde-rs/json) | 1.0.158 | MIT OR Apache-2.0 | JSON |
 | [`sha1`](https://github.com/RustCrypto/hashes) | 0.10.6 | MIT OR Apache-2.0 | Have I Been Pwned (k-anonymity) |
 | [`sha2`](https://github.com/RustCrypto/hashes) | 0.10.9 | MIT OR Apache-2.0 | SHA-256: OpenPGP.js engine, KDBX |
 | [`thiserror`](https://github.com/dtolnay/thiserror) | 2.0.18 | MIT OR Apache-2.0 | Error types |
@@ -76,7 +76,7 @@ Some crates come with a feature or a target only:
 | [`chrono`](https://github.com/chronotope/chrono) | 0.4.44 | MIT OR Apache-2.0 | Dates (RFC 3339, expiry) |
 | [`secrecy`](https://github.com/iqlusioninc/crates/tree/main/secrecy) | 0.10.3 | Apache-2.0 OR MIT | Secrets that do not print |
 | [`serde`](https://github.com/serde-rs/serde) | 1.0.228 | MIT OR Apache-2.0 | Serialization |
-| [`serde_json`](https://github.com/serde-rs/json) | 1.0.149 | MIT OR Apache-2.0 | JSON |
+| [`serde_json`](https://github.com/serde-rs/json) | 1.0.158 | MIT OR Apache-2.0 | JSON |
 | [`tokio`](https://github.com/tokio-rs/tokio) | 1.50.0 | MIT | Async runtime |
 | [`uniffi`](https://github.com/mozilla/uniffi-rs) | 0.29.5 | MPL-2.0 | FFI bindings generator (Mozilla) |
 
@@ -89,7 +89,7 @@ Some crates come with a feature or a target only:
 | [`secrecy`](https://github.com/iqlusioninc/crates/tree/main/secrecy) | 0.10.3 | Apache-2.0 OR MIT | Secrets that do not print |
 | [`serde`](https://github.com/serde-rs/serde) | 1.0.228 | MIT OR Apache-2.0 | Serialization |
 | [`serde-wasm-bindgen`](https://github.com/RReverser/serde-wasm-bindgen) | 0.6.5 | MIT | Serde ↔ JavaScript values |
-| [`serde_json`](https://github.com/serde-rs/json) | 1.0.149 | MIT OR Apache-2.0 | JSON |
+| [`serde_json`](https://github.com/serde-rs/json) | 1.0.158 | MIT OR Apache-2.0 | JSON |
 | [`uuid`](https://github.com/uuid-rs/uuid) | 1.26.1 | Apache-2.0 OR MIT | UUIDs |
 | [`wasm-bindgen`](https://github.com/wasm-bindgen/wasm-bindgen) | 0.2.114 | MIT OR Apache-2.0 | Rust ↔ JavaScript |
 | [`wasm-bindgen-futures`](https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/futures) | 0.4.64 | MIT OR Apache-2.0 | Promises ↔ futures |
@@ -126,7 +126,7 @@ Some crates come with a feature or a target only:
 | [`secrecy`](https://github.com/iqlusioninc/crates/tree/main/secrecy) | 0.10.3 | Apache-2.0 OR MIT | Secrets that do not print |
 | [`secstr`](https://codeberg.org/valpackett/secstr) | 0.5.1 | Unlicense | Secret strings of the keepass crate |
 | [`serde`](https://github.com/serde-rs/serde) | 1.0.228 | MIT OR Apache-2.0 | Serialization |
-| [`serde_json`](https://github.com/serde-rs/json) | 1.0.149 | MIT OR Apache-2.0 | JSON |
+| [`serde_json`](https://github.com/serde-rs/json) | 1.0.158 | MIT OR Apache-2.0 | JSON |
 | [`sha2`](https://github.com/RustCrypto/hashes) | 0.10.9 | MIT OR Apache-2.0 | SHA-256: OpenPGP.js engine, KDBX |
 | [`tokio`](https://github.com/tokio-rs/tokio) | 1.50.0 | MIT | Async runtime |
 | [`toml`](https://github.com/toml-rs/toml) | 0.8.23 | MIT OR Apache-2.0 | TOML |
