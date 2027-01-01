@@ -52,7 +52,7 @@ Some crates come with a feature or a target only:
 | [`rand`](https://github.com/rust-random/rand) | 0.8.8 | MIT OR Apache-2.0 | Random numbers (OS generator) |
 | [`regex-lite`](https://github.com/rust-lang/regex) | 0.1.9 | MIT OR Apache-2.0 | `pattern` of the resource type schemas |
 | [`reqwest`](https://github.com/seanmonstar/reqwest) | 0.12.15 | MIT OR Apache-2.0 | HTTP client (native, rustls) |
-| [`rquickjs`](https://github.com/DelSkayn/rquickjs) | 0.14.0 | MIT | QuickJS, for the embedded OpenPGP.js engine |
+| [`rquickjs`](https://github.com/DelSkayn/rquickjs) | 0.15.0 | MIT | QuickJS, for the embedded OpenPGP.js engine |
 | [`secrecy`](https://github.com/iqlusioninc/crates/tree/main/secrecy) | 0.10.3 | Apache-2.0 OR MIT | Secrets that do not print |
 | [`send_wrapper`](https://github.com/thk1/send_wrapper) | 0.6.0 | MIT OR Apache-2.0 | OpenPGP.js engine in WebAssembly |
 | [`serde`](https://github.com/serde-rs/serde) | 1.0.228 | MIT OR Apache-2.0 | Serialization |
