@@ -4,6 +4,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Security
+- OpenPGP.js engine: `rquickjs` 0.15, for the use-after-free bugs of the QuickJS that 0.14 bundles
+  (RUSTSEC-2026-0709)
 - gopenpgp: a message signed by its own recipient no longer passes `crypto::decrypt_and_verify`
   when another signer is expected
 - PB-57582: every decryption refuses a login challenge of the server, of GPGAuth or JWT
